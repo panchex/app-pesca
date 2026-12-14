@@ -1,0 +1,41 @@
+package cl.apppesca.app.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "ajustes")
+
+data class UiSettings(
+    val darkTheme: Boolean = true,
+    val noticesAccepted: Boolean = false,
+    val mapsBaseUrl: String = "",
+    val activeMapPack: String? = null,
+)
+
+/** Ajustes simples (DataStore). Tema oscuro por defecto con interruptor. */
+class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
+    private val dark = booleanPreferencesKey("tema_oscuro")
+    private val notices = booleanPreferencesKey("avisos_aceptados")
+    private val maps = stringPreferencesKey("mapas_url_base")
+    private val pack = stringPreferencesKey("mapa_activo")
+    private val defaultMaps = defaultMapsBaseUrl
+
+    val settings: Flow<UiSettings> = context.dataStore.data.map { p ->
+        UiSettings(
+            darkTheme = p[dark] ?: true,
+            noticesAccepted = p[notices] ?: false,
+            mapsBaseUrl = p[maps] ?: defaultMaps,
+            activeMapPack = p[pack],
+        )
+    }
+
+    suspend fun setDark(v: Boolean) { context.dataStore.edit { it[dark] = v } }
+    suspend fun acceptNotices() { context.dataStore.edit { it[notices] = true } }
+    suspend fun setMapsBaseUrl(v: String) { context.dataStore.edit { it[maps] = v.trim() } }
+    suspend fun setActivePack(id: String?) { context.dataStore.edit { if (id == null) it.remove(pack) else it[pack] = id } }
+}

@@ -1,0 +1,116 @@
+package cl.apppesca.app.vm
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import cl.apppesca.app.AppContainer
+import cl.apppesca.app.platform.ShareRenderer
+import cl.apppesca.core.catches.CatchInput
+import cl.apppesca.core.catches.CatchRules
+import cl.apppesca.core.catches.LureInput
+import cl.apppesca.core.catches.LureStats
+import cl.apppesca.core.model.Catch
+import cl.apppesca.core.model.Lure
+import cl.apppesca.core.model.PhotoMeta
+import cl.apppesca.core.model.PhotoOwner
+import cl.apppesca.core.model.Spot
+import cl.apppesca.core.model.TimeSource
+import cl.apppesca.core.model.WaterType
+import cl.apppesca.core.share.ShareCards
+import cl.apppesca.core.spots.ValidationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+data class PendingPhoto(val fileName: String, val takenAt: Long?)
+
+class CatchesViewModel(private val c: AppContainer) : ViewModel() {
+    val catches: StateFlow<List<Catch>> = c.repo.catches.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val spots: StateFlow<List<Spot>> = c.repo.spots.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val lures: StateFlow<List<Lure>> = c.repo.lures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val species = c.bundled.species
+    val time = c.time
+    val photo = MutableStateFlow<PendingPhoto?>(null)
+    val busy = MutableStateFlow(false)
+    val error = MutableStateFlow<String?>(null)
+
+    suspend fun lastUsed() = c.repo.getProfile().lastUsed
+
+    fun photoFile(fileName: String) = c.photos.file(fileName)
+
+    fun importPhoto(uri: Uri) = viewModelScope.launch {
+        val p = withContext(Dispatchers.IO) { runCatching { c.photos.importUri(uri) }.getOrNull() }
+        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt) }
+    }
+
+    fun importCameraFile(path: String) = viewModelScope.launch {
+        val p = withContext(Dispatchers.IO) { runCatching { c.photos.importFile(File(path)) }.getOrNull() }
+        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt ?: c.now()) }
+    }
+
+    /**
+     * Guarda la captura: hora de la foto (EXIF) o la elegida, GPS del momento si hay permiso,
+     * entorno automático (marea, luna, viento). Sin red el viento queda pendiente.
+     */
+    fun save(input: CatchInput, done: (String) -> Unit) = viewModelScope.launch {
+        busy.value = true
+        try {
+            val id = c.newId()
+            val now = c.now()
+            val spot = input.spotId?.let { c.repo.getSpot(it) }
+            val fix = if (input.lat == null) c.location.current() else null
+            val lat = input.lat ?: fix?.lat ?: spot?.lat
+            val lon = input.lon ?: fix?.lon ?: spot?.lon
+            val env = if (lat != null && lon != null) {
+                withContext(Dispatchers.Default) {
+                    c.environment.build(lat, lon, input.time, spot?.waterType ?: WaterType.MAR, spot?.tideManualOffset)
+                }
+            } else null
+            var photoId: String? = null
+            photo.value?.let { p ->
+                photoId = c.newId()
+                c.repo.savePhoto(PhotoMeta(photoId!!, PhotoOwner.CATCH, id, p.fileName, takenAt = p.takenAt, createdAt = now))
+            }
+            val k = CatchRules.create(input.copy(lat = fix?.lat ?: input.lat, lon = fix?.lon ?: input.lon, environment = env, photoId = photoId), id, now)
+            c.repo.saveCatch(k)
+            val prof = c.repo.getProfile()
+            c.repo.saveProfile(prof.copy(lastUsed = CatchRules.lastUsedAfter(prof.lastUsed, k)))
+            photo.value = null
+            done(id)
+        } catch (e: ValidationException) {
+            error.value = e.messageKey
+        } finally {
+            busy.value = false
+        }
+    }
+
+    fun delete(k: Catch, done: () -> Unit) = viewModelScope.launch {
+        k.photoId?.let { pid -> c.repo.photo(pid)?.let { c.photos.delete(it.fileName) }; c.repo.deletePhoto(pid) }
+        c.repo.deleteCatch(k.id)
+        done()
+    }
+
+    suspend fun photoOf(k: Catch): File? = k.photoId?.let { c.repo.photo(it) }?.let { c.photos.file(it.fileName) }
+
+    /** Tarjeta para compartir: imagen nueva sin EXIF, sin lugar ni hora. */
+    suspend fun shareFile(k: Catch): File = withContext(Dispatchers.IO) {
+        val card = ShareCards.build(k, species, c.time, c.config.share.watermark)
+        check(!ShareCards.containsCoordinates(card))
+        ShareRenderer.render(c.app, card, photoOf(k))
+    }
+
+    // Equipo (RF-5)
+    fun saveLure(input: LureInput, existing: Lure?) = viewModelScope.launch {
+        try {
+            c.repo.saveLure(CatchRules.lure(input, existing?.id ?: c.newId(), c.now(), existing)); error.value = null
+        } catch (e: ValidationException) { error.value = e.messageKey }
+    }
+    fun deleteLure(id: String) = viewModelScope.launch { c.repo.deleteLure(id) }
+    suspend fun lureStats(l: Lure): LureStats = CatchRules.lureStats(l, catches.first())
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Solo la carpeta temporal de tarjetas para compartir. Las fotos originales no se exponen. -->
+    <cache-path name="share" path="share/" />
+    <cache-path name="export" path="export/" />
+</paths>

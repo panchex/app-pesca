@@ -1,0 +1,106 @@
+// Módulo Android (UI Compose, MVVM). Requiere Android SDK y el repositorio Google Maven:
+// se compila en GitHub Actions (.github/workflows/android.yml) o en Android Studio.
+// NO se pudo compilar en el entorno donde se escribió (dl.google.com bloqueado).
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.devtools.ksp")
+}
+
+android {
+    namespace = "cl.apppesca.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "cl.apppesca.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
+        // Servidor de mapas offline del dueño (sin claves). Vacío = no configurado.
+        buildConfigField("String", "MAPS_BASE_URL", "\"${System.getenv("MAPS_BASE_URL") ?: ""}\"")
+    }
+
+    // Firma del release: SOLO desde variables de entorno (GitHub Secrets). Nunca en el repo.
+    val ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+    signingConfigs {
+        if (ksPath != null) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (ksPath != null) signingConfig = signingConfigs.getByName("release")
+        }
+        debug { applicationIdSuffix = ".debug" }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/repoData"))
+    packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/INDEX.LIST", "META-INF/io.netty.versions.properties") }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+// Los datos versionados del repo (data/ y config/) se copian como assets: una sola fuente de verdad.
+val copyRepoData by tasks.registering(Copy::class) {
+    from(rootProject.file("data")) {
+        into("data")
+        exclude("**/README.md", "**/.gitkeep")
+    }
+    from(rootProject.file("config/app-config.json")) { into("config") }
+    into(layout.buildDirectory.dir("generated/repoData"))
+}
+tasks.named("preBuild") { dependsOn(copyRepoData) }
+
+dependencies {
+    implementation(project(":core"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.navigation.compose)
+
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.datastore.preferences)
+    implementation(libs.work.runtime.ktx)
+
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
+    implementation(libs.exifinterface)
+    implementation(libs.play.services.location)
+    implementation(libs.maplibre.android)
+    implementation(libs.ktor.client.okhttp)
+}
