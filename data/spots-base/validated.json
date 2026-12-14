@@ -1,0 +1,7 @@
+{
+  "schema": "app-pesca/spots-base",
+  "schemaVersion": 1,
+  "status": "vacio",
+  "note": "Sin spots validados todavía. Revisa candidatos con tools/osm/spot_candidates.py y agrega aquí solo los aprobados.",
+  "items": []
+}

@@ -1,0 +1,41 @@
+name: APK Android
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Compilar la web
+        run: npm run build
+        env:
+          VITE_MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+        working-directory: app
+      - name: Compilar APK de depuración
+        run: ./gradlew assembleDebug --no-daemon
+        working-directory: app/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-pesca-debug-apk
+          path: app/android/app/build/outputs/apk/debug/*.apk
+      # Para un APK firmado de publicación: agrega el keystore como secreto (ANDROID_KEYSTORE_BASE64,
+      # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) y un paso assembleRelease.
+      # Ver docs/android.md. Nunca subas el keystore al repositorio.

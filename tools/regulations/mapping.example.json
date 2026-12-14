@@ -1,0 +1,22 @@
+{
+  "_nota": "EJEMPLO: nombres de columnas supuestos. Ajusta a los encabezados reales de la planilla de Sernapesca.",
+  "columns": {
+    "waterType": "Tipo de agua",
+    "bodyName": "Cuerpo de agua",
+    "region": "Región",
+    "section": "Tramo",
+    "species": "Especie",
+    "kind": "Medida",
+    "from": "Desde",
+    "to": "Hasta",
+    "minSizeCm": "Talla mínima (cm)",
+    "dailyQuota": "Cuota diaria",
+    "text": "Descripción",
+    "citation": "Resolución"
+  },
+  "waterTypes": { "Mar": "mar", "Marítima": "mar", "Lago": "lago", "Laguna": "lago", "Embalse": "lago", "Río": "rio", "Estero": "rio" },
+  "kinds": { "Temporada": "temporada", "Veda": "veda", "Talla mínima": "talla", "Cuota": "cuota", "Devolución": "devolucion", "Captura y suelta": "devolucion" },
+  "species": { "Trucha arcoíris": "trucha-arcoiris", "Trucha café": "trucha-cafe", "Salmón chinook": "salmon-chinook" },
+  "regions": { "Los Lagos": "CL-LL", "Los Ríos": "CL-LR", "Aysén": "CL-AI", "Magallanes": "CL-MA", "Araucanía": "CL-AR" },
+  "generalBodyValues": ["", "general", "todos", "todas"]
+}
