@@ -1,6 +1,6 @@
 # Licencias de los datos
 
-El código tiene su propia licencia (archivo `LICENSE`, MIT por defecto; cámbiala con `node tools/set-license.mjs`).
+El código tiene su propia licencia (archivo `LICENSE`, MIT por defecto; cámbiala con `python3 tools/set_license.py`).
 Los datos llevan las licencias y atribuciones de su fuente:
 
 | Datos | Fuente | Licencia y atribución |

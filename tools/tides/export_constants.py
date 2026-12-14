@@ -1,12 +1,12 @@
-"""Exporta las tablas de constituyentes de UTide a JSON para el motor TypeScript.
+"""Exporta las tablas de constituyentes de UTide a JSON para el motor Kotlin.
 
 Las tablas (const, sat, shallow) vienen de UTide (licencia MIT), que a su vez
 las toma de t_tide (Pawlowicz et al. 2002) y de Foreman (IOS). Exportarlas
-garantiza que el motor TypeScript use exactamente las mismas frecuencias,
+garantiza que el motor Kotlin use exactamente las mismas frecuencias,
 números de Doodson y correcciones nodales con que se ajustaron las constantes.
 
 Uso:
-    python tools/tides/export_constants.py packages/tide-engine/src/ut_constants.json
+    python tools/tides/export_constants.py core/src/main/resources/ut_constants.json
 """
 import json
 import sys

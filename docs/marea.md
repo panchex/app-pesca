@@ -3,19 +3,19 @@
 ## Qué hay
 
 1. `tools/tides/fit_harmonics.py` (Python, UTide 0.4.0): ajusta constantes armónicas a una serie horaria y escribe un JSON versionado (`app-pesca/tide-station` v1) con fuente, fecha, configuración y error de validación (hold-out del último año).
-2. `packages/tide-engine` (TypeScript, sin interfaz): altura en un instante, pleamares y bajamares, tiempo al próximo cambio, **fuerza** (rango del ciclo en m + velocidad en cm/h), desfases por estación secundaria o ajuste manual, y etiqueta de precisión por distancia (10, 30 y 80 km, configurable en `config/app-config.json`).
-3. Validación sintética de punta a punta: `tools/tides/make_crosscheck.py` crea una serie con constantes conocidas (SINTÉTICO, NO REAL), la ajusta con el script y deja fixtures; `packages/tide-engine/test/crosscheck.test.ts` predice con el motor y compara.
+2. `core/src/main/kotlin/cl/apppesca/core/tides` (Kotlin, módulo `core`): altura en un instante, pleamares y bajamares, tiempo al próximo cambio, **fuerza** (rango del ciclo en m + velocidad en cm/h), desfases por estación secundaria o ajuste manual, y etiqueta de precisión por distancia (10, 30 y 80 km, configurable en `config/app-config.json`).
+3. Validación sintética de punta a punta: `tools/tides/make_crosscheck.py` crea una serie con constantes conocidas (SINTÉTICO, NO REAL), la ajusta con el script y deja fixtures; `core/src/test/kotlin/cl/apppesca/core/tides/CrosscheckTest.kt` predice con el motor Kotlin y compara.
 
 ## Correr la validación sintética
 
 ```bash
 pip install -r tools/requirements.txt
-python3 tools/tides/make_crosscheck.py packages/tide-engine/test/fixtures
-npm test -w packages/tide-engine
+python3 tools/tides/make_crosscheck.py core/src/test/resources
+./gradlew :core:test -PskipApp=true
 python3 -m pytest -q tools/tests
 ```
 
-Resultado en el entorno de desarrollo (14-12-2026): motor TS frente a UTide < 1 mm; frente a la verdad sintética RMS < 3 cm; extremos < 10 min y < 15 cm; M2 recuperada 2,0998 m / 115,00° (verdad 2,10 m / 115°).
+Resultado en el entorno de desarrollo (14-12-2026): motor Kotlin frente a UTide < 1 mm; frente a la verdad sintética RMS < 3 cm; extremos < 10 min y < 15 cm; M2 recuperada 2,0998 m / 115,00° (verdad 2,10 m / 115°).
 
 ## Lo que te toca: serie real de UHSLC (estación 684, Puerto Montt)
 
@@ -55,4 +55,4 @@ Compara 20 o más pleamares y bajamares de la tabla del SHOA para Puerto Montt c
 
 ## Fuentes con clave (opcionales, no activadas)
 
-Stormglass y WorldTides pueden implementarse como otra `TideSource` (`packages/tide-engine/src/source.ts`). Claves en `.env`, nunca en el repositorio.
+Stormglass y WorldTides pueden implementarse como otra `TideSource` (`core/.../tides/TideSource.kt`). Claves en `.env`, nunca en el repositorio.

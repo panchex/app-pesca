@@ -1,12 +1,13 @@
 # Mapas sin conexión por provincia
 
-1. Instala `pmtiles` (go-pmtiles) en tu equipo.
+La app no descarga teselas de internet al vuelo: usa paquetes `.pmtiles` por provincia que tú publicas en tu servidor. Sin paquete, el mapa muestra solo el fondo y los puntos de tus spots.
+
+1. Instala `pmtiles` (go-pmtiles, https://github.com/protomaps/go-pmtiles/releases) en tu equipo.
 2. Para cada provincia, obtén su rectángulo (bbox) desde el límite administrativo en OpenStreetMap y corre
-   `tools/maps/extract_province.sh <id> <sur,oeste,norte,este>`.
-3. Sube `build/maps/*.pmtiles` a un servidor de archivos con HTTPS y CORS para el origen de la app
-   (en Fase 2, el contenedor `app-pesca-fotos` o el proxy `borde-v20`).
-4. Compila la app con `VITE_MAPS_BASE_URL=https://tu-servidor/mapas npm run build`.
+   `tools/maps/extract_province.sh <id> <sur,oeste,norte,este>`. Usa el mapa base de Protomaps (datos OpenStreetMap, ODbL).
+3. Sube `build/maps/*.pmtiles` a un servidor de archivos con HTTPS (en Fase 2, tu servidor).
+4. Pon la dirección base al compilar (`MAPS_BASE_URL=https://tu-servidor/mapas`) o escríbela en la app: Más › Mapas offline. Solo se acepta `https`.
 5. Actualiza `sizeMB` y `builtAt` en `data/maps/packs.json` y quita el `label` de ejemplo.
 
-La app descarga el paquete una vez a la Cache Storage del teléfono y lo abre sin red (`FileSource` de PMTiles).
-Los nombres de capa del estilo (`water`, `landuse`, `roads`) siguen el esquema de Protomaps; si usas otra fuente, ajusta `packStyle` en `app/src/modules/maps.ts`.
+La app descarga el paquete una vez a su almacenamiento interno y MapLibre Native lo abre sin red (`pmtiles://file://...`).
+El estilo (`MapStyle` en `core/.../maps/Maps.kt`) usa las capas `earth`, `water` y `roads` del esquema de Protomaps. No hay etiquetas de texto: necesitan fuentes (glyphs) locales, pendiente.

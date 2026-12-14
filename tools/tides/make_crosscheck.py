@@ -1,13 +1,13 @@
-"""Genera los archivos de validación cruzada Python -> TypeScript.
+"""Genera los archivos de validación cruzada Python -> Kotlin.
 
 1. Serie sintética (constantes conocidas) escrita en formato UHSLC.
 2. Ajuste con fit_harmonics.py (el mismo comando que se usa con la serie real).
 3. Referencias: predicción de utide.reconstruct con las constantes ajustadas, la verdad sin
    ruido y las pleamares y bajamares de la verdad (muestreo de 1 minuto).
 
-El motor TypeScript lee estos archivos en packages/tide-engine/test/crosscheck.test.ts.
+El motor Kotlin los lee en core/src/test/kotlin/cl/apppesca/core/tides/CrosscheckTest.kt.
 
-Uso: python tools/tides/make_crosscheck.py packages/tide-engine/test/fixtures
+Uso: python tools/tides/make_crosscheck.py core/src/test/resources
 """
 from __future__ import annotations
 
@@ -94,4 +94,4 @@ def main(outdir: str):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "packages/tide-engine/test/fixtures")
+    main(sys.argv[1] if len(sys.argv) > 1 else "core/src/test/resources")

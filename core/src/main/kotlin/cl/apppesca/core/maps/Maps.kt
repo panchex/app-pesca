@@ -54,16 +54,16 @@ data class MapPacksFile(
 
 /**
  * Estilo MapLibre mínimo para un archivo vectorial local (pmtiles:// o mbtiles://).
- * Capas pensadas para el esquema OpenMapTiles/Protomaps básico: agua, tierra, caminos y etiquetas.
- * Es un estilo de partida: el detalle visual se ajusta en la app.
+ * Capas del esquema de Protomaps basemap (lo que produce tools/maps/extract_province.sh): earth, water, roads.
+ * Sin etiquetas de texto: requieren fuentes (glyphs) locales, que quedan pendientes. Es un estilo de partida.
  */
 object MapStyle {
     fun forLocalFile(absolutePath: String, attribution: String, dark: Boolean): String {
         val scheme = if (absolutePath.endsWith(".mbtiles")) "mbtiles" else "pmtiles"
-        val bg = if (dark) "#10161d" else "#f2efe9"
+        val bg = if (dark) "#1f3b57" else "#aad3df" // mar: en Protomaps la tierra es la capa earth
         val water = if (dark) "#1f3b57" else "#aad3df"
         val road = if (dark) "#5b6670" else "#ffffff"
-        val text = if (dark) "#d8dee4" else "#333333"
+        val land = if (dark) "#1a2129" else "#f2efe9"
         val style = buildJsonObject {
             put("version", 8)
             put("name", "app-pesca-offline")
@@ -76,9 +76,9 @@ object MapStyle {
             }
             putJsonArray("layers") {
                 add(layer("fondo", "background", null, null, mapOf("background-color" to bg)))
+                add(layer("tierra", "fill", "earth", null, mapOf("fill-color" to land)))
                 add(layer("agua", "fill", "water", null, mapOf("fill-color" to water)))
-                add(layer("caminos", "line", "transportation", null, mapOf("line-color" to road)))
-                add(layer("nombres", "symbol", "place", JsonObject(mapOf("text-field" to JsonPrimitive("{name}"))), mapOf("text-color" to text)))
+                add(layer("caminos", "line", "roads", null, mapOf("line-color" to road)))
             }
         }
         return style.toString()
