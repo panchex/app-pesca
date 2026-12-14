@@ -17,3 +17,16 @@ app/android/app/build/
 app/android/.gradle/
 app/android/build/
 server/data/
+
+# Gradle / Android
+.gradle/
+build/
+**/build/
+local.properties
+.kotlin/
+*.jks
+*.keystore
+keystore.properties
+app/release/
+.idea/
+*.iml
