@@ -70,7 +70,7 @@ No hay tablas del SHOA en el repositorio.
 - Recordatorios con WorkManager, sin alarmas exactas: pueden llegar con algunos minutos de diferencia.
 - Fotos: se vuelven a codificar en JPEG, lo que borra todo el EXIF (GPS incluido); antes se lee la hora.
 - Mapas: solo paquetes PMTiles descargados por https desde tu servidor; sin paquete, fondo liso. Capas del esquema Protomaps.
-- Licencia mensual comprada el 31 de enero vence según `java.time` (fin de febrero ajustado).
+- Vencimiento de licencia: compra + duración − 1 día (`java.time`). Una mensual comprada el 31 de enero de 2027 vence el 27 de febrero; confírmalo con la regla de Sernapesca.
 - "Ficha pública local" (H9) la interpreté como la tarjeta de captura para compartir, generada en el teléfono.
 - Release firmado solo al subir un tag `v*`, para no firmar en cada push.
 - Números de emergencia: no los puse porque no los pude verificar.
