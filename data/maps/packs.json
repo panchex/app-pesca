@@ -1,0 +1,13 @@
+{
+  "schema": "app-pesca/map-packs",
+  "schemaVersion": 1,
+  "label": "EJEMPLO, NO REAL: las URLs apuntan a tu propio servidor de archivos; genera los .pmtiles con tools/maps/extract_province.sh",
+  "baseUrl": "${MAPS_BASE_URL}",
+  "attribution": "© colaboradores de OpenStreetMap (ODbL)",
+  "packs": [
+    { "id": "llanquihue", "region": "CL-LL", "name": "Provincia de Llanquihue", "file": "llanquihue.pmtiles", "sizeMB": null, "builtAt": null },
+    { "id": "chiloe", "region": "CL-LL", "name": "Provincia de Chiloé", "file": "chiloe.pmtiles", "sizeMB": null, "builtAt": null },
+    { "id": "osorno", "region": "CL-LL", "name": "Provincia de Osorno", "file": "osorno.pmtiles", "sizeMB": null, "builtAt": null },
+    { "id": "valdivia", "region": "CL-LR", "name": "Provincia de Valdivia", "file": "valdivia.pmtiles", "sizeMB": null, "builtAt": null }
+  ]
+}

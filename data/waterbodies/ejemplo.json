@@ -1,0 +1,12 @@
+{
+  "status": "ejemplo",
+  "label": "EJEMPLO, NO REAL",
+  "note": "Nombres inventados para probar el autocompletar. La tabla real se genera con tools/osm/waterbodies.py y se guarda en data/waterbodies/real/.",
+  "items": [
+    { "id": "ej-lago-1", "name": "Lago Ejemplo", "type": "lago", "regionCode": "CL-LL", "commune": "Comuna A" },
+    { "id": "ej-lago-2", "name": "Lago Ejemplo", "type": "lago", "regionCode": "CL-LL", "commune": "Comuna B" },
+    { "id": "ej-lago-3", "name": "Laguna Prueba", "type": "lago", "regionCode": "CL-LL", "commune": "Comuna A" },
+    { "id": "ej-rio-1", "name": "Río Ejemplo", "type": "rio", "regionCode": "CL-LL", "commune": "Comuna A" },
+    { "id": "ej-rio-2", "name": "Río Prueba", "type": "rio", "regionCode": "CL-LR", "commune": "Comuna C" }
+  ]
+}

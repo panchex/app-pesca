@@ -1,0 +1,5 @@
+{
+  "status": "vacio",
+  "note": "Puntos secundarios con desfase de hora y altura respecto de una estación. Se llenan al calibrar contra la tabla SHOA (solo el desfase medido, nunca la tabla). Formato: { id, name, lat, lon, referenceStationId, offset: { timeMinutes, heightFactor, heightOffsetM }, status }",
+  "items": []
+}

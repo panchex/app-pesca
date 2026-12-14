@@ -1,0 +1,28 @@
+{
+  "$comment": "Valores configurables de la app y del servidor. Nada de esto va escrito a mano en el código. Los precios y límites son PROPUESTAS del documento (sección 12), no decisiones.",
+  "regulations": { "staleAfterDays": 45 },
+  "plans": {
+    "status": "propuesta",
+    "freeBackedUpCatchesWithPhoto": 10,
+    "storageQuotaGB": 5,
+    "trialDays": 30,
+    "pricesCLP": { "monthly": 1000, "semesterTotal": 4800, "annualTotal": 7200 },
+    "photoRetentionDaysAfterExpiry": null
+  },
+  "tides": {
+    "precisionKm": { "high": 10, "medium": 30, "low": 80 },
+    "nextHoursWindow": 4
+  },
+  "weather": {
+    "cacheTtlMinutes": 60,
+    "gridRoundingDeg": 0.05,
+    "trendThresholdKmh": 5,
+    "historicalAfterDays": 5
+  },
+  "photos": { "maxDimensionPx": 1600, "jpegQuality": 0.8 },
+  "trips": { "reminderMinHoursBefore": 24, "reminderMaxHoursBefore": 36, "quietHoursStart": 22, "quietHoursEnd": 8 },
+  "license": { "defaultRemindDaysBefore": 7 },
+  "timeZone": "America/Santiago",
+  "ui": { "defaultTheme": "dark", "locale": "es-CL" },
+  "share": { "watermark": "App de pesca" }
+}

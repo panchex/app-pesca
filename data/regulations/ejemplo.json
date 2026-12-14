@@ -1,0 +1,15 @@
+{
+  "schema": "app-pesca/regulations",
+  "schemaVersion": 1,
+  "status": "ejemplo",
+  "label": "EJEMPLO, NO REAL",
+  "note": "Reglas inventadas para probar el modelo de datos. No describen la norma vigente. La tabla real sale del Excel de Sernapesca con tools/regulations/sernapesca_to_json.py.",
+  "source": { "name": "Sernapesca (ejemplo)", "url": "https://www.sernapesca.cl", "sourceDate": "2026-11-01" },
+  "rules": [
+    { "id": "ej-1", "waterType": "lago", "bodyName": null, "regionCode": "CL-LL", "section": null, "speciesId": null, "kind": "temporada", "from": "11-14", "to": "05-03", "text": "Temporada general de aguas continentales (EJEMPLO)", "citation": "Resolución de ejemplo N° 0" },
+    { "id": "ej-2", "waterType": "lago", "bodyName": "Lago Ejemplo", "regionCode": "CL-LL", "section": null, "speciesId": null, "kind": "devolucion", "from": "12-01", "to": "12-31", "text": "Devolución obligatoria en diciembre (EJEMPLO)", "citation": "Resolución de ejemplo N° 1" },
+    { "id": "ej-3", "waterType": "lago", "bodyName": "Lago Ejemplo", "regionCode": "CL-LL", "section": null, "speciesId": "trucha-arcoiris", "kind": "talla", "minSizeCm": 99, "text": "Talla mínima de ejemplo", "citation": "Resolución de ejemplo N° 2" },
+    { "id": "ej-4", "waterType": "rio", "bodyName": "Río Ejemplo", "regionCode": "CL-LL", "section": "desembocadura", "speciesId": null, "kind": "veda", "from": "2026-12-01", "to": "2027-01-15", "text": "Veda puntual en el tramo de desembocadura (EJEMPLO)", "citation": "Resolución de ejemplo N° 3" },
+    { "id": "ej-5", "waterType": "mar", "bodyName": null, "regionCode": "CL-LL", "section": null, "speciesId": "robalo", "kind": "cuota", "dailyQuota": 99, "text": "Cuota diaria de ejemplo", "citation": "Resolución de ejemplo N° 4" }
+  ]
+}

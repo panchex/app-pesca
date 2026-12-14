@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+.pytest_cache/
+.venv/
+# series crudas descargadas (no se versionan)
+tools/tides/raw/
+# tablas SHOA: nunca al repositorio
+**/shoa*/
+*.shoa.*
+app/android/app/build/
+app/android/.gradle/
+app/android/build/
+server/data/

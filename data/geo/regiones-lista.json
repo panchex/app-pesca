@@ -1,0 +1,21 @@
+{
+  "source": "Códigos ISO 3166-2:CL de las 16 regiones de Chile (por verificar contra la fuente oficial).",
+  "regions": [
+    { "code": "CL-AP", "name": "Arica y Parinacota" },
+    { "code": "CL-TA", "name": "Tarapacá" },
+    { "code": "CL-AN", "name": "Antofagasta" },
+    { "code": "CL-AT", "name": "Atacama" },
+    { "code": "CL-CO", "name": "Coquimbo" },
+    { "code": "CL-VS", "name": "Valparaíso" },
+    { "code": "CL-RM", "name": "Metropolitana de Santiago" },
+    { "code": "CL-LI", "name": "Libertador General Bernardo O'Higgins" },
+    { "code": "CL-ML", "name": "Maule" },
+    { "code": "CL-NB", "name": "Ñuble" },
+    { "code": "CL-BI", "name": "Biobío" },
+    { "code": "CL-AR", "name": "La Araucanía" },
+    { "code": "CL-LR", "name": "Los Ríos" },
+    { "code": "CL-LL", "name": "Los Lagos" },
+    { "code": "CL-AI", "name": "Aysén del General Carlos Ibáñez del Campo" },
+    { "code": "CL-MA", "name": "Magallanes y de la Antártica Chilena" }
+  ]
+}

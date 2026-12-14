@@ -1,0 +1,519 @@
+{
+ "status": "por-validar",
+ "label": "POR VALIDAR POR EL DUEÑO",
+ "note": "Lista inicial armada por el desarrollador desde conocimiento general. Nombres científicos, comunes y en inglés por verificar. Rangos de latitud vacíos (null) hasta tener una fuente; sin rango, la especie no se puede filtrar por GPS. Fotos vacías: solo licencia libre (Wikimedia o propias) con autor y enlace. La meta del documento es 50 a 80 especies.",
+ "species": [
+  {
+   "id": "trucha-arcoiris",
+   "scientificName": "Oncorhynchus mykiss",
+   "commonName": "Trucha arcoíris",
+   "aliases": [],
+   "englishName": "Rainbow trout",
+   "waters": [
+    "lago",
+    "rio",
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "trucha-cafe",
+   "scientificName": "Salmo trutta",
+   "commonName": "Trucha café",
+   "aliases": [
+    "trucha fario",
+    "trucha marrón"
+   ],
+   "englishName": "Brown trout",
+   "waters": [
+    "lago",
+    "rio",
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "trucha-de-arroyo",
+   "scientificName": "Salvelinus fontinalis",
+   "commonName": "Trucha de arroyo",
+   "aliases": [],
+   "englishName": "Brook trout",
+   "waters": [
+    "lago",
+    "rio"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "salmon-chinook",
+   "scientificName": "Oncorhynchus tshawytscha",
+   "commonName": "Salmón chinook",
+   "aliases": [
+    "salmón rey"
+   ],
+   "englishName": "Chinook salmon",
+   "waters": [
+    "rio",
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "salmon-coho",
+   "scientificName": "Oncorhynchus kisutch",
+   "commonName": "Salmón coho",
+   "aliases": [
+    "salmón plateado"
+   ],
+   "englishName": "Coho salmon",
+   "waters": [
+    "rio",
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "salmon-atlantico",
+   "scientificName": "Salmo salar",
+   "commonName": "Salmón del Atlántico",
+   "aliases": [],
+   "englishName": "Atlantic salmon",
+   "waters": [
+    "rio",
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "perca-trucha",
+   "scientificName": "Percichthys trucha",
+   "commonName": "Perca trucha",
+   "aliases": [
+    "perca"
+   ],
+   "englishName": "Creole perch",
+   "waters": [
+    "lago",
+    "rio"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "pejerrey-chileno",
+   "scientificName": "Basilichthys australis",
+   "commonName": "Pejerrey chileno",
+   "aliases": [],
+   "waters": [
+    "lago",
+    "rio"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "puye",
+   "scientificName": "Galaxias maculatus",
+   "commonName": "Puye",
+   "aliases": [],
+   "englishName": "Inanga",
+   "waters": [
+    "lago",
+    "rio",
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "carpa",
+   "scientificName": "Cyprinus carpio",
+   "commonName": "Carpa",
+   "aliases": [],
+   "englishName": "Common carp",
+   "waters": [
+    "lago",
+    "rio"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "robalo",
+   "scientificName": "Eleginops maclovinus",
+   "commonName": "Róbalo",
+   "aliases": [],
+   "englishName": "Patagonian blennie",
+   "waters": [
+    "mar",
+    "rio"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "corvina",
+   "scientificName": "Cilus gilberti",
+   "commonName": "Corvina",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "sierra",
+   "scientificName": "Thyrsites atun",
+   "commonName": "Sierra",
+   "aliases": [],
+   "englishName": "Snoek",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "jurel",
+   "scientificName": "Trachurus murphyi",
+   "commonName": "Jurel",
+   "aliases": [],
+   "englishName": "Chilean jack mackerel",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "congrio-colorado",
+   "scientificName": "Genypterus chilensis",
+   "commonName": "Congrio colorado",
+   "aliases": [],
+   "englishName": "Red cusk-eel",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "congrio-negro",
+   "scientificName": "Genypterus maculatus",
+   "commonName": "Congrio negro",
+   "aliases": [],
+   "englishName": "Black cusk-eel",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "congrio-dorado",
+   "scientificName": "Genypterus blacodes",
+   "commonName": "Congrio dorado",
+   "aliases": [],
+   "englishName": "Pink cusk-eel",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "lenguado-chico",
+   "scientificName": "Paralichthys microps",
+   "commonName": "Lenguado de ojo chico",
+   "aliases": [
+    "lenguado"
+   ],
+   "englishName": "Small-eye flounder",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "lenguado-fino",
+   "scientificName": "Paralichthys adspersus",
+   "commonName": "Lenguado fino",
+   "aliases": [
+    "lenguado"
+   ],
+   "englishName": "Fine flounder",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "pejerrey-de-mar",
+   "scientificName": "Odontesthes regia",
+   "commonName": "Pejerrey de mar",
+   "aliases": [],
+   "englishName": "Peruvian silverside",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "rollizo",
+   "scientificName": "Pinguipes chilensis",
+   "commonName": "Rollizo",
+   "aliases": [],
+   "englishName": "Chilean sandperch",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "cabrilla",
+   "scientificName": "Paralabrax humeralis",
+   "commonName": "Cabrilla común",
+   "aliases": [
+    "cabrilla"
+   ],
+   "englishName": "Peruvian rock seabass",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "vieja-negra",
+   "scientificName": "Graus nigra",
+   "commonName": "Vieja negra",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "pejeperro",
+   "scientificName": "Semicossyphus darwini",
+   "commonName": "Pejeperro",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "lisa",
+   "scientificName": "Mugil cephalus",
+   "commonName": "Lisa",
+   "aliases": [],
+   "englishName": "Flathead grey mullet",
+   "waters": [
+    "mar",
+    "rio"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "sargo",
+   "scientificName": "Anisotremus scapularis",
+   "commonName": "Sargo",
+   "aliases": [],
+   "englishName": "Peruvian grunt",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "cojinoba-del-norte",
+   "scientificName": "Seriolella violacea",
+   "commonName": "Cojinoba del norte",
+   "aliases": [
+    "cojinoba"
+   ],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "tollo",
+   "scientificName": "Mustelus mento",
+   "commonName": "Tollo",
+   "aliases": [],
+   "englishName": "Speckled smooth-hound",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "merluza-austral",
+   "scientificName": "Merluccius australis",
+   "commonName": "Merluza austral",
+   "aliases": [],
+   "englishName": "Southern hake",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "merluza-comun",
+   "scientificName": "Merluccius gayi",
+   "commonName": "Merluza común",
+   "aliases": [],
+   "englishName": "South Pacific hake",
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "pampanito",
+   "scientificName": "Stromateus stellatus",
+   "commonName": "Pampanito",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "blanquillo",
+   "scientificName": "Prolatilus jugularis",
+   "commonName": "Blanquillo",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "bilagay",
+   "scientificName": "Cheilodactylus variegatus",
+   "commonName": "Bilagay",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "cabinza",
+   "scientificName": "Isacia conceptionis",
+   "commonName": "Cabinza",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  },
+  {
+   "id": "jerguilla",
+   "scientificName": "Aplodactylus punctatus",
+   "commonName": "Jerguilla",
+   "aliases": [],
+   "waters": [
+    "mar"
+   ],
+   "latMin": null,
+   "latMax": null,
+   "photo": null,
+   "status": "por-validar"
+  }
+ ]
+}
