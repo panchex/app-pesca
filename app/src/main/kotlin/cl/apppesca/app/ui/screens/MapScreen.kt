@@ -16,7 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,8 +78,19 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
 
     val packs = c.bundled.mapPacks
     val active = packs?.packs?.firstOrNull { it.id == settings.activeMapPack && c.mapPacks.isDownloaded(it) }
-    val styleJson = remember(active, settings.darkTheme) {
-        if (active != null) MapStyle.forLocalFile(c.mapPacks.file(active).absolutePath, packs!!.attribution, settings.darkTheme) else emptyStyle(settings.darkTheme)
+    // Prioridad: paquete por provincia descargado > mapa base de Chile incluido en el APK > fondo liso.
+    val baseFile by produceState<java.io.File?>(null) { value = withContext(Dispatchers.IO) { c.baseMap.file() } }
+    val attribution = when {
+        active != null -> packs?.attribution.orEmpty()
+        baseFile != null -> c.baseMap.info?.attribution.orEmpty()
+        else -> ""
+    }
+    val styleJson = remember(active, baseFile, settings.darkTheme) {
+        when {
+            active != null -> MapStyle.forLocalFile(c.mapPacks.file(active).absolutePath, attribution, settings.darkTheme)
+            baseFile != null -> MapStyle.forLocalFile(baseFile!!.absolutePath, attribution, settings.darkTheme)
+            else -> emptyStyle(settings.darkTheme)
+        }
     }
 
     val mapView = remember {
@@ -139,9 +153,10 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         Column(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
-            if (active == null) WarningBanner(stringResource(R.string.map_sin_mapa))
+            if (active == null && baseFile == null) WarningBanner(stringResource(R.string.map_sin_mapa))
+            if (active == null && baseFile != null) Text(stringResource(R.string.map_base_aviso), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
             if (spots.isEmpty()) Text(stringResource(R.string.map_ayuda), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
-            if (active != null) Text(packs?.attribution.orEmpty(), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall)
+            if (attribution.isNotEmpty()) Text(attribution, modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelSmall)
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
             FloatingActionButton(onClick = {

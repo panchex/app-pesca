@@ -1,6 +1,11 @@
 # Mapas sin conexión por provincia
 
-La app no descarga teselas de internet al vuelo: usa paquetes `.pmtiles` por provincia que tú publicas en tu servidor. Sin paquete, el mapa muestra solo el fondo y los puntos de tus spots.
+La app no descarga teselas de internet al vuelo. Tiene dos niveles:
+
+- **Mapa base de Chile, dentro del APK:** liviano (zoom 0 a 6), se ve sin descargar nada. Lo genera `tools/maps/build_chile_base.sh` desde el mapa base de Protomaps (OpenStreetMap). GitHub Actions lo corre antes de compilar y anota el tamaño en el resumen del job. Para compilar en tu equipo con mapa base: instala `pmtiles` y corre `tools/maps/build_chile_base.sh 6` antes de `./gradlew :app:assembleDebug`. Sin ese paso el APK sale sin mapa base y se ve un fondo liso. Cubre Chile continental; no incluye Rapa Nui ni Juan Fernández.
+- **Paquetes por provincia, descarga opcional:** más detalle, los publicas en tu servidor.
+
+Paquetes por provincia:
 
 1. Instala `pmtiles` (go-pmtiles, https://github.com/protomaps/go-pmtiles/releases) en tu equipo.
 2. Para cada provincia, obtén su rectángulo (bbox) desde el límite administrativo en OpenStreetMap y corre

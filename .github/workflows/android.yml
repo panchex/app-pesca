@@ -26,6 +26,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Pruebas del núcleo
         run: ./gradlew :core:test --no-daemon
+      - name: Mapa base de Chile dentro del APK (OpenStreetMap vía Protomaps)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pmtiles"
+          gh release download -R protomaps/go-pmtiles --pattern '*_Linux_x86_64.tar.gz' -D "$RUNNER_TEMP/pmtiles"
+          tar -xzf "$RUNNER_TEMP"/pmtiles/*.tar.gz -C "$RUNNER_TEMP/pmtiles"
+          PATH="$RUNNER_TEMP/pmtiles:$PATH" tools/maps/build_chile_base.sh 6
+          echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Compilar APK debug
         env:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
@@ -49,6 +58,15 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
+      - name: Mapa base de Chile dentro del APK (OpenStreetMap vía Protomaps)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pmtiles"
+          gh release download -R protomaps/go-pmtiles --pattern '*_Linux_x86_64.tar.gz' -D "$RUNNER_TEMP/pmtiles"
+          tar -xzf "$RUNNER_TEMP"/pmtiles/*.tar.gz -C "$RUNNER_TEMP/pmtiles"
+          PATH="$RUNNER_TEMP/pmtiles:$PATH" tools/maps/build_chile_base.sh 6
+          echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Recuperar keystore desde Secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

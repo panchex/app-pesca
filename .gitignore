@@ -30,3 +30,6 @@ keystore.properties
 app/release/
 .idea/
 *.iml
+# Mapa base generado (se arma en CI con tools/maps/build_chile_base.sh)
+data/maps/base/*.pmtiles
+data/maps/base/chile-base.json

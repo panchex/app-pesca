@@ -22,7 +22,8 @@
     <string name="ninguno">Ninguno</string>
     <string name="compartir">Compartir</string>
     <string name="ejemplo_no_real">EJEMPLO, NO REAL</string>
-    <string name="map_sin_mapa">Sin mapa base descargado. Descarga un paquete en Más › Mapas offline.</string>
+    <string name="map_sin_mapa">Esta versión no trae mapa base. Descarga un paquete en Más › Mapas offline.</string>
+    <string name="map_base_aviso">Mapa básico de Chile. Para más detalle descarga tu provincia en Más › Mapas offline.</string>
     <string name="map_ayuda">Mantén presionado el mapa para crear un spot ahí.</string>
     <string name="map_mi_ubicacion">Mi ubicación</string>
     <string name="spots_nuevo">Nuevo spot</string>

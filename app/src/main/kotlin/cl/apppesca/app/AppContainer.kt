@@ -58,6 +58,7 @@ class AppContainer(context: Context) {
     val photos = PhotoStore(app, bundled.config.photos.maxDimensionPx, bundled.config.photos.jpegQuality)
     val notifier = Notifier(app)
     val mapPacks = MapPackStore(app, http)
+    val baseMap = cl.apppesca.app.platform.BaseMap(app)
 
     fun newId(): String = UUID.randomUUID().toString()
     fun now(): Long = System.currentTimeMillis()
