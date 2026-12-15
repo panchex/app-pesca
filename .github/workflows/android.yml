@@ -1,5 +1,6 @@
 # APK debug en cada push y release firmado (solo al publicar un tag v*).
 # El keystore NUNCA va en el repo: se lee desde GitHub Secrets.
+# Usa el Android SDK que ya trae la imagen ubuntu-latest de GitHub (ANDROID_HOME).
 name: android
 
 on:
@@ -22,7 +23,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
       - name: Pruebas del núcleo
         run: ./gradlew :core:test --no-daemon
@@ -68,7 +68,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
       - name: Mapa base de Chile dentro del APK (OpenStreetMap vía Protomaps)
         env:
