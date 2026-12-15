@@ -7,7 +7,7 @@
 3. El motor de marea es un port a Kotlin de UTide: frente a UTide en Python da menos de 1 mm de diferencia en la validación sintética.
 4. El pipeline Python (`tools/`) ajusta constantes reales desde UHSLC 684 Puerto Montt; sus 11 pruebas pasan. No hay datos reales de marea todavía: la estación incluida es SINTÉTICA, NO REAL.
 5. `app` tiene todas las pantallas de Fase 1: mapa (con mapa base de Chile dentro del APK, generado al compilar en Actions), spots, capturas con foto sin GPS, viajes, alertas, equipo, especies, normativa, perfil y licencia, ajustes, mapas offline, atribuciones y avisos.
-6. El código está en `panchex/app-pesca` (privado). **El APK debug compiló en GitHub Actions** el 15-12-2026 (artifact de 37,6 MB). No se ha probado en un teléfono.
+6. El código está en `panchex/app-pesca` (privado hasta que lo cambies a público). **El APK debug compiló en GitHub Actions** el 15-12-2026 (artifact de 37,6 MB). No se ha probado en un teléfono.
 7. GitHub Actions compila el APK debug en cada push; al subir un tag `vX.Y.Z` publica una GitHub Release firmada, y la app instalada se ofrece a actualizarse al abrirla (Android pide confirmar).
 8. Normativa, cuerpos de agua y paquetes de mapa son EJEMPLO, NO REAL; el catálogo de 35 especies está POR VALIDAR; la lista de spots base está vacía.
 9. Esqueleto opcional de Fase 2 (Fastify + PostGIS) incluido, sin instalar ni probar. Nada desplegado.
@@ -76,7 +76,7 @@ No hay tablas del SHOA en el repositorio.
 - Vencimiento de licencia: compra + duración − 1 día (`java.time`). Una mensual comprada el 31 de enero de 2027 vence el 27 de febrero; confírmalo con la regla de Sernapesca.
 - "Ficha pública local" (H9) la interpreté como la tarjeta de captura para compartir, generada en el teléfono.
 - Release firmado solo al subir un tag `vX.Y.Z`, para no firmar en cada push. El `versionCode` sale del tag (v0.2.0 = 2000), así nunca baja.
-- Autoactualización: la app lee el `update.json` de la última GitHub Release del mismo repo. El repo del código quedó **privado** por decisión tuya; de ahí la app no puede bajar sin un token en el APK, así que falta elegir otra vía de descarga (repo público solo con los APK, o tu servidor). Android siempre pide confirmar la instalación; no hay instalación silenciosa.
+- Autoactualización: la app lee el `update.json` de la última GitHub Release del mismo repo. Decidiste dejar público el repo `panchex/app-pesca` (15-12-2026), y la app baja de sus Releases. El cambio de privado a público lo haces tú en GitHub: desde acá no se pueden cambiar los ajustes del repo. Android siempre pide confirmar la instalación; no hay instalación silenciosa.
 - Números de emergencia: no los puse porque no los pude verificar.
 
 ## Comandos
@@ -102,7 +102,7 @@ Marea real: ver `docs/marea.md`. Mapas: `docs/mapas.md`. Firma y Secrets: `docs/
 6. Cargar la normativa real (`tools/regulations/sernapesca_to_json.py`).
 7. Generar y publicar los paquetes de mapa en tu servidor Proxmox (`docs/mapas.md`).
 8. Crear el keystore y los 4 Secrets para el release. Guarda una copia: sin esa misma llave las versiones nuevas no se instalan encima.
-9. Elegir la vía de descarga de actualizaciones e instalar la primera vez el APK de la Release (`app-pesca-v0.1.0.apk`, no el debug). Desde ahí, cada tag nuevo le llega a la app al abrirla.
+9. Cambiar el repo a público (Settings › General › Danger Zone › Change visibility) e instalar la primera vez el APK de la Release (`app-pesca-v0.1.0.apk`, no el debug). Desde ahí, cada tag nuevo le llega a la app al abrirla.
 
 ## Subirlo a git
 
