@@ -213,9 +213,10 @@
     <string name="notif_trip_title">Mañana: viaje a %1$s</string>
     <string name="notif_trip_body">Salida %1$s. Revisa el pronóstico.</string>
     <string name="update_titulo">Versión y actualizaciones</string>
-    <string name="update_hay_nueva">Hay una versión nueva: %1$s</string>
-    <string name="update_confirmar_android">Se descarga desde GitHub y Android te pedirá confirmar la instalación. Tus datos se mantienen.</string>
-    <string name="update_actualizar">Actualizar</string>
+    <string name="update_auto_texto">Hay una versión nueva y se está bajando sola desde GitHub. Al terminar se abre el instalador: solo toca Instalar. Tus datos se mantienen.</string>
+    <string name="update_segundo_plano">Seguir usando la app</string>
+    <string name="update_lista_titulo">Versión nueva lista</string>
+    <string name="update_lista_texto">La versión nueva ya está descargada. Toca Instalar para terminar.</string>
     <string name="update_ahora_no">Ahora no</string>
     <string name="update_instalar">Instalar</string>
     <string name="update_descargando">Descargando %1$s…</string>

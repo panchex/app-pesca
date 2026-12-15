@@ -70,14 +70,14 @@ La app release revisa, al abrirse (como máximo cada 6 horas) y con el botón de
 
 1. Lee `https://github.com/<owner>/<repo>/releases/latest/download/update.json` (lo genera el job de release).
 2. Compara el `versionCode` publicado con el instalado. El código sale del tag: `vMAYOR.MENOR.PARCHE` → `MAYOR*1000000 + MENOR*1000 + PARCHE` (v0.2.0 = 2000). Un tag con otro formato hace fallar el job.
-3. Si es mayor, ofrece actualizar, descarga el APK solo desde las releases del mismo repo, comprueba tamaño y SHA-256 y abre el instalador de Android.
+3. Si es mayor, descarga el APK sola, sin preguntar y con progreso visible (se puede seguir usando la app), solo desde las releases del mismo repo; comprueba tamaño y SHA-256 y abre el instalador de Android apenas termina. Si el instalador se cancela, la próxima vez que se abre la app no se vuelve a bajar: ofrece Instalar.
 
 Condiciones:
 
-- **Android siempre pide confirmar la instalación.** No existe instalación silenciosa para una app fuera de Play Store. La primera vez además pide activar «Permitir de esta fuente» para App de pesca.
+- **Android siempre pide confirmar la instalación.** No existe instalación silenciosa para una app fuera de Play Store. La primera vez además pide activar «Permitir de esta fuente» para App de pesca; al volver de Ajustes con el permiso dado, el instalador se abre solo.
 - **El repositorio debe ser público**: sin token no se pueden descargar releases de un repo privado, y no se incrusta ningún token en el APK.
 - **Todas las versiones con la misma llave.** Si cambias el keystore, Android rechaza instalar encima y hay que desinstalar (se pierden los datos locales salvo que exportes el respaldo antes).
-- Solo el build release se actualiza solo. El APK debug es otra app (`cl.apppesca.app.debug`, firmada con otra llave) y no lo hace.
+- El build release y el APK de prueba se actualizan cada uno desde su canal: el release desde la última GitHub Release y el debug (`cl.apppesca.app.debug`) desde `debug-latest`. No se instalan uno encima del otro.
 - El repo sale de `GITHUB_REPOSITORY` al compilar en Actions. Para fijarlo a mano: `updates.repo` en `config/app-config.json` (ej. `"tu-usuario/app-pesca"`) o la variable `UPDATE_REPO` al compilar.
 - Las notas de la versión son el mensaje del tag anotado: `git tag -a v0.2.0 -m "Arreglos del mapa"`.
 

@@ -20,7 +20,10 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.jvm.javaio.toInputStream
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -35,14 +38,16 @@ sealed interface UpdateState {
     data class Downloading(val manifest: UpdateManifest, val progress: Float?) : UpdateState
     /** Falta el permiso "Instalar apps desconocidas" para esta app: se abrió Ajustes. */
     data class NeedsPermission(val apk: File) : UpdateState
-    data class ReadyToInstall(val apk: File) : UpdateState
+    /** [launched]: ya se abrió el instalador de Android una vez para este archivo. */
+    data class ReadyToInstall(val apk: File, val launched: Boolean) : UpdateState
     data class Failed(val reason: String) : UpdateState
 }
 
 /**
  * Autoactualización desde GitHub Releases (ver core/update). Solo en builds release: el APK debug
  * usa otro applicationId y otra llave, así que no puede instalarse encima del release.
- * Android siempre pide confirmar la instalación; no hay instalación silenciosa.
+ * Al encontrar una versión nueva la descarga sola y abre el instalador de Android apenas termina.
+ * Android siempre pide confirmar la instalación (un toque en Instalar); no hay instalación silenciosa.
  */
 class AppUpdater(
     private val context: Context,
@@ -58,9 +63,17 @@ class AppUpdater(
 
     private val dir get() = File(context.cacheDir, "updates").apply { mkdirs() }
 
+    /** La descarga corre aquí y no en la pantalla: sigue aunque se gire el teléfono o se cierre el diálogo. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Hay una descarga o instalación en curso: no se vuelve a revisar encima. */
+    private val busy: Boolean get() = _state.value.let {
+        it is UpdateState.Checking || it is UpdateState.Downloading || it is UpdateState.ReadyToInstall || it is UpdateState.NeedsPermission
+    }
+
     /** Al abrir la app: revisa solo si pasó el intervalo desde la última revisión. */
     suspend fun checkIfDue() {
-        if (!enabled) return
+        if (!enabled || busy) return
         val last = settings.lastUpdateCheck.first()
         // La versión de prueba revisa cada vez que se abre: así llegan las correcciones al tiro.
         val hours = if (BuildConfig.UPDATE_CHANNEL == UpdateChannel.DEBUG) 0 else config.checkIntervalHours
@@ -70,6 +83,7 @@ class AppUpdater(
     suspend fun check() {
         val r = repo
         if (!enabled || r == null) { _state.value = UpdateState.Failed("off"); return }
+        if (busy) return
         _state.value = UpdateState.Checking
         val manifest = GithubReleaseSource(http, r, BuildConfig.UPDATE_CHANNEL).latest()
         settings.setLastUpdateCheck(System.currentTimeMillis())
@@ -79,6 +93,13 @@ class AppUpdater(
             is UpdateDecision.UpToDate -> UpdateState.UpToDate
             is UpdateDecision.Rejected -> UpdateState.Failed("rejected")
         }
+        // Versión nueva: se baja sola, sin preguntar. Al terminar se abre el instalador.
+        (_state.value as? UpdateState.Available)?.let { startDownload(it) }
+    }
+
+    fun startDownload(available: UpdateState.Available) {
+        _state.value = UpdateState.Downloading(available.manifest, 0f)
+        scope.launch { download(available) }
     }
 
     fun dismiss() { _state.value = UpdateState.Idle }
@@ -89,6 +110,12 @@ class AppUpdater(
         if (!UpdatePolicy.isAllowedApkUrl(r, available.apkUrl)) { _state.value = UpdateState.Failed("rejected"); return }
         _state.value = UpdateState.Downloading(m, 0f)
         val target = File(dir, "app-pesca-${m.versionCode}.apk")
+        // Ya se había bajado (por ejemplo, se canceló el instalador): no se baja de nuevo.
+        val cached = withContext(Dispatchers.IO) {
+            target.exists() && (m.sizeBytes <= 0 || target.length() == m.sizeBytes) &&
+                runCatching { target.inputStream().use { Sha256.matches(it, m.sha256) } }.getOrDefault(false)
+        }
+        if (cached) { _state.value = UpdateState.ReadyToInstall(target, launched = false); return }
         val ok = withContext(Dispatchers.IO) {
             dir.listFiles()?.forEach { it.delete() }
             runCatching {
@@ -114,7 +141,7 @@ class AppUpdater(
             }.getOrDefault(false)
         }
         if (!ok) { target.delete(); _state.value = UpdateState.Failed("download"); return }
-        _state.value = UpdateState.ReadyToInstall(target)
+        _state.value = UpdateState.ReadyToInstall(target, launched = false)
     }
 
     /** Abre el instalador de Android. Si falta el permiso, abre Ajustes y queda esperando. */
@@ -133,7 +160,13 @@ class AppUpdater(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        _state.value = UpdateState.ReadyToInstall(apk)
+        _state.value = UpdateState.ReadyToInstall(apk, launched = true)
+    }
+
+    /** Al volver a la app desde Ajustes con el permiso ya dado, abre el instalador sin otro toque. */
+    fun onResume() {
+        val s = _state.value
+        if (s is UpdateState.NeedsPermission && context.packageManager.canRequestPackageInstalls()) install(s.apk)
     }
 
     private companion object { const val MAX_BYTES = 300L * 1024 * 1024 }

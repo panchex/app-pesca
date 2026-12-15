@@ -8,7 +8,7 @@ App de pesca recreativa para el sur de Chile: spots privados, capturas con entor
 - `data/`: datos empaquetados. Todo lo que no es real está marcado "EJEMPLO, NO REAL" o "POR VALIDAR".
 - `docs/`: marea, mapas, Android, licencias, correo al SHOA.
 
-Versiones: `git tag -a v0.2.0 -m "…" && git push origin v0.2.0` publica una GitHub Release firmada; la app instalada la ofrece al abrirse (ver `docs/android.md`).
+Versiones: `git tag -a v0.2.0 -m "…" && git push origin v0.2.0` publica una GitHub Release firmada; la app instalada la baja sola al abrirse y abre el instalador (ver `docs/android.md`).
 
 Ver `ENTREGA.md` para el estado, lo pendiente y lo que no se pudo probar.
 
