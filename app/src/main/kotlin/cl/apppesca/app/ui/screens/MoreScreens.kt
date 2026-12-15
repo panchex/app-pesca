@@ -306,6 +306,7 @@ fun SettingsScreen(nav: NavController, settings: UiSettings) {
             }) { Text(stringResource(R.string.ajustes_importar)) }
         }
         msg?.let { Text(it) }
+        SectionCard(stringResource(R.string.update_titulo)) { UpdateSection() }
         TextButton(onClick = { nav.navigate("mapas") }) { Text(stringResource(R.string.mas_mapas)) }
         TextButton(onClick = { nav.navigate("atribuciones") }) { Text(stringResource(R.string.mas_atribuciones)) }
         TextButton(onClick = { nav.navigate("avisos") }) { Text(stringResource(R.string.mas_avisos)) }

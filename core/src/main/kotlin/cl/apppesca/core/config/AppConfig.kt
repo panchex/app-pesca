@@ -19,6 +19,7 @@ data class AppConfig(
     val timeZone: String = "America/Santiago",
     val ui: Ui = Ui(),
     val share: Share = Share(),
+    val updates: Updates = Updates(),
 ) {
     @Serializable data class Regulations(val staleAfterDays: Int = 45)
 
@@ -58,6 +59,9 @@ data class AppConfig(
     @Serializable data class Ui(val defaultTheme: String = "dark", val locale: String = "es-CL")
 
     @Serializable data class Share(val watermark: String = "App de pesca")
+
+    /** Autoactualización desde GitHub Releases. repo vacío = el repo donde compiló CI (BuildConfig). */
+    @Serializable data class Updates(val enabled: Boolean = true, val repo: String = "", val checkIntervalHours: Int = 6)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

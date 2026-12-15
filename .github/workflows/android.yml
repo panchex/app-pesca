@@ -45,13 +45,25 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+  # Publica una versión: git tag v0.2.0 && git push origin v0.2.0
+  # Crea la GitHub Release con el APK firmado y update.json; la app instalada la detecta al abrirse.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: debug
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Versión desde el tag (vMAYOR.MENOR.PARCHE)
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          [[ "$TAG" =~ ^v([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || { echo "El tag debe ser vX.Y.Z (ej. v0.2.0), llegó: $TAG"; exit 1; }
+          CODE=$(( 10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]} ))
+          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -80,14 +92,50 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
-          VERSION_NAME: ${{ github.ref_name }}
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
         run: ./gradlew :app:assembleRelease --no-daemon
       - name: Borrar keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+      - name: APK final y update.json
+        env:
+          TAG: ${{ github.ref_name }}
+          CODE: ${{ steps.ver.outputs.code }}
+          NAME: ${{ steps.ver.outputs.name }}
+        run: |
+          mkdir -p dist
+          SRC=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -n1)
+          test -n "$SRC" || { echo "No hay APK firmado"; exit 1; }
+          APK="app-pesca-${TAG}.apk"
+          cp "$SRC" "dist/$APK"
+          git tag -l --format='%(contents)' "$TAG" > dist/notes.txt || true
+          python3 - "$APK" <<'PY'
+          import hashlib, json, os, sys
+          apk = sys.argv[1]
+          data = open(f"dist/{apk}", "rb").read()
+          notes = open("dist/notes.txt", encoding="utf-8").read().strip()[:2000]
+          json.dump({
+              "schema": "app-pesca/update-v1",
+              "applicationId": "cl.apppesca.app",
+              "versionCode": int(os.environ["CODE"]),
+              "versionName": os.environ["NAME"],
+              "tag": os.environ["TAG"],
+              "apk": apk,
+              "sha256": hashlib.sha256(data).hexdigest(),
+              "sizeBytes": len(data),
+              "notes": notes,
+          }, open("dist/update.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+          cat dist/update.json
+          echo "### APK release: $APK ($(du -h "dist/$APK" | cut -f1)), versionCode $CODE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/*.apk dist/update.json --title "$TAG" --notes-file dist/notes.txt --verify-tag
       - uses: actions/upload-artifact@v4
         with:
           name: app-pesca-release
-          path: app/build/outputs/apk/release/*.apk
+          path: dist/*
           if-no-files-found: error

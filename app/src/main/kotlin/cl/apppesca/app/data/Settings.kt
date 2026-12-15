@@ -3,6 +3,7 @@ package cl.apppesca.app.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,7 @@ class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
     private val maps = stringPreferencesKey("mapas_url_base")
     private val pack = stringPreferencesKey("mapa_activo")
     private val defaultMaps = defaultMapsBaseUrl
+    private val updateCheck = longPreferencesKey("ultima_revision_actualizacion")
 
     val settings: Flow<UiSettings> = context.dataStore.data.map { p ->
         UiSettings(
@@ -37,5 +39,9 @@ class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
     suspend fun setDark(v: Boolean) { context.dataStore.edit { it[dark] = v } }
     suspend fun acceptNotices() { context.dataStore.edit { it[notices] = true } }
     suspend fun setMapsBaseUrl(v: String) { context.dataStore.edit { it[maps] = v.trim() } }
+    /** Última vez que se revisó GitHub por una versión nueva (ms). */
+    val lastUpdateCheck: Flow<Long?> = context.dataStore.data.map { it[updateCheck] }
+    suspend fun setLastUpdateCheck(v: Long) { context.dataStore.edit { it[updateCheck] = v } }
+
     suspend fun setActivePack(id: String?) { context.dataStore.edit { if (id == null) it.remove(pack) else it[pack] = id } }
 }

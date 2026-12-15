@@ -60,11 +60,28 @@ La dirección del servidor de paquetes de mapa se puede fijar al compilar (`MAPS
    Y, si quieres, la variable (no secreta) `MAPS_BASE_URL`.
 
    - Cada push compila el APK debug y lo deja como artifact `app-pesca-debug`.
-   - Al subir un tag `v*` (por ejemplo `git tag v0.1.0 && git push --tags`) además compila el release firmado (`app-pesca-release`). El keystore se decodifica en una carpeta temporal del runner y se borra al final.
+   - Al subir un tag `vX.Y.Z` (por ejemplo `git tag v0.2.0 && git push origin v0.2.0`) además compila el release firmado, crea la GitHub Release con el APK y `update.json`, y lo deja como artifact `app-pesca-release`. El keystore se decodifica en una carpeta temporal del runner y se borra al final.
+
+## Actualización desde GitHub
+
+La app release revisa, al abrirse (como máximo cada 6 horas) y con el botón de Ajustes, la última GitHub Release del repositorio:
+
+1. Lee `https://github.com/<owner>/<repo>/releases/latest/download/update.json` (lo genera el job de release).
+2. Compara el `versionCode` publicado con el instalado. El código sale del tag: `vMAYOR.MENOR.PARCHE` → `MAYOR*1000000 + MENOR*1000 + PARCHE` (v0.2.0 = 2000). Un tag con otro formato hace fallar el job.
+3. Si es mayor, ofrece actualizar, descarga el APK solo desde las releases del mismo repo, comprueba tamaño y SHA-256 y abre el instalador de Android.
+
+Condiciones:
+
+- **Android siempre pide confirmar la instalación.** No existe instalación silenciosa para una app fuera de Play Store. La primera vez además pide activar «Permitir de esta fuente» para App de pesca.
+- **El repositorio debe ser público**: sin token no se pueden descargar releases de un repo privado, y no se incrusta ningún token en el APK.
+- **Todas las versiones con la misma llave.** Si cambias el keystore, Android rechaza instalar encima y hay que desinstalar (se pierden los datos locales salvo que exportes el respaldo antes).
+- Solo el build release se actualiza solo. El APK debug es otra app (`cl.apppesca.app.debug`, firmada con otra llave) y no lo hace.
+- El repo sale de `GITHUB_REPOSITORY` al compilar en Actions. Para fijarlo a mano: `updates.repo` en `config/app-config.json` (ej. `"tu-usuario/app-pesca"`) o la variable `UPDATE_REPO` al compilar.
+- Las notas de la versión son el mensaje del tag anotado: `git tag -a v0.2.0 -m "Arreglos del mapa"`.
 
 ## Permisos que pide la app
 
-Ubicación (al crear un spot o una captura), cámara (al tomar una foto), notificaciones (Android 13+, desde Ajustes) e internet. No hay anuncios ni analítica.
+Ubicación (al crear un spot o una captura), cámara (al tomar una foto), notificaciones (Android 13+, desde Ajustes), internet e «instalar apps desconocidas» (solo para instalar actualizaciones propias desde GitHub). No hay anuncios ni analítica.
 
 ## Decisiones técnicas
 

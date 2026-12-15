@@ -59,6 +59,7 @@ class AppContainer(context: Context) {
     val notifier = Notifier(app)
     val mapPacks = MapPackStore(app, http)
     val baseMap = cl.apppesca.app.platform.BaseMap(app)
+    val updater = cl.apppesca.app.platform.AppUpdater(app, http, bundled.config.updates, settings)
 
     fun newId(): String = UUID.randomUUID().toString()
     fun now(): Long = System.currentTimeMillis()

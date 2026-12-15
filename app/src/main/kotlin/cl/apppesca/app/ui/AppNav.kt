@@ -47,6 +47,7 @@ import cl.apppesca.app.ui.screens.SpotEditScreen
 import cl.apppesca.app.ui.screens.SpotListScreen
 import cl.apppesca.app.ui.screens.TripEditScreen
 import cl.apppesca.app.ui.screens.TripsScreen
+import cl.apppesca.app.ui.screens.UpdatePrompt
 
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
@@ -64,7 +65,7 @@ fun AppNav(settings: UiSettings) {
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
 
-    if (!settings.noticesAccepted) NoticesDialog()
+    if (!settings.noticesAccepted) NoticesDialog() else UpdatePrompt()
 
     Scaffold(
         bottomBar = {

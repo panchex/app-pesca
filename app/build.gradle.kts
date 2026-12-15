@@ -17,10 +17,14 @@ android {
         applicationId = "cl.apppesca.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionCode = (System.getenv("VERSION_CODE") ?: "1000").toInt() // = v0.1.0 (MAYOR*1e6 + MENOR*1e3 + PARCHE)
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
         // Servidor de mapas offline del dueño (sin claves). Vacío = no configurado.
         buildConfigField("String", "MAPS_BASE_URL", "\"${System.getenv("MAPS_BASE_URL") ?: ""}\"")
+        // Repo "owner/nombre" de donde se bajan las actualizaciones. En GitHub Actions es el mismo repo
+        // (GITHUB_REPOSITORY). config/app-config.json -> updates.repo lo reemplaza si no está vacío.
+        val updateRepo = (System.getenv("UPDATE_REPO") ?: System.getenv("GITHUB_REPOSITORY") ?: "").filter { it.isLetterOrDigit() || it in "._-/" }
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
     // Firma del release: SOLO desde variables de entorno (GitHub Secrets). Nunca en el repo.
@@ -40,8 +44,13 @@ android {
         release {
             isMinifyEnabled = false
             if (ksPath != null) signingConfig = signingConfigs.getByName("release")
+            buildConfigField("boolean", "UPDATES_ENABLED", "true")
         }
-        debug { applicationIdSuffix = ".debug" }
+        // El debug es otra app (.debug) firmada con otra llave: no se autoactualiza.
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "UPDATES_ENABLED", "false")
+        }
     }
 
     compileOptions {

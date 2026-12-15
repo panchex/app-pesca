@@ -212,6 +212,23 @@
     <string name="notif_alert_body">Ventana: %1$s a %2$s</string>
     <string name="notif_trip_title">Mañana: viaje a %1$s</string>
     <string name="notif_trip_body">Salida %1$s. Revisa el pronóstico.</string>
+    <string name="update_titulo">Versión y actualizaciones</string>
+    <string name="update_hay_nueva">Hay una versión nueva: %1$s</string>
+    <string name="update_confirmar_android">Se descarga desde GitHub y Android te pedirá confirmar la instalación. Tus datos se mantienen.</string>
+    <string name="update_actualizar">Actualizar</string>
+    <string name="update_ahora_no">Ahora no</string>
+    <string name="update_instalar">Instalar</string>
+    <string name="update_descargando">Descargando %1$s…</string>
+    <string name="update_permiso_titulo">Falta un permiso</string>
+    <string name="update_permiso_texto">Activa «Permitir de esta fuente» para App de pesca en Ajustes y vuelve aquí para instalar.</string>
+    <string name="update_version_instalada">Versión instalada: %1$s (%2$d)</string>
+    <string name="update_apagado">Esta copia no se actualiza sola (versión de prueba o sin repositorio configurado).</string>
+    <string name="update_buscar">Buscar actualización</string>
+    <string name="update_buscando">Buscando…</string>
+    <string name="update_al_dia">Tienes la última versión.</string>
+    <string name="update_error_red">No se pudo revisar GitHub. Revisa tu conexión.</string>
+    <string name="update_error_descarga">La descarga falló o el archivo no coincide. No se instaló nada.</string>
+    <string name="update_error_rechazada">La versión publicada no es válida para esta app. No se instaló nada.</string>
     <string name="notif_lic_title">Tu licencia de pesca vence pronto</string>
     <string name="notif_lic_body">Vence el %1$s.</string>
 </resources>

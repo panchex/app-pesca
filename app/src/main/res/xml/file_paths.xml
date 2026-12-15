@@ -3,4 +3,6 @@
     <!-- Solo la carpeta temporal de tarjetas para compartir. Las fotos originales no se exponen. -->
     <cache-path name="share" path="share/" />
     <cache-path name="export" path="export/" />
+    <!-- APK descargado de GitHub Releases, solo para pasárselo al instalador de Android. -->
+    <cache-path name="updates" path="updates/" />
 </paths>

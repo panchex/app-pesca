@@ -24,5 +24,11 @@
   "license": { "defaultRemindDaysBefore": 7 },
   "timeZone": "America/Santiago",
   "ui": { "defaultTheme": "dark", "locale": "es-CL" },
-  "share": { "watermark": "App de pesca" }
+  "share": { "watermark": "App de pesca" },
+  "updates": {
+    "$comment": "Actualización desde GitHub Releases al abrir la app. repo = \"owner/nombre\"; vacío = se usa el repo donde compiló GitHub Actions. El repo debe ser público.",
+    "enabled": true,
+    "repo": "",
+    "checkIntervalHours": 6
+  }
 }
