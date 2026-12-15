@@ -27,7 +27,10 @@ def run_query(query: str, endpoint: str = DEFAULT_ENDPOINT, timeout: int = 180, 
     try:
         out = json.loads(text)
     except ValueError:
-        raise ValueError("respuesta no JSON: " + " ".join(text.split())[:400]) from None
+        import re
+        plain = " ".join(re.sub(r"<[^>]+>", " ", text).split())
+        i = plain.find("rror")
+        raise ValueError("respuesta no JSON: " + (plain[max(0, i - 10):][:500] if i >= 0 else plain[-500:])) from None
     time.sleep(pause_s)
     return out
 
