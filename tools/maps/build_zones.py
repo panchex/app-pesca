@@ -92,7 +92,7 @@ def build(result: dict) -> dict:
 
 def main(argv: list[str]) -> int:
     out = Path(argv[1]) if len(argv) > 1 else Path("data/maps/zones/chile-zonas.json")
-    data = build(overpass.run_query(QUERY, timeout=660))
+    data = build(overpass.run_query_any(QUERY, timeout=660))
     n_reg = len(data["regions"])
     n_prov = sum(len(r["provinces"]) for r in data["regions"])
     if n_reg < MIN_REGIONS:

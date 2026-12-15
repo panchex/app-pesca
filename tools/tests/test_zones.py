@@ -51,3 +51,18 @@ def test_update_json(tmp_path):
     m = json.loads((tmp_path / "update.json").read_text())
     assert m["sha256"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     assert m["versionCode"] == 100012 and m["tag"] == "debug-latest" and m["sizeBytes"] == 3 and m["notes"] == "Notas"
+
+
+def test_run_query_any_prueba_el_siguiente_servidor(monkeypatch):
+    import overpass
+    llamados = []
+
+    def falso(query, endpoint, timeout):
+        llamados.append(endpoint)
+        if endpoint == "a":
+            raise OSError("sin red")
+        return {"elements": [], "desde": endpoint}
+
+    monkeypatch.setattr(overpass, "run_query", falso)
+    assert overpass.run_query_any("q", endpoints=("a", "b"))["desde"] == "b"
+    assert llamados == ["a", "b"]

@@ -11,6 +11,11 @@ import urllib.parse
 import urllib.request
 
 DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
+# Servidores públicos alternativos de Overpass (mismos datos de OSM). Se prueban en orden si el anterior falla.
+FALLBACK_ENDPOINTS = (
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
 USER_AGENT = "app-pesca-tools/0.1 (+https://github.com/)"
 
 
@@ -21,6 +26,19 @@ def run_query(query: str, endpoint: str = DEFAULT_ENDPOINT, timeout: int = 180, 
         out = json.loads(r.read().decode("utf-8"))
     time.sleep(pause_s)
     return out
+
+
+def run_query_any(query: str, endpoints=None, timeout: int = 180) -> dict:
+    """Como run_query, pero prueba varios servidores. Lanza el último error si todos fallan."""
+    import sys
+    last: Exception | None = None
+    for ep in endpoints or (DEFAULT_ENDPOINT, *FALLBACK_ENDPOINTS):
+        try:
+            return run_query(query, endpoint=ep, timeout=timeout)
+        except Exception as e:  # red, HTTP 429/504, JSON incompleto
+            print(f"Overpass {ep} falló: {e}", file=sys.stderr)
+            last = e
+    raise last if last else RuntimeError("sin servidores Overpass")
 
 
 def element_point(el: dict) -> tuple[float, float] | None:
