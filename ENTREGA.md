@@ -7,7 +7,7 @@
 3. El motor de marea es un port a Kotlin de UTide: frente a UTide en Python da menos de 1 mm de diferencia en la validación sintética.
 4. El pipeline Python (`tools/`) ajusta constantes reales desde UHSLC 684 Puerto Montt; sus 11 pruebas pasan. No hay datos reales de marea todavía: la estación incluida es SINTÉTICA, NO REAL.
 5. `app` tiene todas las pantallas de Fase 1: mapa (con mapa base de Chile dentro del APK, generado al compilar en Actions), spots, capturas con foto sin GPS, viajes, alertas, equipo, especies, normativa, perfil y licencia, ajustes, mapas offline, atribuciones y avisos.
-6. **El módulo `app` NO se compiló**: en este entorno el repositorio de Google (dl.google.com, Android SDK) está bloqueado. No afirmo que compile.
+6. El código está en `panchex/app-pesca` (privado). **El APK debug compiló en GitHub Actions** el 15-12-2026 (artifact de 37,6 MB). No se ha probado en un teléfono.
 7. GitHub Actions compila el APK debug en cada push; al subir un tag `vX.Y.Z` publica una GitHub Release firmada, y la app instalada se ofrece a actualizarse al abrirla (Android pide confirmar).
 8. Normativa, cuerpos de agua y paquetes de mapa son EJEMPLO, NO REAL; el catálogo de 35 especies está POR VALIDAR; la lista de spots base está vacía.
 9. Esqueleto opcional de Fase 2 (Fastify + PostGIS) incluido, sin instalar ni probar. Nada desplegado.
@@ -18,7 +18,7 @@
 | Hito | Estado | Cómo se probó |
 |---|---|---|
 | H0/H1 proyecto Gradle, `core`, base Room, tema oscuro, export/import | Hecho en código | `core` compila y pasa pruebas (incluye respaldo .zip con rechazo de rutas peligrosas). Room, tema y pantallas de respaldo: sin compilar |
-| H1 mapa base | Hecho en código | Mapa base de Chile (zoom 0 a 6) dentro del APK, generado en GitHub Actions desde OpenStreetMap vía Protomaps con `tools/maps/build_chile_base.sh`. **No lo pude generar acá** (build.protomaps.com bloqueado), así que no sé su peso: el job lo anota y el script avisa si pasa 25 MB. Estilo offline probado en `core`; MapLibre con PMTiles locales sin ejecutar |
+| H1 mapa base | Hecho en código | Mapa base de Chile (zoom 0 a 6) dentro del APK, generado en GitHub Actions desde OpenStreetMap vía Protomaps con `tools/maps/build_chile_base.sh`. **No lo pude generar acá** (build.protomaps.com bloqueado); en Actions pesa **1,3 MB**. Estilo offline probado en `core`; MapLibre con PMTiles locales sin ejecutar |
 | H2 spots | Hecho | Reglas y autocompletado de cuerpos de agua con pruebas; pantallas sin compilar |
 | H5 capturas | Hecho | Entorno automático, señuelos, estadísticas, tarjeta para compartir sin coordenadas: con pruebas. Cámara y galería sin compilar |
 | H3 marea | Hecho | Motor Kotlin vs UTide (fixtures generados por Python): < 1 mm; extremos, fuerza, precisión por distancia y ajuste manual con pruebas |
@@ -27,15 +27,14 @@
 | H7 alertas | Hecho | Motor de ventanas con pruebas; programación con WorkManager sin compilar |
 | H8 viajes | Hecho | Turno sugerido, acompañantes por apodo, gastos y recordatorio de licencia con pruebas |
 | H9 ficha pública local | Hecho como tarjeta para compartir | Imagen nueva sin EXIF, sin lugar, hora ni coordenadas; se comprueba con prueba |
-| H10 APK | Parcial | Workflow listo. No pude compilar el APK ni probarlo en un teléfono |
+| H10 APK | Debug compila | `assembleDebug` pasa en GitHub Actions (artifact `app-pesca-debug`, 37,6 MB). El release firmado no se ha corrido (faltan los Secrets). No probado en un teléfono |
 | Actualización desde GitHub | Hecho en código | Versión desde el tag, lectura de `update.json`, rechazo de archivos sospechosos y SHA-256 con 11 pruebas en `core`; los pasos del workflow que calculan la versión y arman `update.json` probados acá con un APK falso. Descarga e instalador de Android sin compilar ni probar |
 | Fase 2 (opcional) | Esqueleto | No probado |
 
 ## Qué quedó pendiente
 
-- Compilar `app` por primera vez (en GitHub Actions o Android Studio) y corregir los errores que aparezcan. Es probable que haya algunos.
+- Correr el release firmado (falta crear los Secrets del keystore).
 - Etiquetas de texto en el mapa (necesitan fuentes locales).
-- Medir el peso real del mapa base de Chile en el primer build de Actions.
 - Constantes reales de marea (UHSLC 684) y su validación contra el SHOA.
 - Normativa real, cuerpos de agua reales, validación del catálogo de especies y de los spots base.
 - Pruebas instrumentadas de Android (Room, pantallas): no hay.
@@ -43,13 +42,12 @@
 
 ## Qué NO pude probar
 
-- Compilación del módulo `app` y del APK (debug y release).
+- El APK release firmado (el debug sí compila en Actions).
 - La app en un teléfono o emulador: mapa, cámara, GPS, notificaciones, descarga de mapas, export/import.
-- La generación del mapa base de Chile y su peso (este entorno no llega a build.protomaps.com).
 - Las versiones de las librerías de Google (AndroidX, Compose BOM 2025.05.00, Room, CameraX, Play services): no pude consultarlas. Las de Maven Central (MapLibre 11.8.8, Ktor 3.1.3) sí existen.
 - La API real de Open-Meteo.
 - La autoactualización de punta a punta: crear la GitHub Release, descargar el APK en el teléfono y que Android lo instale encima.
-- Los workflows de GitHub Actions (se ejecutan recién en tu repositorio).
+- El job de release de GitHub Actions (el de debug y el de pruebas ya pasan).
 - El esqueleto de Fase 2.
 
 ## Real o de ejemplo
@@ -78,7 +76,7 @@ No hay tablas del SHOA en el repositorio.
 - Vencimiento de licencia: compra + duración − 1 día (`java.time`). Una mensual comprada el 31 de enero de 2027 vence el 27 de febrero; confírmalo con la regla de Sernapesca.
 - "Ficha pública local" (H9) la interpreté como la tarjeta de captura para compartir, generada en el teléfono.
 - Release firmado solo al subir un tag `vX.Y.Z`, para no firmar en cada push. El `versionCode` sale del tag (v0.2.0 = 2000), así nunca baja.
-- Autoactualización: la app lee el `update.json` de la última GitHub Release del mismo repo. Supuse **repo público**, porque se publica gratis en git y no se puede bajar de uno privado sin meter un token en el APK. Android siempre pide confirmar la instalación; no hay instalación silenciosa.
+- Autoactualización: la app lee el `update.json` de la última GitHub Release del mismo repo. El repo del código quedó **privado** por decisión tuya; de ahí la app no puede bajar sin un token en el APK, así que falta elegir otra vía de descarga (repo público solo con los APK, o tu servidor). Android siempre pide confirmar la instalación; no hay instalación silenciosa.
 - Números de emergencia: no los puse porque no los pude verificar.
 
 ## Comandos
@@ -104,7 +102,7 @@ Marea real: ver `docs/marea.md`. Mapas: `docs/mapas.md`. Firma y Secrets: `docs/
 6. Cargar la normativa real (`tools/regulations/sernapesca_to_json.py`).
 7. Generar y publicar los paquetes de mapa en tu servidor Proxmox (`docs/mapas.md`).
 8. Crear el keystore y los 4 Secrets para el release. Guarda una copia: sin esa misma llave las versiones nuevas no se instalan encima.
-9. Dejar el repo público e instalar la primera vez el APK de la Release (`app-pesca-v0.1.0.apk`, no el debug). Desde ahí, cada tag nuevo le llega a la app al abrirla.
+9. Elegir la vía de descarga de actualizaciones e instalar la primera vez el APK de la Release (`app-pesca-v0.1.0.apk`, no el debug). Desde ahí, cada tag nuevo le llega a la app al abrirla.
 
 ## Subirlo a git
 
@@ -118,7 +116,7 @@ El zip ya trae el historial de git. Si prefieres que lo suba yo, crea un reposit
 
 ## Errores conocidos y riesgos
 
-- El módulo `app` nunca se compiló: espera errores de tipos o imports en la primera compilación.
+- La app compila pero no se ha abierto nunca: puede haber errores al ejecutarla.
 - Versiones de librerías de Google no verificadas.
 - La lectura de PMTiles desde `file://` en MapLibre Native está soportada en el código nativo de la versión usada, pero no se probó en un teléfono.
 - Teléfonos sin servicios de Google: la ubicación (FusedLocationProvider) no funcionará.
