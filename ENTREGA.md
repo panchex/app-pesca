@@ -3,9 +3,9 @@
 ## Resumen en 10 líneas
 
 1. Proyecto Gradle con dos módulos: `core` (Kotlin/JVM puro) y `app` (Jetpack Compose, MVVM).
-2. `core` compila y sus **82 pruebas JUnit pasan** acá (marea, sol y luna, normativa, licencia, viajes, alertas, clima, spots, capturas, especies, respaldo, mapas).
+2. `core` compila y sus **87 pruebas JUnit pasan** acá (marea, sol y luna, normativa, licencia, viajes, alertas, clima, spots, capturas, especies, respaldo, mapas).
 3. El motor de marea es un port a Kotlin de UTide: frente a UTide en Python da menos de 1 mm de diferencia en la validación sintética.
-4. El pipeline Python (`tools/`) ajusta constantes reales desde UHSLC 684 Puerto Montt; sus 11 pruebas pasan. No hay datos reales de marea todavía: la estación incluida es SINTÉTICA, NO REAL.
+4. El pipeline Python (`tools/`) ajusta constantes reales desde UHSLC 684 Puerto Montt; sus 15 pruebas pasan. No hay datos reales de marea todavía: la estación incluida es SINTÉTICA, NO REAL.
 5. `app` tiene todas las pantallas de Fase 1: mapa (con mapa base de Chile dentro del APK, generado al compilar en Actions), spots, capturas con foto sin GPS, viajes, alertas, equipo, especies, normativa, perfil y licencia, ajustes, mapas offline, atribuciones y avisos.
 6. El código está en `panchex/app-pesca` (público). **El APK debug compila en GitHub Actions** (65,2 MB) y cada push a main lo publica en https://github.com/panchex/app-pesca/releases/download/debug-latest/app-pesca-debug.apk. No se ha probado en un teléfono.
 7. GitHub Actions compila el APK debug en cada push; al subir un tag `vX.Y.Z` publica una GitHub Release firmada, y la app instalada se ofrece a actualizarse al abrirla (Android pide confirmar).
@@ -30,6 +30,15 @@
 | H10 APK | Debug compila | `assembleDebug` pasa en GitHub Actions (APK de 65,2 MB, pre-release `debug-latest`). El release firmado no se ha corrido (faltan los Secrets). No probado en un teléfono |
 | Actualización desde GitHub | Hecho en código | Versión desde el tag, lectura de `update.json`, rechazo de archivos sospechosos y SHA-256 con 11 pruebas en `core`; los pasos del workflow que calculan la versión y arman `update.json` probados acá con un APK falso. Descarga e instalador de Android sin compilar ni probar |
 | Fase 2 (opcional) | Esqueleto | No probado |
+
+## Ronda 2 (15-12): correcciones de la primera prueba en el teléfono
+
+- Todas las pantallas: barra superior con título, flecha volver y Guardar visible (arriba y barra fija abajo); mensaje breve al guardar; confirmación antes de borrar.
+- Captura nueva: Guardar solo registra y vuelve; compartir es opcional en el detalle. Spot más cercano preseleccionado.
+- Spot: el detalle muestra sus capturas arriba con nombre de especie y botón Nueva captura.
+- Mapa: OpenFreeMap en línea con caída al mapa básico; mapas sin conexión por región › provincia.
+- Visual: paleta propia clara y oscura, avisos en recuadro con ícono, estados vacíos con acción, fecha y hora con selector, botones de 48 dp o más.
+- APK de prueba se autoactualiza (pre-release `debug-latest`).
 
 ## Qué quedó pendiente
 

@@ -28,7 +28,9 @@ El APK debug tiene el id `cl.apppesca.app.debug`, así que convive con el releas
 
 ## Mapas
 
-La dirección del servidor de paquetes de mapa se puede fijar al compilar (`MAPS_BASE_URL=https://... ./gradlew :app:assembleDebug`) o escribirla después en la app, en Más › Mapas offline. Ver `docs/mapas.md`.
+- **En línea:** OpenFreeMap (estilo liberty). Se puede apagar en Ajustes › Mapa; apagado, MapLibre no usa la red y muestra solo lo descargado. Al usarlo, el servidor ve qué zona se mira (nunca los spots, que se dibujan en el teléfono).
+- **Sin conexión:** Más › Mapas sin conexión. Lista región › provincias generada en Actions desde OpenStreetMap (`tools/maps/build_zones.py`, Overpass). Cada región o provincia es una descarga iniciada por el usuario con `OfflineManager` de MapLibre, dentro del límite de OpenFreeMap (≤ 3.000 teselas, ≤ 50 MB, ≤ 4 pedidos en paralelo, User-Agent propio). El zoom máximo se calcula para no pasar el límite: una región trae menos detalle que una provincia.
+- **Respaldo:** si el estilo no carga (sin red ni descargas), se usa el mapa básico de Chile incluido en el APK.
 
 ## Firma del release
 
@@ -59,7 +61,7 @@ La dirección del servidor de paquetes de mapa se puede fijar al compilar (`MAPS
 
    Y, si quieres, la variable (no secreta) `MAPS_BASE_URL`.
 
-   - Cada push compila el APK debug y lo deja como artifact `app-pesca-debug`. En `main` además lo publica como pre-release `debug-latest`, con link directo: `https://github.com/<owner>/<repo>/releases/download/debug-latest/app-pesca-debug.apk`. Ese debug no se autoactualiza.
+   - Cada push compila el APK debug y lo deja como artifact `app-pesca-debug`. En `main` además lo publica como pre-release `debug-latest`, con link directo: `https://github.com/<owner>/<repo>/releases/download/debug-latest/app-pesca-debug.apk`. El APK de prueba (`cl.apppesca.app.debug`, versión `0.1.<run>-prueba`) **sí se autoactualiza**: lee `debug-latest/update.json` y avisa de cada build nuevo. Para que una versión se instale sobre otra, el debug se firma con `config/debug-test.keystore`, una llave de prueba pública en el repo (contraseña `android`). Esa llave **no** sirve para el release, que usa la de Secrets. Quien tenga instalado un debug firmado con otra llave debe desinstalarlo una vez.
    - Al subir un tag `vX.Y.Z` (por ejemplo `git tag v0.2.0 && git push origin v0.2.0`) además compila el release firmado, crea la GitHub Release con el APK y `update.json`, y lo deja como artifact `app-pesca-release`. El keystore se decodifica en una carpeta temporal del runner y se borra al final.
 
 ## Actualización desde GitHub
