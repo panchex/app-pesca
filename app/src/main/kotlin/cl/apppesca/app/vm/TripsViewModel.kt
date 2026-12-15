@@ -37,8 +37,8 @@ class TripsViewModel(private val c: AppContainer) : ViewModel() {
         done()
     }
 
-    fun addExpense(t: Trip, amount: Double, note: String) = viewModelScope.launch {
-        try { c.repo.saveTrip(TripRules.addExpense(t, c.newId(), amount, note)); error.value = null }
+    fun addExpense(t: Trip, amount: Double, note: String, onDone: () -> Unit = {}) = viewModelScope.launch {
+        try { c.repo.saveTrip(TripRules.addExpense(t, c.newId(), amount, note)); error.value = null; onDone() }
         catch (e: ValidationException) { error.value = e.messageKey }
     }
 

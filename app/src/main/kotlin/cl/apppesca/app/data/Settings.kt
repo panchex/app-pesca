@@ -16,6 +16,8 @@ data class UiSettings(
     val noticesAccepted: Boolean = false,
     val mapsBaseUrl: String = "",
     val activeMapPack: String? = null,
+    /** Mapa detallado en línea (OpenFreeMap). Apagado: solo el mapa base liviano del APK y lo descargado. */
+    val onlineMap: Boolean = true,
 )
 
 /** Ajustes simples (DataStore). Tema oscuro por defecto con interruptor. */
@@ -25,6 +27,7 @@ class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
     private val maps = stringPreferencesKey("mapas_url_base")
     private val pack = stringPreferencesKey("mapa_activo")
     private val defaultMaps = defaultMapsBaseUrl
+    private val online = booleanPreferencesKey("mapa_en_linea")
     private val updateCheck = longPreferencesKey("ultima_revision_actualizacion")
 
     val settings: Flow<UiSettings> = context.dataStore.data.map { p ->
@@ -33,11 +36,13 @@ class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
             noticesAccepted = p[notices] ?: false,
             mapsBaseUrl = p[maps] ?: defaultMaps,
             activeMapPack = p[pack],
+            onlineMap = p[online] ?: true,
         )
     }
 
     suspend fun setDark(v: Boolean) { context.dataStore.edit { it[dark] = v } }
     suspend fun acceptNotices() { context.dataStore.edit { it[notices] = true } }
+    suspend fun setOnlineMap(v: Boolean) { context.dataStore.edit { it[online] = v } }
     suspend fun setMapsBaseUrl(v: String) { context.dataStore.edit { it[maps] = v.trim() } }
     /** Última vez que se revisó GitHub por una versión nueva (ms). */
     val lastUpdateCheck: Flow<Long?> = context.dataStore.data.map { it[updateCheck] }

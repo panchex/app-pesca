@@ -42,6 +42,16 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
 
     suspend fun lastUsed() = c.repo.getProfile().lastUsed
 
+    /** Spot guardado más cercano (a 2 km o menos) de donde estás, solo si ya diste permiso de ubicación. */
+    suspend fun nearestSpot(): String? {
+        if (!c.location.hasPermission()) return null
+        val f = c.location.current() ?: return null
+        return c.repo.spots.first()
+            .map { it to cl.apppesca.core.geo.Geo.distanceKm(f.lat, f.lon, it.lat, it.lon) }
+            .filter { it.second <= 2.0 }
+            .minByOrNull { it.second }?.first?.id
+    }
+
     fun photoFile(fileName: String) = c.photos.file(fileName)
 
     fun importPhoto(uri: Uri) = viewModelScope.launch {
@@ -106,9 +116,9 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     // Equipo (RF-5)
-    fun saveLure(input: LureInput, existing: Lure?) = viewModelScope.launch {
+    fun saveLure(input: LureInput, existing: Lure?, onDone: () -> Unit = {}) = viewModelScope.launch {
         try {
-            c.repo.saveLure(CatchRules.lure(input, existing?.id ?: c.newId(), c.now(), existing)); error.value = null
+            c.repo.saveLure(CatchRules.lure(input, existing?.id ?: c.newId(), c.now(), existing)); error.value = null; onDone()
         } catch (e: ValidationException) { error.value = e.messageKey }
     }
     fun deleteLure(id: String) = viewModelScope.launch { c.repo.deleteLure(id) }

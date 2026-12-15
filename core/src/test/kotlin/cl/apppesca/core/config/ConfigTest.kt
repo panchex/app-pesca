@@ -15,7 +15,7 @@ class ConfigTest {
 
     @Test fun `atribuciones obligatorias y avisos de la seccion 11`() {
         val ids = Attributions.sources.map { it.id }
-        assertTrue(ids.containsAll(listOf("open-meteo", "uhslc", "osm", "sernapesca")))
+        assertTrue(ids.containsAll(listOf("open-meteo", "uhslc", "osm", "sernapesca", "openfreemap")))
         assertTrue(Attributions.sources.first { it.id == "open-meteo" }.license == "CC BY 4.0")
         val n = Attributions.notices.joinToString(" ")
         assertTrue("rescate" in n && "predicción" in n && "norma vigente" in n)

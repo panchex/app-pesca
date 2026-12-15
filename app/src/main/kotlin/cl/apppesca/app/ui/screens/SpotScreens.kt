@@ -14,6 +14,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddLocationAlt
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import cl.apppesca.app.ui.AppScaffold
+import cl.apppesca.app.ui.ConfirmDeleteDialog
+import cl.apppesca.app.ui.EmptyState
+import cl.apppesca.app.ui.FormColumn
+import cl.apppesca.app.ui.InfoNote
+import cl.apppesca.app.ui.LocalContainer
+import cl.apppesca.app.ui.LocalMessage
+import cl.apppesca.app.ui.SaveBar
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -87,22 +107,30 @@ fun fmt(x: Double, d: Int = 2): String = String.format(Locale.forLanguageTag("es
 fun SpotListScreen(nav: NavController) {
     val vm = appViewModel { SpotsViewModel(it) }
     val spots by vm.spots.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tab_spots), style = MaterialTheme.typography.headlineSmall)
-            Button(onClick = { nav.navigate("spot-editar") }) { Text(stringResource(R.string.spots_nuevo)) }
-        }
-        Text(stringResource(R.string.spots_privados), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
-        if (spots.isEmpty()) Text(stringResource(R.string.spots_vacio), modifier = Modifier.padding(16.dp))
-        LazyColumn {
+    AppScaffold(
+        title = stringResource(R.string.tab_spots),
+        fab = {
+            ExtendedFloatingActionButton(
+                onClick = { nav.navigate("spot-editar") },
+                icon = { Icon(Icons.Filled.AddLocationAlt, contentDescription = null) },
+                text = { Text(stringResource(R.string.spots_nuevo)) },
+            )
+        },
+    ) { pad ->
+        if (spots.isEmpty()) EmptyState(Icons.Filled.Place, stringResource(R.string.spots_vacio), Modifier.padding(pad))
+        else LazyColumn(Modifier.fillMaxSize().padding(pad)) {
+            item { InfoNote(stringResource(R.string.spots_privados), Modifier.padding(16.dp)) }
             items(spots, key = { it.id }) { s ->
                 ListItem(
                     headlineContent = { Text(s.name) },
                     supportingContent = { Text(listOfNotNull(waterLabel(s.waterType), s.waterBodyName, s.commune).joinToString(" · ")) },
+                    leadingContent = { Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable { nav.navigate("spot/${s.id}") },
                 )
                 HorizontalDivider()
             }
+            item { Spacer(Modifier.height(88.dp)) }
         }
     }
 }
@@ -113,6 +141,9 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     val vm = appViewModel { SpotsViewModel(it) }
     val error by vm.error.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val message = LocalMessage.current
+    val savedText = stringResource(R.string.spots_guardado)
+    val deletedText = stringResource(R.string.spots_borrado)
     var existing by remember { mutableStateOf<Spot?>(null) }
     var name by remember { mutableStateOf("") }
     var lat by remember { mutableStateOf(lat0?.let { String.format(Locale.ROOT, "%.6f", it) } ?: "") }
@@ -125,6 +156,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     var offMin by remember { mutableStateOf("") }
     var offM by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(id) {
         if (id != null) vm.load(id)?.let { s ->
@@ -138,56 +170,79 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
         scope.launch { vm.currentLocation()?.let { f -> lat = String.format(Locale.ROOT, "%.6f", f.lat); lon = String.format(Locale.ROOT, "%.6f", f.lon) } }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(if (id == null) R.string.spots_nuevo else R.string.spots_editar), style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.spots_nombre)) }, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WaterType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t }, label = { Text(waterLabel(t)) }) }
+    fun save() {
+        val input = SpotInput(
+            name, lat.replace(',', '.').toDoubleOrNull() ?: Double.NaN, lon.replace(',', '.').toDoubleOrNull() ?: Double.NaN, type,
+            waterBodyId = bodyId, waterBodyName = body, regionCode = region.ifBlank { null }, notes = notes,
+        )
+        val off = TideOffset(offMin.replace(',', '.').toDoubleOrNull() ?: 0.0, 1.0, offM.replace(',', '.').toDoubleOrNull() ?: 0.0)
+        val isNew = existing == null
+        vm.save(existing, input, off) { sid ->
+            message(savedText)
+            nav.popBackStack()
+            if (isNew) nav.navigate("spot/$sid")
         }
-        if (type != WaterType.MAR) {
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                OutlinedTextField(
-                    body, { body = it; bodyId = null; expanded = true },
-                    label = { Text(stringResource(if (type == WaterType.LAGO) R.string.spots_lago else R.string.spots_rio)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
-                )
-                val sug = vm.suggestions(body, type, region)
-                ExposedDropdownMenu(expanded = expanded && sug.isNotEmpty(), onDismissRequest = { expanded = false }) {
-                    sug.forEach { s -> DropdownMenuItem(text = { Text(s.label) }, onClick = { body = s.body.name; bodyId = s.body.id; expanded = false }) }
+    }
+
+    AppScaffold(
+        title = stringResource(if (id == null) R.string.spots_nuevo else R.string.spots_editar),
+        onBack = { nav.navigateUp() },
+        actions = {
+            if (existing != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar)) }
+            TextButton(onClick = ::save) { Text(stringResource(R.string.guardar)) }
+        },
+        bottomBar = { SaveBar(stringResource(R.string.spots_guardar), onClick = ::save) },
+    ) { pad ->
+        FormColumn(Modifier.padding(pad).verticalScroll(rememberScrollState())) {
+            TextInput(name, { name = it }, stringResource(R.string.spots_nombre))
+            Text(stringResource(R.string.spots_tipo_agua), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WaterType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t }, label = { Text(waterLabel(t)) }) }
+            }
+            if (type != WaterType.MAR) {
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                    OutlinedTextField(
+                        body, { body = it; bodyId = null; expanded = true },
+                        label = { Text(stringResource(if (type == WaterType.LAGO) R.string.spots_lago else R.string.spots_rio)) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+                    )
+                    val sug = vm.suggestions(body, type, region)
+                    ExposedDropdownMenu(expanded = expanded && sug.isNotEmpty(), onDismissRequest = { expanded = false }) {
+                        sug.forEach { s -> DropdownMenuItem(text = { Text(s.label) }, onClick = { body = s.body.name; bodyId = s.body.id; expanded = false }) }
+                    }
+                }
+                vm.waterBodiesLabel?.let { WarningBanner(it, Modifier) }
+            }
+            TextInput(region, { region = it }, stringResource(R.string.spots_region))
+            Text(stringResource(R.string.spots_ubicacion), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(lat, { lat = it }, stringResource(R.string.spots_lat), Modifier.weight(1f), KeyboardType.Decimal)
+                TextInput(lon, { lon = it }, stringResource(R.string.spots_lon), Modifier.weight(1f), KeyboardType.Decimal)
+            }
+            OutlinedButton(
+                onClick = { permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Icon(Icons.Filled.MyLocation, contentDescription = null); Text("  " + stringResource(R.string.spots_usar_gps)) }
+            InfoNote(stringResource(R.string.spots_privado_aviso))
+            TextInput(notes, { notes = it }, stringResource(R.string.spots_notas), minLines = 3)
+            if (type == WaterType.MAR) {
+                Text(stringResource(R.string.spots_ajuste_marea), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextInput(offMin, { offMin = it }, stringResource(R.string.spots_ajuste_min), Modifier.weight(1f), KeyboardType.Number)
+                    TextInput(offM, { offM = it }, stringResource(R.string.spots_ajuste_m), Modifier.weight(1f), KeyboardType.Decimal)
                 }
             }
-            vm.waterBodiesLabel?.let { WarningBanner(it) }
+            error?.let { Text(messageForKey(it), color = MaterialTheme.colorScheme.error) }
         }
-        OutlinedTextField(region, { region = it }, label = { Text(stringResource(R.string.spots_region)) }, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(lat, { lat = it }, label = { Text(stringResource(R.string.spots_lat)) }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            OutlinedTextField(lon, { lon = it }, label = { Text(stringResource(R.string.spots_lon)) }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        }
-        OutlinedButton(onClick = {
-            permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
-        }) { Text(stringResource(R.string.spots_usar_gps)) }
-        Text(stringResource(R.string.spots_privado_aviso), style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.spots_notas)) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-        if (type == WaterType.MAR) {
-            Text(stringResource(R.string.spots_ajuste_marea), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(offMin, { offMin = it }, label = { Text(stringResource(R.string.spots_ajuste_min)) }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(offM, { offM = it }, label = { Text(stringResource(R.string.spots_ajuste_m)) }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            }
-        }
-        error?.let { Text(messageForKey(it), color = MaterialTheme.colorScheme.error) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                val input = SpotInput(
-                    name, lat.replace(',', '.').toDoubleOrNull() ?: Double.NaN, lon.replace(',', '.').toDoubleOrNull() ?: Double.NaN, type,
-                    waterBodyId = bodyId, waterBodyName = body, regionCode = region.ifBlank { null }, notes = notes,
-                )
-                val off = TideOffset(offMin.replace(',', '.').toDoubleOrNull() ?: 0.0, 1.0, offM.replace(',', '.').toDoubleOrNull() ?: 0.0)
-                vm.save(existing, input, off) { sid -> nav.popBackStack(); nav.navigate("spot/$sid") }
-            }) { Text(stringResource(R.string.guardar)) }
-            if (existing != null) TextButton(onClick = { vm.delete(existing!!.id) { nav.popBackStack("spots", false) } }) { Text(stringResource(R.string.borrar)) }
-        }
+    }
+    if (confirmDelete) existing?.let { ex ->
+        ConfirmDeleteDialog(
+            stringResource(R.string.spots_borrar_titulo), stringResource(R.string.spots_borrar_texto, ex.name),
+            onConfirm = { vm.delete(ex.id) { message(deletedText); nav.popBackStack("spots", false) || nav.popBackStack("mapa", false) } },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }
 
@@ -201,111 +256,131 @@ fun SpotDetailScreen(nav: NavController, id: String) {
     val moon by vm.moon.collectAsStateWithLifecycle()
     val rules by vm.rules.collectAsStateWithLifecycle()
     val catches by vm.catches.collectAsStateWithLifecycle()
+    val catalog = LocalContainer.current.bundled.species
     val ctx = LocalContext.current
     val t = vm.time
-    val s = spot ?: return
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(Modifier.padding(16.dp)) {
-            Text(s.name, style = MaterialTheme.typography.headlineSmall)
-            Text(listOfNotNull(waterLabel(s.waterType), s.waterBodyName, s.commune).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-        }
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { nav.navigate("spot-editar?id=${s.id}") }) { Text(stringResource(R.string.editar)) }
-            Button(onClick = { nav.navigate("captura-nueva?spotId=${s.id}") }) { Text(stringResource(R.string.capturas_nueva)) }
-        }
+    AppScaffold(
+        title = spot?.name ?: stringResource(R.string.tab_spots),
+        onBack = { nav.navigateUp() },
+        actions = {
+            spot?.let { s -> IconButton(onClick = { nav.navigate("spot-editar?id=${s.id}") }) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.editar)) } }
+        },
+        fab = {
+            spot?.let { s ->
+                ExtendedFloatingActionButton(
+                    onClick = { nav.navigate("captura-nueva?spotId=${s.id}") },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.capturas_nueva)) },
+                )
+            }
+        },
+    ) { pad ->
+        val s = spot ?: return@AppScaffold
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+            Text(
+                listOfNotNull(waterLabel(s.waterType), s.waterBodyName, s.commune).joinToString(" · "),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-        // Marea (RF-2)
-        SectionCard(stringResource(R.string.marea_titulo)) {
-            when (val u = tide) {
-                TideUi.Loading -> Text(stringResource(R.string.cargando))
-                TideUi.NoTide -> Text(stringResource(R.string.marea_sin_marea))
-                TideUi.NoStation -> Text(stringResource(R.string.marea_sin_estacion))
-                is TideUi.Failed -> Text(u.message, color = MaterialTheme.colorScheme.error)
-                is TideUi.Ready -> {
-                    val v = u.view
-                    if (v.status != DataStatus.REAL) WarningBanner(v.label ?: stringResource(R.string.marea_no_real))
-                    LabelValue(stringResource(R.string.marea_altura), "${fmt(v.displayHeightM)} m")
-                    LabelValue(
-                        stringResource(R.string.marea_tendencia),
-                        stringResource(if (v.state.trend == TideTrend.SUBIENDO) R.string.marea_subiendo else R.string.marea_bajando),
-                    )
-                    LabelValue(stringResource(R.string.marea_fuerza), "${fmt(v.state.cycleRangeM)} m · ${fmt(abs(v.state.rateCmPerHour), 0)} cm/h")
-                    LabelValue(stringResource(R.string.marea_proximo), "${v.state.minutesToNext / 60} h ${v.state.minutesToNext % 60} min")
-                    TideChart(v.series.map { it.heightM }, Modifier.fillMaxWidth().height(120.dp))
-                    v.next.forEach { (e, h) ->
+            // Capturas de este spot, arriba para verlas al tiro.
+            SectionCard(stringResource(R.string.capturas_aqui, catches.size)) {
+                if (catches.isEmpty()) Text(stringResource(R.string.capturas_aqui_vacio), style = MaterialTheme.typography.bodyMedium)
+                catches.take(20).forEach { k ->
+                    CatchRow(
+                        speciesLabel(catalog, k),
+                        listOfNotNull(t.formatDateTime(k.time), k.lengthCm?.let { "${fmt(it, 0)} cm" }).joinToString(" · "),
+                    ) { nav.navigate("captura/${k.id}") }
+                }
+            }
+
+            // Marea (RF-2)
+            SectionCard(stringResource(R.string.marea_titulo)) {
+                when (val u = tide) {
+                    TideUi.Loading -> Text(stringResource(R.string.cargando))
+                    TideUi.NoTide -> Text(stringResource(R.string.marea_sin_marea))
+                    TideUi.NoStation -> Text(stringResource(R.string.marea_sin_estacion))
+                    is TideUi.Failed -> Text(u.message, color = MaterialTheme.colorScheme.error)
+                    is TideUi.Ready -> {
+                        val v = u.view
+                        if (v.status != DataStatus.REAL) WarningBanner(v.label ?: stringResource(R.string.marea_no_real), Modifier)
+                        LabelValue(stringResource(R.string.marea_altura), "${fmt(v.displayHeightM)} m")
                         LabelValue(
-                            stringResource(if (e.type == ExtremeType.HIGH) R.string.marea_pleamar else R.string.marea_bajamar),
-                            "${t.formatDateTime(e.timeMs)} · ${fmt(h)} m",
+                            stringResource(R.string.marea_tendencia),
+                            stringResource(if (v.state.trend == TideTrend.SUBIENDO) R.string.marea_subiendo else R.string.marea_bajando),
                         )
+                        LabelValue(stringResource(R.string.marea_fuerza), "${fmt(v.state.cycleRangeM)} m · ${fmt(abs(v.state.rateCmPerHour), 0)} cm/h")
+                        LabelValue(stringResource(R.string.marea_proximo), "${v.state.minutesToNext / 60} h ${v.state.minutesToNext % 60} min")
+                        TideChart(v.series.map { it.heightM }, Modifier.fillMaxWidth().height(120.dp))
+                        v.next.forEach { (e, h) ->
+                            LabelValue(
+                                stringResource(if (e.type == ExtremeType.HIGH) R.string.marea_pleamar else R.string.marea_bajamar),
+                                "${t.formatDateTime(e.timeMs)} · ${fmt(h)} m",
+                            )
+                        }
+                        val precisionText = stringResource(
+                            when (v.precision.level) {
+                                PrecisionLevel.ALTA -> R.string.precision_alta
+                                PrecisionLevel.MEDIA -> R.string.precision_media
+                                PrecisionLevel.BAJA -> R.string.precision_baja
+                                PrecisionLevel.MUY_BAJA -> R.string.precision_muy_baja
+                                PrecisionLevel.AJUSTADA -> R.string.precision_ajustada
+                            },
+                        )
+                        LabelValue(stringResource(R.string.marea_precision), "$precisionText (${fmt(v.precision.distanceKm, 0)} km)")
+                        Text(stringResource(R.string.marea_fuente, v.stationName, v.datumLabel), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.aviso_marea), style = MaterialTheme.typography.bodySmall, color = WarnColor)
                     }
-                    val precisionText = stringResource(
-                        when (v.precision.level) {
-                            PrecisionLevel.ALTA -> R.string.precision_alta
-                            PrecisionLevel.MEDIA -> R.string.precision_media
-                            PrecisionLevel.BAJA -> R.string.precision_baja
-                            PrecisionLevel.MUY_BAJA -> R.string.precision_muy_baja
-                            PrecisionLevel.AJUSTADA -> R.string.precision_ajustada
-                        },
-                    )
-                    LabelValue(stringResource(R.string.marea_precision), "$precisionText (${fmt(v.precision.distanceKm, 0)} km)")
-                    Text(stringResource(R.string.marea_fuente, v.stationName, v.datumLabel), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.aviso_marea), style = MaterialTheme.typography.bodySmall, color = WarnColor)
                 }
             }
-        }
 
-        // Viento y oleaje (RF-2.3)
-        SectionCard(stringResource(R.string.clima_titulo)) {
-            when (val w = weather) {
-                WeatherUi.Loading -> Text(stringResource(R.string.cargando))
-                is WeatherUi.Failed -> {
-                    Text(stringResource(R.string.clima_sin_red))
-                    TextButton(onClick = { vm.reloadWeather() }) { Text(stringResource(R.string.reintentar)) }
-                }
-                is WeatherUi.Ready -> {
-                    val r = w.result
-                    val now = System.currentTimeMillis()
-                    val h = WeatherMath.nearestHour(r.hourly, now)
-                    if (r.stale) WarningBanner(stringResource(R.string.clima_viejo, t.formatDateTime(r.fetchedAt)))
-                    if (h?.windKmh != null) {
-                        LabelValue(stringResource(R.string.clima_viento), "${fmt(h.windKmh!!, 0)} km/h ${WeatherMath.compassPoint(h.windDirDeg)}")
-                        h.gustKmh?.let { LabelValue(stringResource(R.string.clima_rafagas), "${fmt(it, 0)} km/h") }
+            // Viento y oleaje (RF-2.3)
+            SectionCard(stringResource(R.string.clima_titulo)) {
+                when (val w = weather) {
+                    WeatherUi.Loading -> Text(stringResource(R.string.cargando))
+                    is WeatherUi.Failed -> {
+                        Text(stringResource(R.string.clima_sin_red))
+                        TextButton(onClick = { vm.reloadWeather() }) { Text(stringResource(R.string.reintentar)) }
                     }
-                    h?.waveM?.let { LabelValue(stringResource(R.string.clima_oleaje), "${fmt(it, 1)} m · ${h?.wavePeriodS?.let { p -> fmt(p, 0) } ?: "–"} s") }
-                    if (r.marineUnavailable) Text(stringResource(R.string.clima_sin_oleaje), style = MaterialTheme.typography.bodySmall)
-                    Text(r.attribution, style = MaterialTheme.typography.labelSmall)
+                    is WeatherUi.Ready -> {
+                        val r = w.result
+                        val now = System.currentTimeMillis()
+                        val h = WeatherMath.nearestHour(r.hourly, now)
+                        if (r.stale) WarningBanner(stringResource(R.string.clima_viejo, t.formatDateTime(r.fetchedAt)), Modifier)
+                        if (h?.windKmh != null) {
+                            LabelValue(stringResource(R.string.clima_viento), "${fmt(h.windKmh!!, 0)} km/h ${WeatherMath.compassPoint(h.windDirDeg)}")
+                            h.gustKmh?.let { LabelValue(stringResource(R.string.clima_rafagas), "${fmt(it, 0)} km/h") }
+                        }
+                        h?.waveM?.let { LabelValue(stringResource(R.string.clima_oleaje), "${fmt(it, 1)} m · ${h?.wavePeriodS?.let { p -> fmt(p, 0) } ?: "–"} s") }
+                        if (r.marineUnavailable) Text(stringResource(R.string.clima_sin_oleaje), style = MaterialTheme.typography.bodySmall)
+                        Text(r.attribution, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
-        }
 
-        // Sol y luna (RF-6, cálculo local)
-        SectionCard(stringResource(R.string.astro_titulo)) {
-            sun?.let { st ->
-                LabelValue(stringResource(R.string.astro_amanecer), st.sunrise?.let { t.formatTime(it) } ?: "–")
-                LabelValue(stringResource(R.string.astro_atardecer), st.sunset?.let { t.formatTime(it) } ?: "–")
+            // Sol y luna (RF-6, cálculo local)
+            SectionCard(stringResource(R.string.astro_titulo)) {
+                sun?.let { st ->
+                    LabelValue(stringResource(R.string.astro_amanecer), st.sunrise?.let { t.formatTime(it) } ?: "–")
+                    LabelValue(stringResource(R.string.astro_atardecer), st.sunset?.let { t.formatTime(it) } ?: "–")
+                }
+                moon?.let { m -> LabelValue(stringResource(R.string.astro_luna), "${moonName(m.phaseName)} · ${fmt(m.illuminationPct, 0)} %") }
             }
-            moon?.let { m -> LabelValue(stringResource(R.string.astro_luna), "${moonName(m.phaseName)} · ${fmt(m.illuminationPct, 0)} %") }
-        }
 
-        // Normativa (RF-7)
-        SectionCard(stringResource(R.string.normativa_que_rige)) { RulesBlock(rules) }
+            // Normativa (RF-7)
+            SectionCard(stringResource(R.string.normativa_que_rige)) { RulesBlock(rules) }
 
-        SectionCard(stringResource(R.string.spots_ir)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.googleMaps(s.lat, s.lon)))) }) { Text("Google Maps") }
-                OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.waze(s.lat, s.lon)))) }) { Text("Waze") }
+            SectionCard(stringResource(R.string.spots_ir)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.googleMaps(s.lat, s.lon)))) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Google Maps") }
+                    OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.waze(s.lat, s.lon)))) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Waze") }
+                }
+                InfoNote(stringResource(R.string.spots_ir_aviso))
+                Text(stringResource(R.string.aviso_acceso), style = MaterialTheme.typography.bodySmall, color = WarnColor)
             }
-            Text(stringResource(R.string.spots_ir_aviso), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.aviso_acceso), style = MaterialTheme.typography.bodySmall, color = WarnColor)
+            Spacer(Modifier.height(96.dp))
         }
-
-        SectionCard(stringResource(R.string.capturas_aqui, catches.size)) {
-            catches.take(10).forEach { k ->
-                Text("${t.formatDateTime(k.time)} · ${k.speciesId ?: "–"}", modifier = Modifier.clickable { nav.navigate("captura/${k.id}") }.padding(vertical = 4.dp))
-            }
-        }
-        Spacer(Modifier.height(24.dp))
     }
 }
 

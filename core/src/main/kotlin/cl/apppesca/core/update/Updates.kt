@@ -40,9 +40,21 @@ data class UpdateManifest(
     }
 }
 
+/** Canales de actualización: la app de prueba (.debug) sigue la pre-release debug-latest. */
+object UpdateChannel {
+    const val STABLE = "stable"
+    const val DEBUG = "debug"
+    const val DEBUG_TAG = "debug-latest"
+}
+
 /** Repositorio `owner/repo`. Solo letras, números, punto, guion y guion bajo (reglas de GitHub). */
 data class GithubRepo(val owner: String, val name: String) {
+    /** Canal estable: la última Release vX.Y.Z. */
     val manifestUrl get() = "https://github.com/$owner/$name/releases/latest/download/update.json"
+
+    /** Manifiesto según el canal: "debug" lee la pre-release debug-latest; cualquier otro, la estable. */
+    fun manifestUrl(channel: String): String =
+        if (channel == UpdateChannel.DEBUG) assetUrl(UpdateChannel.DEBUG_TAG, "update.json") else manifestUrl
     fun assetUrl(tag: String, file: String) = "https://github.com/$owner/$name/releases/download/$tag/$file"
 
     companion object {
@@ -130,10 +142,14 @@ interface UpdateSource {
     suspend fun latest(): UpdateManifest?
 }
 
-class GithubReleaseSource(private val http: HttpClient, private val repo: GithubRepo) : UpdateSource {
+class GithubReleaseSource(
+    private val http: HttpClient,
+    private val repo: GithubRepo,
+    private val channel: String = UpdateChannel.STABLE,
+) : UpdateSource {
     /** null si no hay release publicada, no hay red o el archivo no se puede leer. */
     override suspend fun latest(): UpdateManifest? = runCatching {
-        val r = http.get(repo.manifestUrl)
+        val r = http.get(repo.manifestUrl(channel))
         if (!r.status.isSuccess()) null else UpdateManifest.parse(r.bodyAsText())
     }.getOrNull()
 }

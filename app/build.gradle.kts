@@ -30,6 +30,14 @@ android {
     // Firma del release: SOLO desde variables de entorno (GitHub Secrets). Nunca en el repo.
     val ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
     signingConfigs {
+        // Llave SOLO para la versión de prueba (.debug), guardada en el repo a propósito: así cada APK de
+        // prueba que compila GitHub Actions se instala encima del anterior. No sirve para el release.
+        getByName("debug") {
+            storeFile = rootProject.file("config/debug-test.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (ksPath != null) {
             create("release") {
                 storeFile = file(ksPath)
@@ -45,11 +53,15 @@ android {
             isMinifyEnabled = false
             if (ksPath != null) signingConfig = signingConfigs.getByName("release")
             buildConfigField("boolean", "UPDATES_ENABLED", "true")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
         }
-        // El debug es otra app (.debug) firmada con otra llave: no se autoactualiza.
+        // La versión de prueba es otra app (.debug) y se actualiza desde la pre-release debug-latest.
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField("boolean", "UPDATES_ENABLED", "false")
+            versionNameSuffix = "-prueba"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "UPDATES_ENABLED", "true")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"debug\"")
         }
     }
 

@@ -9,6 +9,7 @@ import cl.apppesca.app.BuildConfig
 import cl.apppesca.app.data.SettingsStore
 import cl.apppesca.core.config.AppConfig
 import cl.apppesca.core.update.GithubReleaseSource
+import cl.apppesca.core.update.UpdateChannel
 import cl.apppesca.core.update.GithubRepo
 import cl.apppesca.core.update.Sha256
 import cl.apppesca.core.update.UpdateDecision
@@ -61,14 +62,16 @@ class AppUpdater(
     suspend fun checkIfDue() {
         if (!enabled) return
         val last = settings.lastUpdateCheck.first()
-        if (UpdatePolicy.isCheckDue(last, System.currentTimeMillis(), config.checkIntervalHours)) check()
+        // La versión de prueba revisa cada vez que se abre: así llegan las correcciones al tiro.
+        val hours = if (BuildConfig.UPDATE_CHANNEL == UpdateChannel.DEBUG) 0 else config.checkIntervalHours
+        if (UpdatePolicy.isCheckDue(last, System.currentTimeMillis(), hours)) check()
     }
 
     suspend fun check() {
         val r = repo
         if (!enabled || r == null) { _state.value = UpdateState.Failed("off"); return }
         _state.value = UpdateState.Checking
-        val manifest = GithubReleaseSource(http, r).latest()
+        val manifest = GithubReleaseSource(http, r, BuildConfig.UPDATE_CHANNEL).latest()
         settings.setLastUpdateCheck(System.currentTimeMillis())
         if (manifest == null) { _state.value = UpdateState.Failed("network"); return }
         _state.value = when (val d = UpdatePolicy.decide(r, BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE.toLong(), manifest)) {

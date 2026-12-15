@@ -37,6 +37,17 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/pmtiles/*.tar.gz -C "$RUNNER_TEMP/pmtiles"
           PATH="$RUNNER_TEMP/pmtiles:$PATH" tools/maps/build_chile_base.sh 6
           echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
+        continue-on-error: true
+        run: |
+          python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json \
+            && echo "::notice title=Zonas de mapa::$(python3 -c "import json;d=json.load(open('data/maps/zones/chile-zonas.json'));print(len(d['regions']),'regiones,',sum(len(r['provinces']) for r in d['regions']),'provincias')")" \
+            || echo "::warning title=Zonas de mapa::No se pudo generar la lista de regiones y provincias"
+      # Versión de prueba: sube con cada build para que la app instalada la detecte.
+      - name: Versión de prueba
+        run: |
+          echo "VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       - name: Compilar APK debug
         env:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
@@ -46,20 +57,25 @@ jobs:
           name: app-pesca-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-      # Link directo al último APK debug de main (pre-release "debug-latest"; no afecta la autoactualización,
-      # que solo mira la última Release estable). El debug es otra app (.debug) y no se actualiza solo.
-      - name: Publicar APK debug como pre-release
+      # Link directo al último APK de prueba (pre-release "debug-latest", que la estable ignora). La app de
+      # prueba (.debug) lee su update.json al abrirse y ofrece instalar la versión nueva.
+      - name: Publicar APK de prueba como pre-release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          CODE="$VERSION_CODE"; NAME="${VERSION_NAME}-prueba"
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/app-pesca-debug.apk
+          git log -1 --format='%s' > dist/notes.txt
+          python3 tools/release/make_update_json.py dist app-pesca-debug.apk cl.apppesca.app.debug "$CODE" "$NAME" debug-latest dist/notes.txt
+          ASSETS="dist/app-pesca-debug.apk dist/update.json"
+          [ -f data/maps/zones/chile-zonas.json ] && ASSETS="$ASSETS data/maps/zones/chile-zonas.json"
           gh release delete debug-latest --cleanup-tag -y || true
-          gh release create debug-latest dist/app-pesca-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Debug: último build de main" \
-            --notes "APK debug de ${GITHUB_SHA::7}. Versión de prueba: no se actualiza sola. Para la versión que se actualiza, usa las Releases vX.Y.Z."
-          echo "### APK debug: https://github.com/${GITHUB_REPOSITORY}/releases/download/debug-latest/app-pesca-debug.apk" >> "$GITHUB_STEP_SUMMARY"
+          gh release create debug-latest $ASSETS --prerelease --target "$GITHUB_SHA" \
+            --title "Prueba: último build de main ($NAME)" \
+            --notes "APK de prueba ${GITHUB_SHA::7} (versión $NAME). La app de prueba se actualiza sola desde aquí."
+          echo "### APK de prueba $NAME: https://github.com/${GITHUB_REPOSITORY}/releases/download/debug-latest/app-pesca-debug.apk" >> "$GITHUB_STEP_SUMMARY"
 
   # Publica una versión: git tag v0.2.0 && git push origin v0.2.0
   # Crea la GitHub Release con el APK firmado y update.json; la app instalada la detecta al abrirse.
@@ -94,6 +110,9 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/pmtiles/*.tar.gz -C "$RUNNER_TEMP/pmtiles"
           PATH="$RUNNER_TEMP/pmtiles:$PATH" tools/maps/build_chile_base.sh 6
           echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
+        continue-on-error: true
+        run: python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json || echo "::warning::Sin lista de zonas"
       - name: Recuperar keystore desde Secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -125,23 +144,7 @@ jobs:
           APK="app-pesca-${TAG}.apk"
           cp "$SRC" "dist/$APK"
           git tag -l --format='%(contents)' "$TAG" > dist/notes.txt || true
-          python3 - "$APK" <<'PY'
-          import hashlib, json, os, sys
-          apk = sys.argv[1]
-          data = open(f"dist/{apk}", "rb").read()
-          notes = open("dist/notes.txt", encoding="utf-8").read().strip()[:2000]
-          json.dump({
-              "schema": "app-pesca/update-v1",
-              "applicationId": "cl.apppesca.app",
-              "versionCode": int(os.environ["CODE"]),
-              "versionName": os.environ["NAME"],
-              "tag": os.environ["TAG"],
-              "apk": apk,
-              "sha256": hashlib.sha256(data).hexdigest(),
-              "sizeBytes": len(data),
-              "notes": notes,
-          }, open("dist/update.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-          PY
+          python3 tools/release/make_update_json.py dist "$APK" cl.apppesca.app "$CODE" "$NAME" "$TAG" dist/notes.txt
           cat dist/update.json
           echo "### APK release: $APK ($(du -h "dist/$APK" | cut -f1)), versionCode $CODE" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar GitHub Release

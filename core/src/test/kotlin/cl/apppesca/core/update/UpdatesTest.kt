@@ -105,6 +105,17 @@ class UpdatesTest {
         assertNull(GithubReleaseSource(garbage, repo).latest())
     }
 
+    @Test fun `canal debug lee la pre-release debug-latest`() = runTest {
+        assertEquals("https://github.com/dueno/app-pesca/releases/download/debug-latest/update.json", repo.manifestUrl(UpdateChannel.DEBUG))
+        assertEquals(repo.manifestUrl, repo.manifestUrl(UpdateChannel.STABLE))
+        var url = ""
+        val c = HttpClient(MockEngine { r -> url = r.url.toString(); respond("", HttpStatusCode.NotFound) })
+        GithubReleaseSource(c, repo, UpdateChannel.DEBUG).latest()
+        assertEquals(repo.manifestUrl(UpdateChannel.DEBUG), url)
+        // El APK de la pre-release pasa la misma regla de URL.
+        assertTrue(UpdatePolicy.isAllowedApkUrl(repo, repo.assetUrl(UpdateChannel.DEBUG_TAG, "app-pesca-debug.apk")))
+    }
+
     @Test fun `config trae la seccion de actualizaciones`() {
         val c = cl.apppesca.core.config.AppConfig.load()
         assertTrue(c.updates.enabled)

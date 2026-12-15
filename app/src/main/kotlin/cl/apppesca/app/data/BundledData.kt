@@ -52,6 +52,9 @@ class BundledData(private val context: Context) {
         parsed.firstOrNull() to parsed.flatMap { it.items }
     }
 
+    val zones: cl.apppesca.core.maps.ZonesFile? by lazy {
+        read("data/maps/zones/chile-zonas.json")?.let { runCatching { cl.apppesca.core.maps.ZonesFile.parse(it) }.getOrNull() }
+    }
     val mapPacks: MapPacksFile? by lazy { read("data/maps/packs.json")?.let { runCatching { MapPacksFile.parse(it) }.getOrNull() } }
     val baseSpots: BaseSpotsFile? by lazy { read("data/spots-base/validated.json")?.let { runCatching { BaseSpotsFile.parse(it) }.getOrNull() } }
 }

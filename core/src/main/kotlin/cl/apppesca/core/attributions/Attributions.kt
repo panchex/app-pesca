@@ -13,6 +13,8 @@ object Attributions {
             "https://uhslc.soest.hawaii.edu/"),
         Attribution("osm", "OpenStreetMap", "Mapa base y candidatos de spots", "ODbL 1.0",
             "© colaboradores de OpenStreetMap", "https://www.openstreetmap.org/copyright"),
+        Attribution("openfreemap", "OpenFreeMap", "Mapa en línea y mapas descargados por región y provincia", "Uso libre (OpenMapTiles: BSD-3 y CC-BY 4.0; datos ODbL)",
+            "OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap", "https://openfreemap.org/"),
         Attribution("sernapesca", "Sernapesca", "Normativa de pesca recreativa (espejo resumido, con fecha)", "Información pública",
             "Fuente: Servicio Nacional de Pesca y Acuicultura. Verifica siempre la norma vigente en el sitio oficial.", "https://www.sernapesca.cl/"),
         Attribution("utide", "UTide", "Método de análisis y predicción armónica (portado a Kotlin)", "MIT",

@@ -26,6 +26,7 @@ local.properties
 .kotlin/
 *.jks
 *.keystore
+!config/debug-test.keystore
 keystore.properties
 app/release/
 .idea/

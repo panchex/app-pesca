@@ -1,6 +1,17 @@
 package cl.apppesca.app.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.Map
@@ -33,7 +44,7 @@ import cl.apppesca.app.ui.screens.CatchDetailScreen
 import cl.apppesca.app.ui.screens.CatchEditScreen
 import cl.apppesca.app.ui.screens.CatchListScreen
 import cl.apppesca.app.ui.screens.GearScreen
-import cl.apppesca.app.ui.screens.MapPacksScreen
+import cl.apppesca.app.ui.screens.OfflineZonesScreen
 import cl.apppesca.app.ui.screens.MapScreen
 import cl.apppesca.app.ui.screens.MoreScreen
 import cl.apppesca.app.ui.screens.NoticesDialog
@@ -65,12 +76,19 @@ fun AppNav(settings: UiSettings) {
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
 
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val message: (String) -> Unit = { text -> scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text) } }
+
     if (!settings.noticesAccepted) NoticesDialog() else UpdatePrompt()
 
+    // Cada pantalla trae su propia barra superior (AppScaffold); aquí solo va la barra de pestañas.
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar, Modifier.windowInsetsPadding(WindowInsets.navigationBars)) },
         bottomBar = {
             if (tabs.any { it.route == current }) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     tabs.forEach { t ->
                         NavigationBarItem(
                             selected = current == t.route,
@@ -82,6 +100,7 @@ fun AppNav(settings: UiSettings) {
                                 }
                             },
                             icon = { Icon(t.icon, contentDescription = null) },
+                            alwaysShowLabel = true,
                             label = { Text(stringResource(t.label)) },
                         )
                     }
@@ -89,7 +108,8 @@ fun AppNav(settings: UiSettings) {
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = "mapa", modifier = Modifier.padding(pad)) {
+      CompositionLocalProvider(LocalMessage provides message) {
+        NavHost(nav, startDestination = "mapa", modifier = Modifier.padding(pad).consumeWindowInsets(pad)) {
             composable("mapa") { MapScreen(nav, settings) }
             composable("spots") { SpotListScreen(nav) }
             composable(
@@ -113,15 +133,16 @@ fun AppNav(settings: UiSettings) {
             composable("viajes") { TripsScreen(nav) }
             composable("viaje-nuevo") { TripEditScreen(nav) }
             composable("mas") { MoreScreen(nav) }
-            composable("equipo") { GearScreen() }
-            composable("especies") { SpeciesScreen() }
-            composable("normativa") { RegulationsScreen() }
-            composable("alertas") { AlertsScreen() }
-            composable("perfil") { ProfileScreen() }
+            composable("equipo") { GearScreen(nav) }
+            composable("especies") { SpeciesScreen(nav) }
+            composable("normativa") { RegulationsScreen(nav) }
+            composable("alertas") { AlertsScreen(nav) }
+            composable("perfil") { ProfileScreen(nav) }
             composable("ajustes") { SettingsScreen(nav, settings) }
-            composable("mapas") { MapPacksScreen(settings) }
-            composable("atribuciones") { AttributionsScreen() }
-            composable("avisos") { NoticesScreen() }
+            composable("mapas") { OfflineZonesScreen(nav, settings) }
+            composable("atribuciones") { AttributionsScreen(nav) }
+            composable("avisos") { NoticesScreen(nav) }
         }
+      }
     }
 }
