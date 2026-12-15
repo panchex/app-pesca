@@ -6,7 +6,8 @@ Eres el agente que trabaja dentro de un contenedor LXC en el Proxmox del dueño.
 
 Este repo es público: no escribas aquí IPs, nombres de host, VLAN, dominios ni subdominios. Pídeselos al dueño y guárdalos en `.env` o en `infra/local/` (ignorado por git).
 
-- Hay un Proxmox con varios LXC y un proxy de borde que ya publica servicios propios del dueño con HTTPS. La app debe entrar por ese proxy (o por un túnel), nunca con un puerto abierto directo. Android bloquea HTTP sin cifrar.
+- Hay un Proxmox con varios LXC y un proxy de borde (Caddy) que ya publica servicios propios del dueño. La entrada desde internet es un **túnel de Cloudflare**: Cloudflare termina el HTTPS y le entrega al borde por el **puerto 80**. El borde no escucha en 443 ni necesita certificado propio. Android exige HTTPS, y lo da Cloudflare. Nunca abras un puerto directo a internet.
+- El LXC de la app ya tiene firewall: todo bloqueado salvo SSH desde la red del dueño y los puertos de la app **solo desde el borde**. No abras otros puertos sin pedírselo.
 - El dueño separa redes por VLAN. Hay una VLAN administrativa y otra reservada para empresa; **no pongas servicios de la app en ninguna de esas dos** sin que él lo diga. La recomendación es una VLAN propia para aplicaciones públicas. Él decide.
 - El plan de producción del documento son cinco LXC separados (api, db, fotos, mensajería, respaldo). Para empezar puedes trabajar en un solo LXC, pero deja cada pieza configurable por variable (`DATABASE_URL`, rutas, puertos) para separarlas después sin tocar código.
 - Discos: los discos virtuales van en el disco giratorio grande; el NVMe del servidor se considera dañado. Confírmalo con el dueño antes de crear volúmenes.
@@ -88,6 +89,20 @@ Las versiones ya instaladas buscan en este repo. Antes de pasarlo a privado hay 
 
 ## 4. Qué preparar
 
+### Puertos y rutas (fijados)
+
+| Servicio | Puerto en el LXC | Ruta pública | Qué sirve |
+|---|---|---|---|
+| API Fastify | `8080` (`API_PORT`) | `/api/*` | La API. Las rutas de Fastify llevan el prefijo `/api` (por ejemplo `/api/salud`; el esqueleto actual usa `/salud`, cámbialo), así el borde no recorta nada |
+| Servidor de archivos estático | `8081` (`FILES_PORT`) | `/mapas/*` y `/updates/*` | Archivos `.pmtiles` y, si se usa, `update.json` y el APK. La raíz del servidor tiene las carpetas `mapas/` y `updates/`, así el borde tampoco recorta |
+
+Cualquier otra ruta responde 404 en el borde. Ambos servicios escuchan en la interfaz que da al borde, no en todas, y el firewall solo deja entrar desde el borde.
+
+El servidor de archivos debe responder rangos HTTP (`206 Partial Content`). Caddy `file_server` o nginx lo hacen de serie. Comprueba la cadena completa (Cloudflare → borde → LXC):
+`curl -sI -H "Range: bytes=0-16383" https://<subdominio>/mapas/<archivo>.pmtiles` debe dar `206` con `Content-Range`. En el borde no comprimas `/mapas` ni `/updates` (la compresión rompe los rangos).
+
+Límite a tener en cuenta: el plan gratis de Cloudflare corta los cuerpos de petición sobre 100 MB. Las subidas a la API (fotos, respaldos) deben quedar bajo eso, o subirse por partes.
+
 ### 4.1 PostgreSQL con PostGIS
 
 Instalación nativa en el LXC (el documento no usa Docker; `server/docker-compose.dev.yml` es solo para desarrollo en un PC):
@@ -128,9 +143,8 @@ El dueño todavía no decide si aloja mapas propios. Su orden de preferencia es:
 
 Requisitos para que la app lo pueda usar:
 
-- Archivos `.pmtiles` servidos por HTTPS con **peticiones de rango HTTP** (`Accept-Ranges: bytes`, respuesta `206 Partial Content`). Caddy o nginx sirviendo archivos estáticos lo hacen sin configuración extra. Verifica:
-  `curl -sI -H "Range: bytes=0-16383" https://<subdominio>/mapas/chile.pmtiles` debe responder `206`.
-- Que el proxy de borde o el túnel **no** comprima ni almacene en caché respuestas parciales de forma que rompa los rangos (Cloudflare con caché agresiva puede hacerlo; revísalo si usan túnel).
+- Archivos `.pmtiles` en `/mapas/`, servidos por el servidor estático del puerto 8081 con rangos HTTP (ver la tabla de puertos arriba).
+- Que Cloudflare no rompa los rangos: no actives reglas de caché que reescriban `/mapas` sin comprobar antes que sigue dando `206`.
 - Fuente de datos: extractos de Protomaps (OpenStreetMap, ODbL). Hay que mantener la atribución de OpenStreetMap.
 - Herramienta: `pmtiles` (go-pmtiles). El script `tools/maps/extract_province.sh` ya extrae por rectángulo; las 16 regiones y 56 provincias con su rectángulo están en el asset `chile-zonas.json` de la pre-release `debug-latest`.
 - Para la app conviene además un archivo de estilo y fuentes (glyphs) propios, para tener etiquetas de texto sin depender de OpenFreeMap. Coordínalo con el agente app por PR.
