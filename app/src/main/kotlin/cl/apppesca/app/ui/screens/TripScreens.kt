@@ -79,6 +79,7 @@ fun TripsScreen(nav: NavController) {
 
     AppScaffold(
         title = stringResource(R.string.tab_viajes),
+        onBack = { nav.navigateUp() },
         fab = {
             if (spots.isNotEmpty()) ExtendedFloatingActionButton(
                 onClick = { nav.navigate("viaje-nuevo") },
@@ -176,7 +177,6 @@ fun TripEditScreen(nav: NavController) {
     AppScaffold(
         title = stringResource(R.string.viajes_nuevo),
         onBack = { nav.navigateUp() },
-        actions = { TextButton(onClick = ::save, enabled = spotId != null) { Text(stringResource(R.string.guardar)) } },
         bottomBar = { SaveBar(stringResource(R.string.viajes_guardar), enabled = spotId != null, onClick = ::save) },
     ) { pad ->
         FormColumn(Modifier.padding(pad).verticalScroll(rememberScrollState())) {

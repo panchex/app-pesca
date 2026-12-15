@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore by preferencesDataStore(name = "ajustes")
 
 data class UiSettings(
-    val darkTheme: Boolean = true,
+    /** "sistema", "claro", "oscuro" o "sol". */
+    val themeMode: String = "sistema",
     val noticesAccepted: Boolean = false,
     val mapsBaseUrl: String = "",
     val activeMapPack: String? = null,
@@ -20,9 +21,10 @@ data class UiSettings(
     val onlineMap: Boolean = true,
 )
 
-/** Ajustes simples (DataStore). Tema oscuro por defecto con interruptor. */
+/** Ajustes simples (DataStore). El tema sigue al sistema por defecto. */
 class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
-    private val dark = booleanPreferencesKey("tema_oscuro")
+    private val dark = booleanPreferencesKey("tema_oscuro") // antiguo: solo para migrar
+    private val theme = stringPreferencesKey("tema")
     private val notices = booleanPreferencesKey("avisos_aceptados")
     private val maps = stringPreferencesKey("mapas_url_base")
     private val pack = stringPreferencesKey("mapa_activo")
@@ -32,7 +34,7 @@ class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
 
     val settings: Flow<UiSettings> = context.dataStore.data.map { p ->
         UiSettings(
-            darkTheme = p[dark] ?: true,
+            themeMode = p[theme] ?: p[dark]?.let { if (it) "oscuro" else "claro" } ?: "sistema",
             noticesAccepted = p[notices] ?: false,
             mapsBaseUrl = p[maps] ?: defaultMaps,
             activeMapPack = p[pack],
@@ -40,7 +42,7 @@ class SettingsStore(private val context: Context, defaultMapsBaseUrl: String) {
         )
     }
 
-    suspend fun setDark(v: Boolean) { context.dataStore.edit { it[dark] = v } }
+    suspend fun setTheme(v: String) { context.dataStore.edit { it[theme] = v } }
     suspend fun acceptNotices() { context.dataStore.edit { it[notices] = true } }
     suspend fun setOnlineMap(v: Boolean) { context.dataStore.edit { it[online] = v } }
     suspend fun setMapsBaseUrl(v: String) { context.dataStore.edit { it[maps] = v.trim() } }

@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DirectionsBoat
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Phishing
@@ -56,6 +56,7 @@ import cl.apppesca.app.ui.screens.SpeciesScreen
 import cl.apppesca.app.ui.screens.SpotDetailScreen
 import cl.apppesca.app.ui.screens.SpotEditScreen
 import cl.apppesca.app.ui.screens.SpotListScreen
+import cl.apppesca.app.ui.screens.TodayScreen
 import cl.apppesca.app.ui.screens.TripEditScreen
 import cl.apppesca.app.ui.screens.TripsScreen
 import cl.apppesca.app.ui.screens.UpdatePrompt
@@ -63,10 +64,10 @@ import cl.apppesca.app.ui.screens.UpdatePrompt
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
+    Tab("hoy", R.string.tab_hoy, Icons.Filled.WbSunny),
     Tab("mapa", R.string.tab_mapa, Icons.Filled.Map),
     Tab("spots", R.string.tab_spots, Icons.Filled.Place),
     Tab("capturas", R.string.tab_capturas, Icons.Filled.Phishing),
-    Tab("viajes", R.string.tab_viajes, Icons.Filled.DirectionsBoat),
     Tab("mas", R.string.tab_mas, Icons.Filled.Menu),
 )
 
@@ -109,7 +110,8 @@ fun AppNav(settings: UiSettings) {
         },
     ) { pad ->
       CompositionLocalProvider(LocalMessage provides message) {
-        NavHost(nav, startDestination = "mapa", modifier = Modifier.padding(pad).consumeWindowInsets(pad)) {
+        NavHost(nav, startDestination = "hoy", modifier = Modifier.padding(pad).consumeWindowInsets(pad)) {
+            composable("hoy") { TodayScreen(nav) }
             composable("mapa") { MapScreen(nav, settings) }
             composable("spots") { SpotListScreen(nav) }
             composable(

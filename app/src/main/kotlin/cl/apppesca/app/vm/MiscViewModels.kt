@@ -63,7 +63,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     val packsFile = c.bundled.mapPacks
     val downloaded = MutableStateFlow(packsFile?.packs?.filter { c.mapPacks.isDownloaded(it) }?.map { it.id }?.toSet().orEmpty())
 
-    fun setDark(v: Boolean) = viewModelScope.launch { c.settings.setDark(v) }
+    fun setTheme(v: String) = viewModelScope.launch { c.settings.setTheme(v) }
     fun setOnlineMap(v: Boolean) = viewModelScope.launch { c.settings.setOnlineMap(v) }
     fun setMapsBaseUrl(v: String) = viewModelScope.launch { c.settings.setMapsBaseUrl(v) }
     fun setActive(id: String?) = viewModelScope.launch { c.settings.setActivePack(id) }

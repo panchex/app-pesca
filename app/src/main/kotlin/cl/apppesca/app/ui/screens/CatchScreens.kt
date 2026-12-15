@@ -46,6 +46,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -95,6 +118,7 @@ fun CatchRow(title: String, subtitle: String, onClick: () -> Unit) {
     )
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CatchListScreen(nav: NavController) {
     val vm = appViewModel { CatchesViewModel(it) }
@@ -112,13 +136,40 @@ fun CatchListScreen(nav: NavController) {
     ) { pad ->
         if (catches.isEmpty()) EmptyState(Icons.Filled.Phishing, stringResource(R.string.capturas_vacio), Modifier.padding(pad))
         else LazyColumn(Modifier.fillMaxSize().padding(pad)) {
-            items(catches, key = { it.id }) { k ->
-                val spot = spots.firstOrNull { it.id == k.spotId }?.name
-                CatchRow(
-                    speciesLabel(vm.species, k),
-                    listOfNotNull(vm.time.formatDateTime(k.time), spot, k.lengthCm?.let { "${fmt(it, 0)} cm" }).joinToString(" · "),
-                ) { nav.navigate("captura/${k.id}") }
-                HorizontalDivider()
+            // Agrupadas por día, con el encabezado de fecha fijo arriba al desplazar.
+            val byDay = catches.sortedByDescending { it.time }.groupBy { vm.time.localDate(it.time) }
+            byDay.forEach { (day, list) ->
+                stickyHeader(key = "d-$day") {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d 'de' MMMM yyyy", java.util.Locale.forLanguageTag("es-CL")))
+                                .replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                items(list, key = { it.id }) { k ->
+                    val spot = spots.firstOrNull { it.id == k.spotId }?.name
+                    ListItem(
+                        headlineContent = { Text(speciesLabel(vm.species, k)) },
+                        supportingContent = { Text(listOfNotNull(vm.time.formatTime(k.time), spot).joinToString(" · ")) },
+                        leadingContent = { CatchThumb(k, 56.dp) },
+                        trailingContent = {
+                            k.lengthCm?.let { cm ->
+                                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(8.dp)) {
+                                    Text(
+                                        "${fmt(cm, 0)} cm", style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        },
+                        modifier = Modifier.clickable { nav.navigate("captura/${k.id}") },
+                    )
+                    HorizontalDivider()
+                }
             }
             item { Spacer(Modifier.height(88.dp)) }
         }
@@ -126,14 +177,16 @@ fun CatchListScreen(nav: NavController) {
 }
 
 /**
- * Registrar una captura. "Guardar" solo la registra y vuelve atrás; compartir es opcional y se hace
- * después desde la ficha de la captura.
+ * Registrar una captura en pocos toques: foto, especie, Guardar. El resto va en "Más detalles".
+ * "Guardar" solo la registra y vuelve atrás; compartir es opcional, desde la ficha de la captura.
  */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHandle) {
     val vm = appViewModel { CatchesViewModel(it) }
     val spots by vm.spots.collectAsStateWithLifecycle()
     val lures by vm.lures.collectAsStateWithLifecycle()
+    val history by vm.catches.collectAsStateWithLifecycle()
     val photo by vm.photo.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -141,19 +194,21 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
     val message = LocalMessage.current
     val saved = stringResource(R.string.capturas_guardada)
 
-    var spotId by remember { mutableStateOf(spotId0) }
-    var speciesId by remember { mutableStateOf<String?>(null) }
-    var other by remember { mutableStateOf("") }
-    var length by remember { mutableStateOf("") }
-    var weight by remember { mutableStateOf("") }
-    var lureId by remember { mutableStateOf<String?>(null) }
-    var rod by remember { mutableStateOf("") }
-    var reel by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    var speciesQuery by remember { mutableStateOf("") }
+    var spotId by rememberSaveable { mutableStateOf(spotId0) }
+    var speciesId by rememberSaveable { mutableStateOf<String?>(null) }
+    var other by rememberSaveable { mutableStateOf("") }
+    var length by rememberSaveable { mutableStateOf("") }
+    var weight by rememberSaveable { mutableStateOf("") }
+    var lureId by rememberSaveable { mutableStateOf<String?>(null) }
+    var rod by rememberSaveable { mutableStateOf("") }
+    var reel by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
+    var speciesSheet by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        vm.lastUsed()?.let { lu -> lureId = lu.lureId; rod = lu.rod.orEmpty(); reel = lu.reel.orEmpty(); speciesId = lu.speciesId }
+        vm.lastUsed()?.let { lu -> lureId = lu.lureId; rod = lu.rod.orEmpty(); reel = lu.reel.orEmpty() }
         // Sin spot elegido: propone el spot guardado más cercano (si hay permiso de ubicación).
         if (spotId == null) vm.nearestSpot()?.let { spotId = it }
     }
@@ -161,6 +216,11 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
         cameraPath?.let { vm.importCameraFile(it); handle["photoPath"] = null }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.importPhoto(it) } }
+
+    // Hay algo escrito que se perdería al salir.
+    val dirty = photo != null || speciesId != null || length.isNotBlank() || weight.isNotBlank() || notes.isNotBlank() || other.isNotBlank()
+    fun leave() { if (dirty) confirmDiscard = true else nav.navigateUp() }
+    BackHandler(enabled = dirty && !busy) { confirmDiscard = true }
 
     fun save() {
         val p = photo
@@ -175,58 +235,159 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
         vm.save(input) { message(saved); nav.popBackStack() }
     }
 
+    val catalog = vm.species
+    // Especies recientes (las 6 últimas distintas); sin historial, las probables para la latitud del spot.
+    val recentIds = remember(history) {
+        history.sortedByDescending { it.time }.mapNotNull { it.speciesId }.filter { it != SpeciesCatalog.OTHER_ID }.distinct().take(6)
+    }
+    val spot = spots.firstOrNull { it.id == spotId }
+    val chipIds = (if (recentIds.isNotEmpty()) recentIds else catalog?.forLatitude(spot?.lat, spot?.waterType)?.first.orEmpty().take(6).map { it.id })
+        .let { ids -> if (speciesId != null && speciesId != SpeciesCatalog.OTHER_ID && speciesId !in ids) listOf(speciesId!!) + ids else ids }
+
     AppScaffold(
         title = stringResource(R.string.capturas_nueva),
-        onBack = { nav.navigateUp() },
-        actions = { TextButton(onClick = ::save, enabled = !busy) { Text(stringResource(R.string.guardar)) } },
+        onBack = ::leave,
         bottomBar = { SaveBar(stringResource(R.string.capturas_guardar), busy = busy, onClick = ::save) },
     ) { pad ->
         FormColumn(Modifier.padding(pad).verticalScroll(rememberScrollState())) {
-            Picker(stringResource(R.string.capturas_spot), spots.map { it.id to it.name }, spotId) { spotId = it }
-            if (spotId == null) InfoNote(stringResource(R.string.capturas_sin_spot_aviso))
-
-            // Especie (RF-6): búsqueda por nombre común, científico o alias; "otro" siempre disponible.
-            val catalog = vm.species
-            catalog?.let { WarningBanner(it.label, Modifier) }
-            TextInput(speciesQuery, { speciesQuery = it }, stringResource(R.string.capturas_buscar_especie))
-            val options = (catalog?.search(speciesQuery).orEmpty().take(8).map { it.id to it.commonName }) + (SpeciesCatalog.OTHER_ID to stringResource(R.string.especie_otro))
-            Picker(stringResource(R.string.capturas_especie), options, speciesId) { speciesId = it }
-            if (speciesId == SpeciesCatalog.OTHER_ID) TextInput(other, { other = it }, stringResource(R.string.capturas_otro_texto))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(length, { length = it }, stringResource(R.string.capturas_largo), Modifier.weight(1f), KeyboardType.Decimal)
-                TextInput(weight, { weight = it }, stringResource(R.string.capturas_peso), Modifier.weight(1f), KeyboardType.Decimal)
+            // 1. Foto primero: un toque abre la cámara.
+            val p = photo
+            if (p == null) {
+                Card(
+                    onClick = { nav.navigate("camara") },
+                    modifier = Modifier.fillMaxWidth().height(200.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                ) {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Filled.PhotoCamera, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text(stringResource(R.string.capturas_tomar_foto), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
+                }
+            } else {
+                PhotoView(vm.photoFile(p.fileName))
+                Text(
+                    if (p.takenAt != null) stringResource(R.string.capturas_hora_foto, vm.time.formatDateTime(p.takenAt)) else stringResource(R.string.capturas_hora_ahora),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-
-            Text(stringResource(R.string.capturas_foto), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { nav.navigate("camara") }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Icon(Icons.Filled.PhotoCamera, contentDescription = null); Text("  " + stringResource(R.string.capturas_camara))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (p != null) OutlinedButton(onClick = { nav.navigate("camara") }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Icon(Icons.Filled.PhotoCamera, contentDescription = null); Text("  " + stringResource(R.string.capturas_otra_foto))
                 }
                 OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.PhotoLibrary, contentDescription = null); Text("  " + stringResource(R.string.capturas_galeria))
                 }
             }
-            photo?.let { p ->
-                PhotoView(vm.photoFile(p.fileName))
-                Text(
-                    if (p.takenAt != null) stringResource(R.string.capturas_hora_foto, vm.time.formatDateTime(p.takenAt)) else stringResource(R.string.capturas_hora_ahora),
-                    style = MaterialTheme.typography.bodySmall,
+            InfoNote(stringResource(R.string.capturas_sin_gps))
+
+            // 2. Especie: recientes en fichas; "Otra…" abre la búsqueda.
+            Text(stringResource(R.string.capturas_especie), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                chipIds.forEach { sid ->
+                    FilterChip(
+                        selected = speciesId == sid,
+                        onClick = { speciesId = if (speciesId == sid) null else sid },
+                        label = { Text(catalog?.get(sid)?.commonName ?: sid) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+                FilterChip(
+                    selected = speciesId == SpeciesCatalog.OTHER_ID,
+                    onClick = { speciesSheet = true },
+                    label = { Text(if (speciesId == SpeciesCatalog.OTHER_ID) stringResource(R.string.especie_otro) else stringResource(R.string.capturas_otra_especie)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
                 )
-                InfoNote(stringResource(R.string.capturas_sin_gps))
+            }
+            if (speciesId == SpeciesCatalog.OTHER_ID) TextInput(other, { other = it }, stringResource(R.string.capturas_otro_texto))
+
+            // 3. Largo con botones grandes de ±1 cm.
+            Text(stringResource(R.string.capturas_largo), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val cm = length.replace(',', '.').toDoubleOrNull()
+                FilledTonalIconButton(
+                    onClick = { length = fmt(((cm ?: 1.0) - 1).coerceAtLeast(0.0), 0) },
+                    modifier = Modifier.size(56.dp),
+                ) { Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.capturas_menos_cm)) }
+                OutlinedTextField(
+                    length, { length = it.filter { ch -> ch.isDigit() || ch == ',' || ch == '.' } },
+                    suffix = { Text("cm") },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f),
+                )
+                FilledTonalIconButton(
+                    onClick = { length = fmt((cm ?: 0.0) + 1, 0) },
+                    modifier = Modifier.size(56.dp),
+                ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.capturas_mas_cm)) }
             }
 
-            Text(stringResource(R.string.capturas_equipo), style = MaterialTheme.typography.titleSmall)
-            Picker(stringResource(R.string.capturas_senuelo), lures.map { it.id to it.name }, lureId) { lureId = it }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(rod, { rod = it }, stringResource(R.string.capturas_cana), Modifier.weight(1f))
-                TextInput(reel, { reel = it }, stringResource(R.string.capturas_carrete), Modifier.weight(1f))
+            Picker(stringResource(R.string.capturas_spot), spots.map { it.id to it.name }, spotId) { spotId = it }
+            if (spotId == null) InfoNote(stringResource(R.string.capturas_sin_spot_aviso))
+
+            // 4. Más detalles, plegado.
+            Surface(
+                onClick = { moreOpen = !moreOpen },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text(stringResource(R.string.capturas_mas_detalles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Icon(if (moreOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = stringResource(if (moreOpen) R.string.ocultar else R.string.mostrar))
+                }
             }
-            TextInput(notes, { notes = it }, stringResource(R.string.spots_notas), minLines = 3)
+            if (moreOpen) {
+                TextInput(weight, { weight = it }, stringResource(R.string.capturas_peso), keyboard = KeyboardType.Decimal)
+                Picker(stringResource(R.string.capturas_senuelo), lures.map { it.id to it.name }, lureId) { lureId = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextInput(rod, { rod = it }, stringResource(R.string.capturas_cana), Modifier.weight(1f))
+                    TextInput(reel, { reel = it }, stringResource(R.string.capturas_carrete), Modifier.weight(1f))
+                }
+                TextInput(notes, { notes = it }, stringResource(R.string.spots_notas), minLines = 3)
+            }
             InfoNote(stringResource(R.string.capturas_entorno_auto))
             error?.let { Text(messageForKey(it), color = MaterialTheme.colorScheme.error) }
         }
     }
+
+    if (speciesSheet) {
+        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var q by remember { mutableStateOf("") }
+        ModalBottomSheet(onDismissRequest = { speciesSheet = false }, sheetState = sheet) {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.capturas_buscar_especie), style = MaterialTheme.typography.titleLarge)
+                TextInput(q, { q = it }, stringResource(R.string.capturas_buscar_especie))
+                catalog?.let { InfoNote(it.label) }
+            }
+            val list = catalog?.let { c -> if (q.isBlank()) c.forLatitude(spot?.lat, spot?.waterType).let { it.first + it.second } else c.search(q) }.orEmpty()
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                items(list, key = { it.id }) { sp ->
+                    ListItem(
+                        headlineContent = { Text(sp.commonName) },
+                        supportingContent = { Text(sp.scientificName, fontStyle = FontStyle.Italic) },
+                        modifier = Modifier.clickable { speciesId = sp.id; speciesSheet = false },
+                    )
+                }
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.especie_otro)) },
+                        supportingContent = { Text(stringResource(R.string.capturas_otra_texto_ayuda)) },
+                        modifier = Modifier.clickable { speciesId = SpeciesCatalog.OTHER_ID; speciesSheet = false },
+                    )
+                }
+                item { Spacer(Modifier.height(24.dp)) }
+            }
+        }
+    }
+
+    if (confirmDiscard) AlertDialog(
+        onDismissRequest = { confirmDiscard = false },
+        title = { Text(stringResource(R.string.descartar_titulo)) },
+        text = { Text(stringResource(R.string.descartar_texto)) },
+        confirmButton = { TextButton(onClick = { confirmDiscard = false; nav.navigateUp() }) { Text(stringResource(R.string.descartar), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.seguir_editando)) } },
+    )
 }
 
 @Composable
@@ -304,13 +465,7 @@ fun CatchDetailScreen(nav: NavController, id: String) {
                 env?.wave?.let { w -> LabelValue(stringResource(R.string.clima_oleaje), "${fmt(w.heightM, 1)} m") }
                 if (env?.weatherPending == true) Text(stringResource(R.string.capturas_clima_pendiente), style = MaterialTheme.typography.bodySmall)
             }
-            SectionCard(stringResource(R.string.compartir)) {
-                Text(stringResource(R.string.compartir_opcional), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { scope.launch { ctx.startActivity(ShareRenderer.shareIntent(ctx, vm.shareFile(k))) } }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(Icons.Filled.Share, contentDescription = null); Text("  " + stringResource(R.string.compartir))
-                }
-                InfoNote(stringResource(R.string.compartir_aviso))
-            }
+            InfoNote(stringResource(R.string.compartir_aviso), Modifier.padding(16.dp))
             Spacer(Modifier.height(24.dp))
         }
         if (confirmDelete) ConfirmDeleteDialog(

@@ -55,6 +55,18 @@ class BundledData(private val context: Context) {
     val zones: cl.apppesca.core.maps.ZonesFile? by lazy {
         read("data/maps/zones/chile-zonas.json")?.let { runCatching { cl.apppesca.core.maps.ZonesFile.parse(it) }.getOrNull() }
     }
+    /** Las 16 regiones (código ISO y nombre) para elegir la región de un spot. */
+    val regions: List<Pair<String, String>> by lazy {
+        read("data/geo/regiones-lista.json")?.let { t ->
+            runCatching {
+                kotlinx.serialization.json.Json.parseToJsonElement(t).let { it as kotlinx.serialization.json.JsonObject }["regions"]
+                    .let { it as kotlinx.serialization.json.JsonArray }
+                    .map { r -> (r as kotlinx.serialization.json.JsonObject).let { o ->
+                        (o["code"] as kotlinx.serialization.json.JsonPrimitive).content to (o["name"] as kotlinx.serialization.json.JsonPrimitive).content
+                    } }
+            }.getOrNull()
+        }.orEmpty()
+    }
     val mapPacks: MapPacksFile? by lazy { read("data/maps/packs.json")?.let { runCatching { MapPacksFile.parse(it) }.getOrNull() } }
     val baseSpots: BaseSpotsFile? by lazy { read("data/spots-base/validated.json")?.let { runCatching { BaseSpotsFile.parse(it) }.getOrNull() } }
 }

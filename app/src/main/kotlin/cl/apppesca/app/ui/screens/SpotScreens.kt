@@ -35,6 +35,9 @@ import cl.apppesca.app.ui.LocalContainer
 import cl.apppesca.app.ui.LocalMessage
 import cl.apppesca.app.ui.SaveBar
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -151,7 +154,8 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     var type by remember { mutableStateOf(WaterType.MAR) }
     var body by remember { mutableStateOf("") }
     var bodyId by remember { mutableStateOf<String?>(null) }
-    var region by remember { mutableStateOf("CL-LL") }
+    var region by remember { mutableStateOf<String?>(null) }
+    val regions = LocalContainer.current.bundled.regions
     var notes by remember { mutableStateOf("") }
     var offMin by remember { mutableStateOf("") }
     var offM by remember { mutableStateOf("") }
@@ -161,7 +165,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     LaunchedEffect(id) {
         if (id != null) vm.load(id)?.let { s ->
             existing = s; name = s.name; lat = s.lat.toString(); lon = s.lon.toString(); type = s.waterType
-            body = s.waterBodyName.orEmpty(); bodyId = s.waterBodyId; region = s.regionCode ?: region; notes = s.notes.orEmpty()
+            body = s.waterBodyName.orEmpty(); bodyId = s.waterBodyId; region = s.regionCode; notes = s.notes.orEmpty()
             offMin = s.tideManualOffset?.timeMinutes?.toString().orEmpty(); offM = s.tideManualOffset?.heightOffsetM?.toString().orEmpty()
         } else if (lat0 == null) vm.currentLocation()?.let { f -> lat = String.format(Locale.ROOT, "%.6f", f.lat); lon = String.format(Locale.ROOT, "%.6f", f.lon) }
     }
@@ -173,7 +177,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     fun save() {
         val input = SpotInput(
             name, lat.replace(',', '.').toDoubleOrNull() ?: Double.NaN, lon.replace(',', '.').toDoubleOrNull() ?: Double.NaN, type,
-            waterBodyId = bodyId, waterBodyName = body, regionCode = region.ifBlank { null }, notes = notes,
+            waterBodyId = bodyId, waterBodyName = body, regionCode = region, notes = notes,
         )
         val off = TideOffset(offMin.replace(',', '.').toDoubleOrNull() ?: 0.0, 1.0, offM.replace(',', '.').toDoubleOrNull() ?: 0.0)
         val isNew = existing == null
@@ -189,7 +193,6 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
         onBack = { nav.navigateUp() },
         actions = {
             if (existing != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar)) }
-            TextButton(onClick = ::save) { Text(stringResource(R.string.guardar)) }
         },
         bottomBar = { SaveBar(stringResource(R.string.spots_guardar), onClick = ::save) },
     ) { pad ->
@@ -215,16 +218,20 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
                 }
                 vm.waterBodiesLabel?.let { WarningBanner(it, Modifier) }
             }
-            TextInput(region, { region = it }, stringResource(R.string.spots_region))
             Text(stringResource(R.string.spots_ubicacion), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(lat, { lat = it }, stringResource(R.string.spots_lat), Modifier.weight(1f), KeyboardType.Decimal)
-                TextInput(lon, { lon = it }, stringResource(R.string.spots_lon), Modifier.weight(1f), KeyboardType.Decimal)
-            }
+            PinPickerMap(
+                lat.replace(',', '.').toDoubleOrNull(), lon.replace(',', '.').toDoubleOrNull(),
+                onMove = { la, lo -> lat = String.format(Locale.ROOT, "%.6f", la); lon = String.format(Locale.ROOT, "%.6f", lo) },
+            )
+            Text(
+                if (lat.isNotBlank() && lon.isNotBlank()) "${lat.take(10)}, ${lon.take(10)}" else stringResource(R.string.spots_sin_ubicacion),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedButton(
                 onClick = { permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Icon(Icons.Filled.MyLocation, contentDescription = null); Text("  " + stringResource(R.string.spots_usar_gps)) }
+            if (regions.isNotEmpty()) Picker(stringResource(R.string.spots_region_elegir), regions, region) { region = it }
             InfoNote(stringResource(R.string.spots_privado_aviso))
             TextInput(notes, { notes = it }, stringResource(R.string.spots_notas), minLines = 3)
             if (type == WaterType.MAR) {
@@ -284,88 +291,70 @@ fun SpotDetailScreen(nav: NavController, id: String) {
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            // Capturas de este spot, arriba para verlas al tiro.
-            SectionCard(stringResource(R.string.capturas_aqui, catches.size)) {
-                if (catches.isEmpty()) Text(stringResource(R.string.capturas_aqui_vacio), style = MaterialTheme.typography.bodyMedium)
-                catches.take(20).forEach { k ->
-                    CatchRow(
-                        speciesLabel(catalog, k),
-                        listOfNotNull(t.formatDateTime(k.time), k.lengthCm?.let { "${fmt(it, 0)} cm" }).joinToString(" · "),
-                    ) { nav.navigate("captura/${k.id}") }
-                }
+            // Condiciones de ahora primero: marea, viento, oleaje y luna.
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TideHeroCard(tide, t)
+                ConditionTiles(weather, moon, onRetry = { vm.reloadWeather() })
             }
 
-            // Marea (RF-2)
-            SectionCard(stringResource(R.string.marea_titulo)) {
-                when (val u = tide) {
-                    TideUi.Loading -> Text(stringResource(R.string.cargando))
-                    TideUi.NoTide -> Text(stringResource(R.string.marea_sin_marea))
-                    TideUi.NoStation -> Text(stringResource(R.string.marea_sin_estacion))
-                    is TideUi.Failed -> Text(u.message, color = MaterialTheme.colorScheme.error)
-                    is TideUi.Ready -> {
-                        val v = u.view
-                        if (v.status != DataStatus.REAL) WarningBanner(v.label ?: stringResource(R.string.marea_no_real), Modifier)
-                        LabelValue(stringResource(R.string.marea_altura), "${fmt(v.displayHeightM)} m")
+            (tide as? TideUi.Ready)?.view?.let { v ->
+                SectionCard(stringResource(R.string.marea_detalle)) {
+                    LabelValue(stringResource(R.string.marea_fuerza), "${fmt(v.state.cycleRangeM)} m · ${fmt(abs(v.state.rateCmPerHour), 0)} cm/h")
+                    v.next.forEach { (e, h) ->
                         LabelValue(
-                            stringResource(R.string.marea_tendencia),
-                            stringResource(if (v.state.trend == TideTrend.SUBIENDO) R.string.marea_subiendo else R.string.marea_bajando),
+                            stringResource(if (e.type == ExtremeType.HIGH) R.string.marea_pleamar else R.string.marea_bajamar),
+                            "${t.formatDateTime(e.timeMs)} · ${fmt(h)} m",
                         )
-                        LabelValue(stringResource(R.string.marea_fuerza), "${fmt(v.state.cycleRangeM)} m · ${fmt(abs(v.state.rateCmPerHour), 0)} cm/h")
-                        LabelValue(stringResource(R.string.marea_proximo), "${v.state.minutesToNext / 60} h ${v.state.minutesToNext % 60} min")
-                        TideChart(v.series.map { it.heightM }, Modifier.fillMaxWidth().height(120.dp))
-                        v.next.forEach { (e, h) ->
-                            LabelValue(
-                                stringResource(if (e.type == ExtremeType.HIGH) R.string.marea_pleamar else R.string.marea_bajamar),
-                                "${t.formatDateTime(e.timeMs)} · ${fmt(h)} m",
-                            )
-                        }
-                        val precisionText = stringResource(
-                            when (v.precision.level) {
-                                PrecisionLevel.ALTA -> R.string.precision_alta
-                                PrecisionLevel.MEDIA -> R.string.precision_media
-                                PrecisionLevel.BAJA -> R.string.precision_baja
-                                PrecisionLevel.MUY_BAJA -> R.string.precision_muy_baja
-                                PrecisionLevel.AJUSTADA -> R.string.precision_ajustada
-                            },
-                        )
-                        LabelValue(stringResource(R.string.marea_precision), "$precisionText (${fmt(v.precision.distanceKm, 0)} km)")
-                        Text(stringResource(R.string.marea_fuente, v.stationName, v.datumLabel), style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(R.string.aviso_marea), style = MaterialTheme.typography.bodySmall, color = WarnColor)
                     }
+                    val precisionText = stringResource(
+                        when (v.precision.level) {
+                            PrecisionLevel.ALTA -> R.string.precision_alta
+                            PrecisionLevel.MEDIA -> R.string.precision_media
+                            PrecisionLevel.BAJA -> R.string.precision_baja
+                            PrecisionLevel.MUY_BAJA -> R.string.precision_muy_baja
+                            PrecisionLevel.AJUSTADA -> R.string.precision_ajustada
+                        },
+                    )
+                    LabelValue(stringResource(R.string.marea_precision), "$precisionText (${fmt(v.precision.distanceKm, 0)} km)")
+                    Text(stringResource(R.string.marea_fuente, v.stationName, v.datumLabel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
-            // Viento y oleaje (RF-2.3)
-            SectionCard(stringResource(R.string.clima_titulo)) {
-                when (val w = weather) {
-                    WeatherUi.Loading -> Text(stringResource(R.string.cargando))
-                    is WeatherUi.Failed -> {
-                        Text(stringResource(R.string.clima_sin_red))
-                        TextButton(onClick = { vm.reloadWeather() }) { Text(stringResource(R.string.reintentar)) }
-                    }
-                    is WeatherUi.Ready -> {
-                        val r = w.result
-                        val now = System.currentTimeMillis()
-                        val h = WeatherMath.nearestHour(r.hourly, now)
-                        if (r.stale) WarningBanner(stringResource(R.string.clima_viejo, t.formatDateTime(r.fetchedAt)), Modifier)
-                        if (h?.windKmh != null) {
-                            LabelValue(stringResource(R.string.clima_viento), "${fmt(h.windKmh!!, 0)} km/h ${WeatherMath.compassPoint(h.windDirDeg)}")
-                            h.gustKmh?.let { LabelValue(stringResource(R.string.clima_rafagas), "${fmt(it, 0)} km/h") }
-                        }
-                        h?.waveM?.let { LabelValue(stringResource(R.string.clima_oleaje), "${fmt(it, 1)} m · ${h?.wavePeriodS?.let { p -> fmt(p, 0) } ?: "–"} s") }
-                        if (r.marineUnavailable) Text(stringResource(R.string.clima_sin_oleaje), style = MaterialTheme.typography.bodySmall)
-                        Text(r.attribution, style = MaterialTheme.typography.labelSmall)
-                    }
+            (weather as? WeatherUi.Ready)?.result?.let { r ->
+                val h = WeatherMath.nearestHour(r.hourly, System.currentTimeMillis())
+                if (r.stale || h?.gustKmh != null || r.marineUnavailable) SectionCard(stringResource(R.string.clima_titulo)) {
+                    if (r.stale) WarningBanner(stringResource(R.string.clima_viejo, t.formatDateTime(r.fetchedAt)), Modifier)
+                    h?.gustKmh?.let { LabelValue(stringResource(R.string.clima_rafagas), "${fmt(it, 0)} km/h") }
+                    if (r.marineUnavailable) Text(stringResource(R.string.clima_sin_oleaje), style = MaterialTheme.typography.bodyMedium)
+                    Text(r.attribution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
-            // Sol y luna (RF-6, cálculo local)
-            SectionCard(stringResource(R.string.astro_titulo)) {
-                sun?.let { st ->
+            sun?.let { st ->
+                SectionCard(stringResource(R.string.astro_titulo)) {
                     LabelValue(stringResource(R.string.astro_amanecer), st.sunrise?.let { t.formatTime(it) } ?: "–")
                     LabelValue(stringResource(R.string.astro_atardecer), st.sunset?.let { t.formatTime(it) } ?: "–")
                 }
-                moon?.let { m -> LabelValue(stringResource(R.string.astro_luna), "${moonName(m.phaseName)} · ${fmt(m.illuminationPct, 0)} %") }
+            }
+
+            // Capturas de este spot en una fila con fotos.
+            SectionCard(stringResource(R.string.capturas_aqui, catches.size)) {
+                if (catches.isEmpty()) Text(stringResource(R.string.capturas_aqui_vacio), style = MaterialTheme.typography.bodyMedium)
+                else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(catches.take(30), key = { it.id }) { k ->
+                        Column(
+                            Modifier.width(112.dp).clickable { nav.navigate("captura/${k.id}") },
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            CatchThumb(k, 112.dp, corner = 12.dp)
+                            Text(speciesLabel(catalog, k), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                listOfNotNull(k.lengthCm?.let { "${fmt(it, 0)} cm" }, t.formatDateTime(k.time).substringBefore(' ')).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                            )
+                        }
+                    }
+                }
             }
 
             // Normativa (RF-7)
@@ -373,33 +362,20 @@ fun SpotDetailScreen(nav: NavController, id: String) {
 
             SectionCard(stringResource(R.string.spots_ir)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.googleMaps(s.lat, s.lon)))) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Google Maps") }
-                    OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.waze(s.lat, s.lon)))) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Waze") }
+                    OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.googleMaps(s.lat, s.lon)))) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.ir_google_maps)) }
+                    OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Navigation.waze(s.lat, s.lon)))) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.ir_waze)) }
                 }
                 InfoNote(stringResource(R.string.spots_ir_aviso))
-                Text(stringResource(R.string.aviso_acceso), style = MaterialTheme.typography.bodySmall, color = WarnColor)
             }
+            SafetyNotes(
+                listOfNotNull(
+                    if (s.waterType == WaterType.MAR) stringResource(R.string.aviso_marea) else null,
+                    stringResource(R.string.aviso_acceso),
+                    stringResource(R.string.aviso_no_rescate),
+                ),
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
             Spacer(Modifier.height(96.dp))
         }
-    }
-}
-
-@Composable
-fun TideChart(values: List<Double>, modifier: Modifier) {
-    val color = MaterialTheme.colorScheme.primary
-    val axis = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-    Canvas(modifier) {
-        if (values.size < 2) return@Canvas
-        val min = values.min(); val max = values.max(); val span = (max - min).takeIf { it > 0 } ?: 1.0
-        val path = Path()
-        values.forEachIndexed { i, v ->
-            val x = size.width * i / (values.size - 1)
-            val y = (size.height * (1 - (v - min) / span)).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        drawPath(path, color, style = Stroke(width = 4f))
-        // "ahora" está 3 h después del inicio de una serie de 24 h
-        val nowX = size.width * 3f / 24f
-        drawLine(axis, Offset(nowX, 0f), Offset(nowX, size.height), strokeWidth = 2f)
     }
 }

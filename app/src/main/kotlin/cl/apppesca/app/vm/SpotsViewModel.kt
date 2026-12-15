@@ -14,11 +14,15 @@ import cl.apppesca.core.tides.TideOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SpotsViewModel(private val c: AppContainer) : ViewModel() {
     val spots: StateFlow<List<Spot>> = c.repo.spots.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Capturas por spot (para el mapa). */
+    val catchCounts: StateFlow<Map<String, Int>> = c.repo.catches.map { l -> l.mapNotNull { it.spotId }.groupingBy { it }.eachCount() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     val error = MutableStateFlow<String?>(null)
     val waterBodiesLabel: String? = c.bundled.waterBodies.first?.label
 

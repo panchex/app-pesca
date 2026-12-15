@@ -1,5 +1,7 @@
 package cl.apppesca.app.ui.screens
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,15 +31,29 @@ fun moonName(p: MoonPhaseName): String = stringResource(
 fun RulesBlock(a: RuleAnswer?) {
     if (a == null) { Text(stringResource(R.string.normativa_sin_datos)); return }
     if (a.isExample) WarningBanner(stringResource(R.string.ejemplo_no_real))
-    val faded = if (a.stale) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f) else MaterialTheme.colorScheme.onSurface
-    if (a.stale) Text(stringResource(R.string.normativa_vieja, a.daysSinceSource), color = WarnColor, style = MaterialTheme.typography.bodySmall)
-    if (a.usedGeneral) Text(stringResource(R.string.normativa_general), style = MaterialTheme.typography.bodySmall)
-    if (a.needsSectionConfirmation) Text(stringResource(R.string.normativa_tramo), style = MaterialTheme.typography.bodySmall, color = WarnColor)
+    // Vieja: texto en onSurfaceVariant (contraste AA) más una etiqueta con ícono; el color no es la única señal.
+    val faded = if (a.stale) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    if (a.stale) StaleLabel(stringResource(R.string.normativa_vieja, a.daysSinceSource))
+    if (a.usedGeneral) Text(stringResource(R.string.normativa_general), style = MaterialTheme.typography.bodyMedium)
+    if (a.needsSectionConfirmation) Text(stringResource(R.string.normativa_tramo), style = MaterialTheme.typography.bodyMedium, color = WarnColor)
     if (a.rules.isEmpty()) Text(stringResource(R.string.normativa_sin_reglas), color = faded)
     a.rules.forEach { r ->
         Text(r.text, color = faded, style = MaterialTheme.typography.bodyMedium)
-        Text(r.citation, color = faded, style = MaterialTheme.typography.labelSmall)
+        Text(r.citation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
-    Text(stringResource(R.string.normativa_fuente_fecha, a.sourceDate), style = MaterialTheme.typography.bodySmall)
-    Text(stringResource(R.string.aviso_normativa), style = MaterialTheme.typography.bodySmall, color = WarnColor)
+    Text(stringResource(R.string.normativa_fuente_fecha, a.sourceDate), style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.aviso_normativa), style = MaterialTheme.typography.bodyMedium, color = WarnColor)
+}
+
+/** Etiqueta "Desactualizada" con ícono de reloj, para datos con fecha vieja. */
+@Composable
+fun StaleLabel(detail: String) {
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.History, contentDescription = null, tint = WarnColor)
+        Text(stringResource(R.string.desactualizada), color = WarnColor, style = MaterialTheme.typography.labelLarge)
+    }
+    Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }

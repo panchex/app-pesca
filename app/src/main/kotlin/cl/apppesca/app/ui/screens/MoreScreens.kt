@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backpack
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Info
@@ -61,6 +62,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import cl.apppesca.app.R
 import cl.apppesca.app.data.UiSettings
+import cl.apppesca.app.ui.ThemeMode
 import cl.apppesca.app.ui.AppScaffold
 import cl.apppesca.app.ui.ConfirmDeleteDialog
 import cl.apppesca.app.ui.EmptyState
@@ -109,6 +113,7 @@ private data class MoreItem(val route: String, val label: Int, val icon: ImageVe
 fun MoreScreen(nav: NavController) {
     val groups = listOf(
         R.string.mas_grupo_pesca to listOf(
+            MoreItem("viajes", R.string.tab_viajes, Icons.Filled.DirectionsBoat),
             MoreItem("equipo", R.string.mas_equipo, Icons.Filled.Backpack),
             MoreItem("especies", R.string.mas_especies, Icons.Filled.Phishing),
             MoreItem("normativa", R.string.mas_normativa, Icons.Filled.Gavel),
@@ -169,7 +174,7 @@ fun GearScreen(nav: NavController) {
                 ListItem(
                     headlineContent = { Text(l.name) },
                     supportingContent = { Text(listOfNotNull(l.type, l.color, l.weightG?.let { "${fmt(it, 0)} g" }, l.quantity?.let { "x$it" }).joinToString(" · ")) },
-                    trailingContent = { IconButton(onClick = { toDelete = l }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar)) } },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable { scope.launch { stats = vm.lureStats(l) } },
                 )
                 HorizontalDivider()
@@ -220,6 +225,10 @@ fun GearScreen(nav: NavController) {
                 }
             },
             confirmButton = { TextButton(onClick = { stats = null }) { Text(stringResource(R.string.aceptar)) } },
+            // Borrar va en el detalle (con confirmación), no en la fila, para no tocarlo por error.
+            dismissButton = {
+                TextButton(onClick = { toDelete = s.lure; stats = null }) { Text(stringResource(R.string.borrar), color = MaterialTheme.colorScheme.error) }
+            },
         )
     }
     toDelete?.let { l ->
@@ -274,15 +283,15 @@ fun RegulationsScreen(nav: NavController) {
             if (m.status != "real") WarningBanner(m.label ?: stringResource(R.string.ejemplo_no_real), Modifier.padding(16.dp))
             SectionCard(m.source.name) {
                 Text(stringResource(R.string.normativa_fuente_fecha, m.source.sourceDate))
-                if (stale) Text(stringResource(R.string.normativa_vieja, days), color = WarnColor)
+                if (stale) StaleLabel(stringResource(R.string.normativa_vieja, days))
                 Text(m.source.url, style = MaterialTheme.typography.labelSmall)
-                Text(stringResource(R.string.aviso_normativa), color = WarnColor, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.aviso_normativa), color = WarnColor, style = MaterialTheme.typography.bodyMedium)
             }
-            val faded = if (stale) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f) else MaterialTheme.colorScheme.onSurface
+            val faded = if (stale) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             m.rules.forEach { r ->
                 SectionCard(listOfNotNull(r.bodyName ?: stringResource(R.string.normativa_general_titulo), r.speciesId, r.section).joinToString(" · ")) {
                     Text(r.text, color = faded)
-                    Text(r.citation, color = faded, style = MaterialTheme.typography.labelSmall)
+                    Text(r.citation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -291,7 +300,7 @@ fun RegulationsScreen(nav: NavController) {
 }
 
 /** Alertas (RF-9): viento máximo, fase de marea y franja horaria por spot. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AlertsScreen(nav: NavController) {
     val vm = appViewModel { AlertsViewModel(it) }
@@ -307,44 +316,61 @@ fun AlertsScreen(nav: NavController) {
     var toDelete by remember { mutableStateOf<Alert?>(null) }
     val hours = (0..24).map { it.toString() to "%02d:00".format(it) }
 
+    var adding by remember { mutableStateOf(false) }
     fun save() {
         val sid = spotId ?: return
         vm.add(sid, wind.replace(',', '.').toDoubleOrNull(), phases.toList(), from?.toIntOrNull() ?: 0, to?.toIntOrNull() ?: 24)
-        spotId = null; phases.clear()
+        spotId = null; phases.clear(); adding = false
         message(savedText)
     }
 
+    // La lista es la pantalla; el formulario se abre desde el botón flotante.
     AppScaffold(
         title = stringResource(R.string.mas_alertas),
         onBack = { nav.navigateUp() },
-        bottomBar = { SaveBar(stringResource(R.string.alertas_agregar), enabled = spotId != null, onClick = ::save) },
+        fab = {
+            if (spots.isNotEmpty()) ExtendedFloatingActionButton(
+                onClick = { adding = true },
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text(stringResource(R.string.alertas_agregar)) },
+            )
+        },
     ) { pad ->
-        FormColumn(Modifier.padding(pad).verticalScroll(rememberScrollState())) {
-            InfoNote(stringResource(R.string.alertas_aviso))
-            if (spots.isEmpty()) Text(stringResource(R.string.alertas_sin_spots), color = MaterialTheme.colorScheme.error)
+        LazyColumn(Modifier.fillMaxSize().padding(pad)) {
+            item { InfoNote(stringResource(R.string.alertas_aviso), Modifier.padding(16.dp)) }
+            if (spots.isEmpty()) item { Text(stringResource(R.string.alertas_sin_spots), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
+            else if (alerts.isEmpty()) item { EmptyState(Icons.Filled.NotificationsActive, stringResource(R.string.alertas_vacio), Modifier.heightIn(max = 320.dp)) }
+            items(alerts, key = { it.id }) { a ->
+                ListItem(
+                    headlineContent = { Text(spots.firstOrNull { it.id == a.spotId }?.name ?: "–") },
+                    supportingContent = { Text("≤ ${a.maxWindKmh?.let { fmt(it, 0) } ?: "–"} km/h · ${"%02d".format(a.hourFrom)}–${"%02d".format(a.hourTo)} h") },
+                    leadingContent = { Switch(a.enabled, { vm.toggle(a) }) },
+                    trailingContent = { IconButton(onClick = { toDelete = a }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar)) } },
+                )
+                HorizontalDivider()
+            }
+            item { Spacer(Modifier.height(88.dp)) }
+        }
+    }
+    if (adding) ModalBottomSheet(onDismissRequest = { adding = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        FormColumn(Modifier.verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.alertas_agregar), style = MaterialTheme.typography.titleLarge)
             Picker(stringResource(R.string.capturas_spot), spots.map { it.id to it.name }, spotId) { spotId = it }
             TextInput(wind, { wind = it }, stringResource(R.string.alertas_viento_max), keyboard = KeyboardType.Number)
             Text(stringResource(R.string.alertas_fase), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TidePhaseFilter.entries.forEach { p ->
-                    FilterChip(selected = p in phases, onClick = { if (p in phases) phases -= p else phases += p }, label = { Text(phaseLabel(p)) })
+                    FilterChip(selected = p in phases, onClick = { if (p in phases) phases -= p else phases += p }, label = { Text(phaseLabel(p)) }, modifier = Modifier.heightIn(min = 48.dp))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Picker(stringResource(R.string.alertas_desde), hours.dropLast(1), from, Modifier.weight(1f), allowNone = false) { from = it }
                 Picker(stringResource(R.string.alertas_hasta), hours.drop(1), to, Modifier.weight(1f), allowNone = false) { to = it }
             }
-            if (alerts.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.alertas_activas))
-                alerts.forEach { a ->
-                    ListItem(
-                        headlineContent = { Text(spots.firstOrNull { it.id == a.spotId }?.name ?: "–") },
-                        supportingContent = { Text("≤ ${a.maxWindKmh?.let { fmt(it, 0) } ?: "–"} km/h · ${"%02d".format(a.hourFrom)}–${"%02d".format(a.hourTo)} h") },
-                        leadingContent = { Switch(a.enabled, { vm.toggle(a) }) },
-                        trailingContent = { IconButton(onClick = { toDelete = a }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar)) } },
-                    )
-                }
+            Button(onClick = ::save, enabled = spotId != null, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.guardar), style = MaterialTheme.typography.titleMedium)
             }
+            Spacer(Modifier.height(16.dp))
         }
     }
     toDelete?.let { a ->
@@ -365,6 +391,14 @@ fun phaseLabel(p: TidePhaseFilter) = stringResource(
         TidePhaseFilter.CERCA_BAJAMAR -> R.string.fase_cerca_bajamar
     },
 )
+
+private fun licenseTypeLabel(t: LicenseType) = when (t) {
+    LicenseType.CONTINENTAL -> R.string.lic_tipo_continental; LicenseType.MARITIMA -> R.string.lic_tipo_maritima; LicenseType.AMBAS -> R.string.lic_tipo_ambas
+}
+
+private fun licenseDurationLabel(d: LicenseDuration) = when (d) {
+    LicenseDuration.ANUAL -> R.string.lic_dur_anual; LicenseDuration.MENSUAL -> R.string.lic_dur_mensual; LicenseDuration.SEMANAL -> R.string.lic_dur_semanal
+}
 
 /** Perfil y licencia (RF-7.4). "Exento" es una casilla: no se pide motivo, edad ni datos de discapacidad. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -388,7 +422,6 @@ fun ProfileScreen(nav: NavController) {
     AppScaffold(
         title = stringResource(R.string.mas_perfil),
         onBack = { nav.navigateUp() },
-        actions = { TextButton(onClick = ::save) { Text(stringResource(R.string.guardar)) } },
         bottomBar = { SaveBar(stringResource(R.string.guardar), onClick = ::save) },
     ) { pad ->
         FormColumn(Modifier.padding(pad).verticalScroll(rememberScrollState())) {
@@ -407,17 +440,22 @@ fun ProfileScreen(nav: NavController) {
             if (!exempt) {
                 Text(stringResource(R.string.perfil_tipo), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LicenseType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t }, label = { Text(t.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
+                    LicenseType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t }, label = { Text(stringResource(licenseTypeLabel(t))) }) }
                 }
                 Text(stringResource(R.string.perfil_duracion), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LicenseDuration.entries.forEach { d -> FilterChip(selected = duration == d, onClick = { duration = d }, label = { Text(d.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
+                    LicenseDuration.entries.forEach { d -> FilterChip(selected = duration == d, onClick = { duration = d }, label = { Text(stringResource(licenseDurationLabel(d))) }) }
                 }
                 DateField(purchase, stringResource(R.string.perfil_compra)) { purchase = it }
                 TextInput(remind, { remind = it }, stringResource(R.string.perfil_recordar), keyboard = KeyboardType.Number)
             }
         }
     }
+}
+
+private fun themeLabel(m: ThemeMode) = when (m) {
+    ThemeMode.SISTEMA -> R.string.tema_sistema; ThemeMode.CLARO -> R.string.tema_claro
+    ThemeMode.OSCURO -> R.string.tema_oscuro; ThemeMode.SOL -> R.string.tema_sol
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -436,7 +474,19 @@ fun SettingsScreen(nav: NavController, settings: UiSettings) {
     AppScaffold(title = stringResource(R.string.mas_ajustes), onBack = { nav.navigateUp() }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
             SectionCard(stringResource(R.string.ajustes_apariencia)) {
-                SwitchRow(stringResource(R.string.ajustes_tema_oscuro), null, settings.darkTheme) { vm.setDark(it) }
+                Text(stringResource(R.string.ajustes_tema), style = MaterialTheme.typography.titleSmall)
+                val modes = ThemeMode.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    modes.forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = ThemeMode.of(settings.themeMode) == m,
+                            onClick = { vm.setTheme(m.key) },
+                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(themeLabel(m)), maxLines = 1) }
+                    }
+                }
+                Text(stringResource(R.string.ajustes_tema_sol_texto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SectionCard(stringResource(R.string.ajustes_mapa)) {
                 SwitchRow(stringResource(R.string.ajustes_mapa_linea), stringResource(R.string.ajustes_mapa_linea_texto), settings.onlineMap) { vm.setOnlineMap(it) }

@@ -1,6 +1,9 @@
 package cl.apppesca.app.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -49,10 +52,45 @@ private val Light = lightColorScheme(
     inverseSurface = Color(0xFF2C3135), inverseOnSurface = Color(0xFFEDF1F5), inversePrimary = Color(0xFF8ECDF2),
 )
 
-/** Tema oscuro por defecto (pescar de noche o al amanecer), con interruptor en Ajustes. */
+/** "Modo sol": alto contraste para leer a pleno sol. Fondo blanco, texto negro, primario profundo. */
+private val Sun = Light.copy(
+    primary = Color(0xFF004C6A), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF004C6A), onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFF1F333D), tertiary = Color(0xFF00382F),
+    background = Color(0xFFFFFFFF), onBackground = Color(0xFF000000),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF000000),
+    surfaceVariant = Color(0xFFE6E9EC), onSurfaceVariant = Color(0xFF1A1F23),
+    outline = Color(0xFF30363A), outlineVariant = Color(0xFF5A6267),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF7F7F7),
+    surfaceContainer = Color(0xFFF2F2F2), surfaceContainerHigh = Color(0xFFECECEC),
+    surfaceContainerHighest = Color(0xFFE4E4E4), surfaceBright = Color(0xFFFFFFFF), surfaceDim = Color(0xFFE0E0E0),
+)
+
+/** Modo de tema guardado en Ajustes. Por defecto sigue al sistema. */
+enum class ThemeMode(val key: String) { SISTEMA("sistema"), CLARO("claro"), OSCURO("oscuro"), SOL("sol");
+    companion object { fun of(k: String?) = entries.firstOrNull { it.key == k } ?: SISTEMA }
+}
+
 @Composable
-fun PescaTheme(dark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+fun PescaTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+    val scheme = when (mode) {
+        ThemeMode.SISTEMA -> if (isSystemInDarkTheme()) Dark else Light
+        ThemeMode.CLARO -> Light
+        ThemeMode.OSCURO -> Dark
+        ThemeMode.SOL -> Sun
+    }
+    MaterialTheme(colorScheme = scheme, typography = PescaTypography, content = content)
+}
+
+/** Títulos y números grandes más firmes, para leer de un vistazo en el muelle. */
+private val PescaTypography = Typography().let { t ->
+    t.copy(
+        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    )
 }
 
 /** Color de aviso (datos de ejemplo, avisos de seguridad). Ámbar con contraste suficiente en ambos temas. */

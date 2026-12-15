@@ -11,6 +11,7 @@ import cl.apppesca.app.data.UiSettings
 import cl.apppesca.app.ui.AppNav
 import cl.apppesca.app.ui.LocalContainer
 import cl.apppesca.app.ui.PescaTheme
+import cl.apppesca.app.ui.ThemeMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,7 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = UiSettings())
             CompositionLocalProvider(LocalContainer provides container) {
-                PescaTheme(dark = settings.darkTheme) {
+                PescaTheme(ThemeMode.of(settings.themeMode)) {
                     AppNav(settings)
                 }
             }
