@@ -23,21 +23,19 @@ MIN_REGIONS = 16
 # Por cada región (admin_level 4, código ISO CL-xx): primero la región y después sus provincias
 # (admin_level 6), que son las que la región lista como "subarea" o cuya capital está dentro de ella.
 QUERY = """
-[out:json][timeout:600];
-area["ISO3166-1"="CL"]["admin_level"="2"]["boundary"="administrative"]->.cl;
-rel(area.cl)["boundary"="administrative"]["admin_level"="4"]["ISO3166-2"~"^CL-"]->.regs;
+[out:json][timeout:300];
+rel["boundary"="administrative"]["admin_level"="4"]["ISO3166-2"~"^CL-"]->.regs;
 foreach.regs->.r(
   .r out tags bb;
-  .r map_to_area->.a;
-  rel(area.a)["boundary"="administrative"]["admin_level"="6"]->.cand;
-  node(r.cand:"admin_centre")(area.a)->.centres;
-  (
-    rel(r.r:"subarea")["boundary"="administrative"]["admin_level"="6"];
-    rel(bn.centres:"admin_centre")["boundary"="administrative"]["admin_level"="6"];
-  );
+  rel(r.r:"subarea")["boundary"="administrative"]["admin_level"="6"];
   out tags bb;
 );
 """
+
+# Orden geográfico de norte a sur (códigos ISO 3166-2:CL). Las islas oceánicas estiran el
+# recuadro de Valparaíso, por eso no se ordena solo por latitud.
+NORTE_A_SUR = ["CL-AP", "CL-TA", "CL-AN", "CL-AT", "CL-CO", "CL-VS", "CL-RM", "CL-LI",
+               "CL-ML", "CL-NB", "CL-BI", "CL-AR", "CL-LR", "CL-LL", "CL-AI", "CL-MA"]
 
 
 def _bbox(el: dict) -> dict | None:
@@ -75,7 +73,10 @@ def parse(result: dict) -> list[dict]:
                 current["provinces"].append({"id": pid, "name": _name(tags), "bbox": bbox})
     for r in regions:
         r["provinces"].sort(key=lambda p: -p["bbox"]["north"])
-    regions.sort(key=lambda r: -r["bbox"]["north"])
+    def orden(r):
+        ref = r.get("ref")
+        return (NORTE_A_SUR.index(ref), 0.0) if ref in NORTE_A_SUR else (len(NORTE_A_SUR), -r["bbox"]["north"])
+    regions.sort(key=orden)
     return regions
 
 

@@ -64,5 +64,13 @@ def test_run_query_any_prueba_el_siguiente_servidor(monkeypatch):
         return {"elements": [], "desde": endpoint}
 
     monkeypatch.setattr(overpass, "run_query", falso)
-    assert overpass.run_query_any("q", endpoints=("a", "b"))["desde"] == "b"
+    assert overpass.run_query_any("q", endpoints=("a", "b"), attempts=1)["desde"] == "b"
     assert llamados == ["a", "b"]
+
+
+def test_orden_iso_aunque_valparaiso_incluya_islas():
+    def reg(i, ref, n, s):
+        return {"type": "relation", "id": i, "tags": {"admin_level": "4", "name": ref, "ISO3166-2": ref},
+                "bounds": {"minlat": s, "minlon": -110.0 if ref == "CL-VS" else -72.0, "maxlat": n, "maxlon": -70.0}}
+    els = [reg(3, "CL-VS", -26.2, -34.0), reg(2, "CL-AT", -25.3, -29.5), reg(1, "CL-RM", -32.9, -34.3)]
+    assert [r["ref"] for r in bz.parse({"elements": els})] == ["CL-AT", "CL-VS", "CL-RM"]
