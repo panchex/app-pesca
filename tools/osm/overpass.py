@@ -23,7 +23,11 @@ def run_query(query: str, endpoint: str = DEFAULT_ENDPOINT, timeout: int = 180, 
     data = urllib.parse.urlencode({"data": query}).encode()
     req = urllib.request.Request(endpoint, data=data, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.loads(r.read().decode("utf-8"))
+        text = r.read().decode("utf-8", errors="replace")
+    try:
+        out = json.loads(text)
+    except ValueError:
+        raise ValueError("respuesta no JSON: " + " ".join(text.split())[:400]) from None
     time.sleep(pause_s)
     return out
 
