@@ -1,5 +1,7 @@
 # ENTREGA: App de pesca, Android nativo (Kotlin + Compose)
 
+> Estado vigente: `docs/ESTADO.md` (este archivo es la entrega del 14-12 y quedó desactualizado en partes).
+
 ## Resumen en 10 líneas
 
 1. Proyecto Gradle con dos módulos: `core` (Kotlin/JVM puro) y `app` (Jetpack Compose, MVVM).

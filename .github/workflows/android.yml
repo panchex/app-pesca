@@ -7,7 +7,12 @@ on:
   push:
     branches: ["**"]
     tags: ["v*"]
+    # Cambios solo de servidor, infraestructura o documentación no compilan ni publican un APK nuevo
+    # (si no, cada commit del agente del LXC haría que el teléfono baje una versión de prueba).
+    # GitHub no evalúa estos filtros al subir un tag, así que los releases v* siempre corren.
+    paths-ignore: ["server/**", "infra/**", "docs/**", "**/*.md"]
   pull_request:
+    paths-ignore: ["server/**", "infra/**", "docs/**", "**/*.md"]
   workflow_dispatch:
 
 permissions:
