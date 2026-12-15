@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,19 +119,31 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
                     ListItem(
                         headlineContent = { Text(r.name, style = MaterialTheme.typography.titleMedium) },
                         supportingContent = {
+                            val st = zones[regionItem.key]
                             Text(
-                                if (downloadedHere > 0) stringResource(R.string.zonas_descargadas_n, downloadedHere)
-                                else stringResource(R.string.zonas_provincias_n, r.provinces.size),
+                                when {
+                                    st != null -> zoneStatus(regionItem, st)
+                                    downloadedHere > 0 -> stringResource(R.string.zonas_descargadas_n, downloadedHere)
+                                    else -> stringResource(R.string.zonas_provincias_n, r.provinces.size)
+                                },
+                                color = if (st?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         },
-                        trailingContent = { Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null) },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ZoneAction(regionItem, zones[regionItem.key], ::download) { toDelete = it }
+                                Icon(
+                                    if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                    contentDescription = stringResource(if (open) R.string.zonas_ocultar else R.string.zonas_ver_provincias),
+                                )
+                            }
+                        },
                         modifier = Modifier.clickable { expanded = if (open) null else r.id },
                     )
                     AnimatedVisibility(open) {
                         Column(Modifier.padding(start = 16.dp)) {
-                            ZoneRow(regionItem, stringResource(R.string.zonas_region_completa), zones[regionItem.key], ::download) { toDelete = it }
                             r.provinces.forEach { p ->
-                                ZoneRow(ZoneItem("prov:${p.id}", p.name, p.bbox), null, zones["prov:${p.id}"], ::download) { toDelete = it }
+                                ZoneRow(ZoneItem("prov:${p.id}", shortName(p.name), p.bbox), zones["prov:${p.id}"], ::download) { toDelete = it }
                             }
                         }
                     }
@@ -155,10 +168,13 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
     }
 }
 
+/** "Provincia de Llanquihue" -> "Llanquihue": dentro de su región no hace falta el prefijo. */
+private fun shortName(n: String) = n.replaceFirst(Regex("^Provincia (de la |de los |de las |del |de )", RegexOption.IGNORE_CASE), "")
+
 @Composable
-private fun ZoneRow(z: ZoneItem, label: String?, state: OfflineZone?, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
+private fun zoneStatus(z: ZoneItem, state: OfflineZone?): String {
     val plan = remember(z.bbox) { OfflineLimits.plan(z.bbox) }
-    val status = when {
+    return when {
         state == null -> plan?.let { detailLabel(it.maxZoom) } ?: stringResource(R.string.zonas_muy_grande)
         state.error == OfflineMaps.ERR_NET -> stringResource(R.string.zonas_error_red)
         state.error == OfflineMaps.ERR_SIZE -> stringResource(R.string.zonas_error_limite)
@@ -166,14 +182,37 @@ private fun ZoneRow(z: ZoneItem, label: String?, state: OfflineZone?, onDownload
         state.complete -> stringResource(R.string.zonas_listo, mb(state.bytes), detailLabel(state.maxZoom))
         else -> stringResource(R.string.zonas_bajando, ((state.progress ?: 0f) * 100).toInt())
     }
+}
+
+/** Botón de la derecha: descargar, avance, reintentar o borrar. */
+@Composable
+private fun ZoneAction(z: ZoneItem, state: OfflineZone?, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
+    val plan = remember(z.bbox) { OfflineLimits.plan(z.bbox) }
+    when {
+        state == null -> IconButton(onClick = { onDownload(z) }, enabled = plan != null) {
+            Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.zonas_descargar_x, z.name))
+        }
+        state.error != null -> IconButton(onClick = { onDownload(z) }) {
+            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reintentar))
+        }
+        state.complete -> IconButton(onClick = { onDelete(z) }) {
+            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar))
+        }
+        else -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            val p = state.progress
+            if (p != null) CircularProgressIndicator(progress = { p }, modifier = Modifier.size(28.dp))
+            else CircularProgressIndicator(Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun ZoneRow(z: ZoneItem, state: OfflineZone?, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        headlineContent = { Text(label ?: z.name) },
+        headlineContent = { Text(z.name) },
         supportingContent = {
-            Text(
-                status,
-                color = if (state?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(zoneStatus(z, state), color = if (state?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         },
         leadingContent = {
             when {
@@ -182,24 +221,7 @@ private fun ZoneRow(z: ZoneItem, label: String?, state: OfflineZone?, onDownload
                 else -> Spacer(Modifier.size(24.dp))
             }
         },
-        trailingContent = {
-            when {
-                state == null -> IconButton(onClick = { onDownload(z) }, enabled = plan != null) {
-                    Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.mapas_descargar))
-                }
-                state.error != null -> Box {
-                    IconButton(onClick = { onDownload(z) }) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reintentar)) }
-                }
-                state.complete -> IconButton(onClick = { onDelete(z) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.borrar))
-                }
-                else -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    val p = state.progress
-                    if (p != null) CircularProgressIndicator(progress = { p }, modifier = Modifier.size(28.dp))
-                    else CircularProgressIndicator(Modifier.size(28.dp))
-                }
-            }
-        },
+        trailingContent = { ZoneAction(z, state, onDownload, onDelete) },
         modifier = Modifier.fillMaxWidth(),
     )
 }

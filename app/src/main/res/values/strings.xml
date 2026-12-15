@@ -271,7 +271,10 @@
     <string name="viajes_borrar_titulo">¿Borrar este viaje?</string>
     <string name="viajes_guardado">Viaje guardado</string>
     <string name="viajes_guardar">Guardar viaje</string>
-    <string name="zonas_intro">Toca una región para ver sus provincias. Baja la región completa (menos detalle) o una provincia (más detalle) para usar el mapa sin señal.</string>
+    <string name="zonas_intro">Baja una región completa con su botón de descarga, o toca la región para ver sus provincias y bajar solo una (trae más detalle).</string>
+    <string name="zonas_ocultar">Ocultar provincias</string>
+    <string name="zonas_ver_provincias">Ver provincias</string>
+    <string name="zonas_descargar_x">Descargar %1$s</string>
     <string name="zonas_ocupado">Ocupado en el teléfono: %1$s MB</string>
     <string name="zonas_linea_apagado">El mapa en línea está apagado: el mapa solo mostrará lo que descargues aquí.</string>
     <string name="zonas_provincias_n">%1$d provincias</string>
@@ -287,7 +290,7 @@
     <string name="zonas_error">Error: %1$s</string>
     <string name="zonas_muy_grande">Zona demasiado grande para una descarga.</string>
     <string name="zonas_borrar_titulo">¿Borrar este mapa descargado?</string>
-    <string name="zonas_limite">Cada descarga tiene un tope de 3.000 teselas y 50 MB, según las reglas de OpenFreeMap. Por eso una región completa trae menos detalle que una provincia.</string>
+    <string name="zonas_limite">El servidor de mapas gratuito (OpenFreeMap) limita el tamaño de cada descarga. Por eso una región completa trae menos detalle que una provincia.</string>
     <string name="zonas_sin_lista">La lista de regiones y provincias no está disponible en esta versión. Se agrega en la próxima.</string>
     <string name="notif_lic_title">Tu licencia de pesca vence pronto</string>
     <string name="notif_lic_body">Vence el %1$s.</string>
