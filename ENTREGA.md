@@ -7,7 +7,7 @@
 3. El motor de marea es un port a Kotlin de UTide: frente a UTide en Python da menos de 1 mm de diferencia en la validación sintética.
 4. El pipeline Python (`tools/`) ajusta constantes reales desde UHSLC 684 Puerto Montt; sus 11 pruebas pasan. No hay datos reales de marea todavía: la estación incluida es SINTÉTICA, NO REAL.
 5. `app` tiene todas las pantallas de Fase 1: mapa (con mapa base de Chile dentro del APK, generado al compilar en Actions), spots, capturas con foto sin GPS, viajes, alertas, equipo, especies, normativa, perfil y licencia, ajustes, mapas offline, atribuciones y avisos.
-6. El código está en `panchex/app-pesca` (privado hasta que lo cambies a público). **El APK debug compiló en GitHub Actions** el 15-12-2026 (artifact de 37,6 MB). No se ha probado en un teléfono.
+6. El código está en `panchex/app-pesca` (público). **El APK debug compila en GitHub Actions** (65,2 MB) y cada push a main lo publica en https://github.com/panchex/app-pesca/releases/download/debug-latest/app-pesca-debug.apk. No se ha probado en un teléfono.
 7. GitHub Actions compila el APK debug en cada push; al subir un tag `vX.Y.Z` publica una GitHub Release firmada, y la app instalada se ofrece a actualizarse al abrirla (Android pide confirmar).
 8. Normativa, cuerpos de agua y paquetes de mapa son EJEMPLO, NO REAL; el catálogo de 35 especies está POR VALIDAR; la lista de spots base está vacía.
 9. Esqueleto opcional de Fase 2 (Fastify + PostGIS) incluido, sin instalar ni probar. Nada desplegado.
@@ -27,7 +27,7 @@
 | H7 alertas | Hecho | Motor de ventanas con pruebas; programación con WorkManager sin compilar |
 | H8 viajes | Hecho | Turno sugerido, acompañantes por apodo, gastos y recordatorio de licencia con pruebas |
 | H9 ficha pública local | Hecho como tarjeta para compartir | Imagen nueva sin EXIF, sin lugar, hora ni coordenadas; se comprueba con prueba |
-| H10 APK | Debug compila | `assembleDebug` pasa en GitHub Actions (artifact `app-pesca-debug`, 37,6 MB). El release firmado no se ha corrido (faltan los Secrets). No probado en un teléfono |
+| H10 APK | Debug compila | `assembleDebug` pasa en GitHub Actions (APK de 65,2 MB, pre-release `debug-latest`). El release firmado no se ha corrido (faltan los Secrets). No probado en un teléfono |
 | Actualización desde GitHub | Hecho en código | Versión desde el tag, lectura de `update.json`, rechazo de archivos sospechosos y SHA-256 con 11 pruebas en `core`; los pasos del workflow que calculan la versión y arman `update.json` probados acá con un APK falso. Descarga e instalador de Android sin compilar ni probar |
 | Fase 2 (opcional) | Esqueleto | No probado |
 
@@ -102,7 +102,7 @@ Marea real: ver `docs/marea.md`. Mapas: `docs/mapas.md`. Firma y Secrets: `docs/
 6. Cargar la normativa real (`tools/regulations/sernapesca_to_json.py`).
 7. Generar y publicar los paquetes de mapa en tu servidor Proxmox (`docs/mapas.md`).
 8. Crear el keystore y los 4 Secrets para el release. Guarda una copia: sin esa misma llave las versiones nuevas no se instalan encima.
-9. Cambiar el repo a público (Settings › General › Danger Zone › Change visibility) e instalar la primera vez el APK de la Release (`app-pesca-v0.1.0.apk`, no el debug). Desde ahí, cada tag nuevo le llega a la app al abrirla.
+9. Instalar la primera vez el APK de la Release (`app-pesca-v0.1.0.apk`, no el debug). Desde ahí, cada tag nuevo le llega a la app al abrirla.
 
 ## Subirlo a git
 

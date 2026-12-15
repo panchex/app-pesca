@@ -59,7 +59,7 @@ La dirección del servidor de paquetes de mapa se puede fijar al compilar (`MAPS
 
    Y, si quieres, la variable (no secreta) `MAPS_BASE_URL`.
 
-   - Cada push compila el APK debug y lo deja como artifact `app-pesca-debug`.
+   - Cada push compila el APK debug y lo deja como artifact `app-pesca-debug`. En `main` además lo publica como pre-release `debug-latest`, con link directo: `https://github.com/<owner>/<repo>/releases/download/debug-latest/app-pesca-debug.apk`. Ese debug no se autoactualiza.
    - Al subir un tag `vX.Y.Z` (por ejemplo `git tag v0.2.0 && git push origin v0.2.0`) además compila el release firmado, crea la GitHub Release con el APK y `update.json`, y lo deja como artifact `app-pesca-release`. El keystore se decodifica en una carpeta temporal del runner y se borra al final.
 
 ## Actualización desde GitHub
