@@ -202,15 +202,38 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
     var lureId by rememberSaveable { mutableStateOf<String?>(null) }
     var rod by rememberSaveable { mutableStateOf("") }
     var reel by rememberSaveable { mutableStateOf("") }
+    var setId by rememberSaveable { mutableStateOf<String?>(null) }
+    var rodId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reelId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var useSet by rememberSaveable { mutableStateOf(true) }
     var notes by rememberSaveable { mutableStateOf("") }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     var speciesSheet by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        vm.lastUsed()?.let { lu -> lureId = lu.lureId; rod = lu.rod.orEmpty(); reel = lu.reel.orEmpty() }
-        // Sin spot elegido: propone el spot guardado más cercano (si hay permiso de ubicación).
-        if (spotId == null) vm.nearestSpot()?.let { spotId = it }
+        vm.lastUsed()?.let { lu ->
+            lureId = lu.lureId; rod = lu.rod.orEmpty(); reel = lu.reel.orEmpty()
+            setId = lu.setId; rodId = lu.rodId; reelId = lu.reelId; lineId = lu.lineId
+            useSet = lu.setId != null || (lu.rodId == null && lu.reelId == null)
+        }
+    }
+    // Spot automático: por la foto, tu ubicación o un viaje en curso, mientras no lo elijas a mano.
+    var spotTouched by rememberSaveable { mutableStateOf(spotId0 != null) }
+    var spotReason by remember { mutableStateOf<cl.apppesca.core.spots.SpotSuggestion?>(null) }
+    var locTick by remember { mutableStateOf(0) }
+    val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { locTick++ }
+    var askedLocation by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(spots.isNotEmpty()) {
+        if (spots.isNotEmpty() && !spotTouched && !vm.hasLocationPermission() && !askedLocation) {
+            askedLocation = true
+            locLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    LaunchedEffect(photo, spots, locTick) {
+        if (spotTouched) return@LaunchedEffect
+        vm.suggestSpot(photo)?.let { g -> spotId = g.spotId; spotReason = g }
     }
     LaunchedEffect(cameraPath) {
         cameraPath?.let { vm.importCameraFile(it); handle["photoPath"] = null }
@@ -231,7 +254,14 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
             speciesId = speciesId, speciesOtherText = other,
             lengthCm = length.replace(',', '.').toDoubleOrNull(), weightKg = weight.replace(',', '.').toDoubleOrNull(),
             lureId = lureId, rod = rod, reel = reel, notes = notes,
-        )
+        ).let { inp ->
+            // Equipo registrado: los nombres salen de las piezas; si no hay piezas, queda el texto escrito.
+            val g = cl.apppesca.core.gear.GearRules.choose(lures, if (useSet) setId else null, if (useSet) null else rodId, if (useSet) null else reelId, lineId)
+            inp.copy(
+                setId = g.setId, rodId = g.rodId, reelId = g.reelId, lineId = g.lineId, line = g.line,
+                rod = g.rod ?: rod, reel = g.reel ?: reel,
+            )
+        }
         vm.save(input) { message(saved); nav.popBackStack() }
     }
 
@@ -328,10 +358,30 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
                 ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.capturas_mas_cm)) }
             }
 
-            Picker(stringResource(R.string.capturas_spot), spots.map { it.id to it.name }, spotId) { spotId = it }
+            Picker(stringResource(R.string.capturas_spot), spots.map { it.id to it.name }, spotId) { spotId = it; spotTouched = true; spotReason = null }
+            spotReason?.takeIf { it.spotId == spotId }?.let { g ->
+                val dist = g.distanceM?.let { m -> if (m < 1000) "${m.toInt()} m" else "${fmt(m / 1000, 1)} km" }
+                Text(
+                    when (g.reason) {
+                        cl.apppesca.core.spots.SpotReason.FOTO -> stringResource(R.string.capturas_spot_por_foto, dist ?: "")
+                        cl.apppesca.core.spots.SpotReason.GPS -> stringResource(R.string.capturas_spot_por_gps, dist ?: "")
+                        cl.apppesca.core.spots.SpotReason.VIAJE -> stringResource(R.string.capturas_spot_por_viaje)
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (spotId == null) InfoNote(stringResource(R.string.capturas_sin_spot_aviso))
 
-            // 4. Más detalles, plegado.
+            // 4. Equipo: un conjunto (caña + carrete) o piezas sueltas, más línea y señuelo.
+            GearChooser(
+                lures, useSet, setId, rodId, reelId, lineId, lureId, rod, reel,
+                onUseSet = { useSet = it },
+                onSet = { setId = it }, onRod = { rodId = it }, onReel = { reelId = it }, onLine = { lineId = it }, onLure = { lureId = it },
+                onRodText = { rod = it }, onReelText = { reel = it },
+                onManage = { nav.navigate("equipo") },
+            )
+
+            // 5. Más detalles, plegado.
             Surface(
                 onClick = { moreOpen = !moreOpen },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -344,11 +394,6 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
             }
             if (moreOpen) {
                 TextInput(weight, { weight = it }, stringResource(R.string.capturas_peso), keyboard = KeyboardType.Decimal)
-                Picker(stringResource(R.string.capturas_senuelo), lures.map { it.id to it.name }, lureId) { lureId = it }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextInput(rod, { rod = it }, stringResource(R.string.capturas_cana), Modifier.weight(1f))
-                    TextInput(reel, { reel = it }, stringResource(R.string.capturas_carrete), Modifier.weight(1f))
-                }
                 TextInput(notes, { notes = it }, stringResource(R.string.spots_notas), minLines = 3)
             }
             InfoNote(stringResource(R.string.capturas_entorno_auto))
@@ -457,8 +502,10 @@ fun CatchDetailScreen(nav: NavController, id: String) {
                 k.lengthCm?.let { LabelValue(stringResource(R.string.capturas_largo), "${fmt(it, 0)} cm") }
                 k.weightKg?.let { LabelValue(stringResource(R.string.capturas_peso), "${fmt(it)} kg") }
                 lures.firstOrNull { it.id == k.lureId }?.let { LabelValue(stringResource(R.string.capturas_senuelo), it.name) }
+                k.setId?.let { sid -> lures.firstOrNull { it.id == sid }?.let { LabelValue(stringResource(R.string.gear_conjunto), it.name) } }
                 k.rod?.let { LabelValue(stringResource(R.string.capturas_cana), it) }
                 k.reel?.let { LabelValue(stringResource(R.string.capturas_carrete), it) }
+                k.line?.let { LabelValue(stringResource(R.string.gear_linea), it) }
                 k.notes?.let { Text(it) }
                 if (spot != null) TextButton(onClick = { nav.navigate("spot/${spot.id}") }) { Text(stringResource(R.string.capturas_ver_spot)) }
             }
@@ -478,5 +525,51 @@ fun CatchDetailScreen(nav: NavController, id: String) {
             onConfirm = { vm.delete(k) { message(deleted); nav.popBackStack() } },
             onDismiss = { confirmDelete = false },
         )
+    }
+}
+
+
+/** Elegir el equipo de la captura. Sin cañas ni carretes registrados, se pueden escribir a mano. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GearChooser(
+    all: List<cl.apppesca.core.model.Lure>,
+    useSet: Boolean, setId: String?, rodId: String?, reelId: String?, lineId: String?, lureId: String?,
+    rodText: String, reelText: String,
+    onUseSet: (Boolean) -> Unit,
+    onSet: (String?) -> Unit, onRod: (String?) -> Unit, onReel: (String?) -> Unit, onLine: (String?) -> Unit, onLure: (String?) -> Unit,
+    onRodText: (String) -> Unit, onReelText: (String) -> Unit,
+    onManage: () -> Unit,
+) {
+    val of = { k: cl.apppesca.core.model.GearKind -> cl.apppesca.core.gear.GearRules.ofKind(all, k).map { it.id to it.name } }
+    val sets = of(cl.apppesca.core.model.GearKind.CONJUNTO)
+    val rods = of(cl.apppesca.core.model.GearKind.CANA)
+    val reels = of(cl.apppesca.core.model.GearKind.CARRETE)
+    val lines = of(cl.apppesca.core.model.GearKind.LINEA)
+    val lures = of(cl.apppesca.core.model.GearKind.SENUELO)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.mas_equipo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = onManage) { Text(stringResource(R.string.capturas_equipo_gestionar)) }
+    }
+    if (sets.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = useSet, onClick = { onUseSet(true) }, label = { Text(stringResource(R.string.gear_conjunto)) })
+        FilterChip(selected = !useSet, onClick = { onUseSet(false) }, label = { Text(stringResource(R.string.capturas_piezas_sueltas)) })
+    }
+    if (sets.isNotEmpty() && useSet) {
+        Picker(stringResource(R.string.gear_conjunto), sets, setId) { onSet(it) }
+    } else if (rods.isNotEmpty() || reels.isNotEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Picker(stringResource(R.string.capturas_cana), rods, rodId, Modifier.weight(1f)) { onRod(it) }
+            Picker(stringResource(R.string.capturas_carrete), reels, reelId, Modifier.weight(1f)) { onReel(it) }
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextInput(rodText, onRodText, stringResource(R.string.capturas_cana), Modifier.weight(1f))
+            TextInput(reelText, onReelText, stringResource(R.string.capturas_carrete), Modifier.weight(1f))
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (lines.isNotEmpty()) Picker(stringResource(R.string.gear_linea), lines, lineId, Modifier.weight(1f)) { onLine(it) }
+        Picker(stringResource(R.string.capturas_senuelo), lures, lureId, Modifier.weight(1f)) { onLure(it) }
     }
 }

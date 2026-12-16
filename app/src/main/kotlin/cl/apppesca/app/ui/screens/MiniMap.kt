@@ -43,6 +43,9 @@ import cl.apppesca.app.data.UiSettings
 import cl.apppesca.app.platform.OnlineMap
 import cl.apppesca.app.ui.LocalContainer
 import cl.apppesca.core.maps.MapStyle
+import cl.apppesca.core.spots.MapWater
+import cl.apppesca.core.spots.WaterGuesser
+import cl.apppesca.core.spots.WaterSuggestion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -59,13 +62,17 @@ import kotlin.math.abs
  */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-fun PinPickerMap(lat: Double?, lon: Double?, onMove: (Double, Double) -> Unit, modifier: Modifier = Modifier) {
+fun PinPickerMap(
+    lat: Double?, lon: Double?, onMove: (Double, Double) -> Unit, modifier: Modifier = Modifier,
+    onWater: ((WaterSuggestion?) -> Unit)? = null,
+) {
     val c = LocalContainer.current
     val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val settings by c.settings.settings.collectAsStateWithLifecycle(initialValue = UiSettings())
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val move by rememberUpdatedState(onMove)
+    val water by rememberUpdatedState(onWater)
     val curLat by rememberUpdatedState(lat)
     val curLon by rememberUpdatedState(lon)
     var failed by remember { mutableStateOf(false) }
@@ -99,6 +106,13 @@ fun PinPickerMap(lat: Double?, lon: Double?, onMove: (Double, Double) -> Unit, m
     DisposableEffect(lifecycle) {
         val fail = MapView.OnDidFailLoadingMapListener { failed = true }
         mapView.addOnDidFailLoadingMapListener(fail)
+        // Cuando el mapa termina de dibujar: qué agua hay bajo el pin (se lee del mapa ya dibujado, sin red).
+        val idle = MapView.OnDidBecomeIdleListener {
+            val m = holder[0] ?: return@OnDidBecomeIdleListener
+            if (curLat == null || curLon == null) return@OnDidBecomeIdleListener
+            water?.invoke(runCatching { waterUnderPin(m, mapView) }.getOrNull())
+        }
+        mapView.addOnDidBecomeIdleListener(idle)
         val obs = LifecycleEventObserver { _, e ->
             when (e) {
                 Lifecycle.Event.ON_START -> mapView.onStart()
@@ -112,6 +126,7 @@ fun PinPickerMap(lat: Double?, lon: Double?, onMove: (Double, Double) -> Unit, m
         onDispose {
             lifecycle.removeObserver(obs)
             mapView.removeOnDidFailLoadingMapListener(fail)
+            mapView.removeOnDidBecomeIdleListener(idle)
             mapView.onDestroy()
         }
     }
@@ -169,4 +184,28 @@ fun PinPickerMap(lat: Double?, lon: Double?, onMove: (Double, Double) -> Unit, m
             Text(stringResource(R.string.spots_mapa_ayuda), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
         }
     }
+}
+
+/**
+ * Elementos de agua bajo el pin: primero el punto exacto, después cuadros de 24 y 72 dp alrededor.
+ * Lee las propiedades "class" (OpenFreeMap) y "kind" (mapas sin conexión de Protomaps).
+ */
+private fun waterUnderPin(map: MapLibreMap, view: MapView): WaterSuggestion? {
+    val cx = view.width / 2f
+    val cy = view.height / 2f
+    val d = view.resources.displayMetrics.density
+    fun read(fs: List<org.maplibre.geojson.Feature>) = fs.mapNotNull { f ->
+        val kind = listOf("class", "kind").firstNotNullOfOrNull { k -> if (f.hasProperty(k)) runCatching { f.getStringProperty(k) }.getOrNull() else null }
+            ?: return@mapNotNull null
+        val name = listOf("name:es", "name", "name:latin").firstNotNullOfOrNull { k -> if (f.hasProperty(k)) runCatching { f.getStringProperty(k) }.getOrNull() else null }
+        MapWater(kind, name, label = f.geometry() is org.maplibre.geojson.Point)
+    }
+    val rings = buildList {
+        add(read(map.queryRenderedFeatures(android.graphics.PointF(cx, cy))))
+        listOf(12f, 36f).forEach { r ->
+            val h = r * d
+            add(read(map.queryRenderedFeatures(android.graphics.RectF(cx - h, cy - h, cx + h, cy + h))))
+        }
+    }
+    return WaterGuesser.suggest(rings)
 }

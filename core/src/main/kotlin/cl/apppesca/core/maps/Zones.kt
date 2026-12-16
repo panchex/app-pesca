@@ -31,11 +31,68 @@ data class Bbox(val south: Double, val west: Double, val north: Double, val east
     }
 }
 
+/**
+ * Contornos simplificados (opcional): anillos exteriores como listas de [lon, lat]. Sirven para saber
+ * en qué región y provincia cae un punto sin enviarlo a ningún servidor.
+ */
 @Serializable
-data class ZoneProvince(val id: String, val name: String, val bbox: Bbox)
+data class ZoneProvince(val id: String, val name: String, val bbox: Bbox, val rings: List<List<List<Double>>> = emptyList())
 
 @Serializable
-data class ZoneRegion(val id: String, val name: String, val ref: String? = null, val bbox: Bbox, val provinces: List<ZoneProvince> = emptyList())
+data class ZoneRegion(
+    val id: String,
+    val name: String,
+    val ref: String? = null,
+    val bbox: Bbox,
+    val provinces: List<ZoneProvince> = emptyList(),
+    val rings: List<List<List<Double>>> = emptyList(),
+)
+
+/** Región y provincia sugeridas para un punto. exact = cayó dentro de un contorno; si no, es por rectángulo. */
+data class ZoneGuess(val region: ZoneRegion, val province: ZoneProvince?, val exact: Boolean)
+
+/**
+ * Busca la región y la provincia de un punto en el teléfono. Con contornos, usa el que contiene el
+ * punto; sin contornos (o si el punto cae en el mar, fuera de todos), elige el rectángulo donde el
+ * punto queda más adentro o, si no cae en ninguno, el más cercano a menos de [maxOutsideDeg] grados.
+ */
+object ZoneLocator {
+    fun locate(file: ZonesFile, lat: Double, lon: Double, maxOutsideDeg: Double = 0.5): ZoneGuess? {
+        val exactRegion = file.regions.firstOrNull { inside(it.rings, lat, lon) }
+        val region = exactRegion ?: best(file.regions, { it.bbox }, lat, lon, maxOutsideDeg) ?: return null
+        val exactProv = region.provinces.firstOrNull { inside(it.rings, lat, lon) }
+        val prov = exactProv ?: best(region.provinces, { it.bbox }, lat, lon, maxOutsideDeg)
+        return ZoneGuess(region, prov, exactRegion != null && (prov == null || exactProv != null))
+    }
+
+    private fun inside(rings: List<List<List<Double>>>, lat: Double, lon: Double): Boolean {
+        var hit = false
+        rings.forEach { r -> if (r.size >= 3 && inRing(r, lat, lon)) hit = !hit }
+        return hit
+    }
+
+    private fun inRing(ring: List<List<Double>>, lat: Double, lon: Double): Boolean {
+        var inside = false
+        var j = ring.size - 1
+        for (i in ring.indices) {
+            val (xi, yi) = ring[i][0] to ring[i][1]
+            val (xj, yj) = ring[j][0] to ring[j][1]
+            if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside
+            j = i
+        }
+        return inside
+    }
+
+    /** Margen: distancia (en grados) del punto al borde más cercano; negativa si está fuera. */
+    private fun margin(b: Bbox, lat: Double, lon: Double): Double {
+        val dy = min(lat - b.south, b.north - lat)
+        val dx = min(lon - b.west, b.east - lon)
+        return if (dy >= 0 && dx >= 0) min(dy, dx) else -kotlin.math.hypot(max(0.0, -dy), max(0.0, -dx))
+    }
+
+    private fun <T> best(items: List<T>, box: (T) -> Bbox, lat: Double, lon: Double, maxOutside: Double): T? =
+        items.maxByOrNull { margin(box(it), lat, lon) }?.takeIf { margin(box(it), lat, lon) >= -maxOutside }
+}
 
 /**
  * Lista de regiones y provincias de Chile con su rectángulo, sacada de OpenStreetMap por

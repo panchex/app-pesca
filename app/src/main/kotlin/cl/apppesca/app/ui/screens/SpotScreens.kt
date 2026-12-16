@@ -159,7 +159,16 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     var body by remember { mutableStateOf("") }
     var bodyId by remember { mutableStateOf<String?>(null) }
     var region by remember { mutableStateOf<String?>(null) }
-    val regions = LocalContainer.current.bundled.regions
+    var province by remember { mutableStateOf<String?>(null) }
+    val bundled = LocalContainer.current.bundled
+    val regions = bundled.regions
+    val zones = bundled.zones
+    // Lo que la persona cambió a mano no se vuelve a sugerir. Al editar un spot no se sugiere nada.
+    var typeAuto by remember { mutableStateOf(id == null) }
+    var zoneAuto by remember { mutableStateOf(id == null) }
+    var bodyAuto by remember { mutableStateOf(id == null) }
+    var typeSuggested by remember { mutableStateOf(false) }
+    var zoneSuggested by remember { mutableStateOf<Boolean?>(null) }
     var notes by remember { mutableStateOf("") }
     var offMin by remember { mutableStateOf("") }
     var offM by remember { mutableStateOf("") }
@@ -169,7 +178,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     LaunchedEffect(id) {
         if (id != null) vm.load(id)?.let { s ->
             existing = s; name = s.name; lat = s.lat.toString(); lon = s.lon.toString(); type = s.waterType
-            body = s.waterBodyName.orEmpty(); bodyId = s.waterBodyId; region = s.regionCode; notes = s.notes.orEmpty()
+            body = s.waterBodyName.orEmpty(); bodyId = s.waterBodyId; region = s.regionCode; province = s.province; notes = s.notes.orEmpty()
             offMin = s.tideManualOffset?.timeMinutes?.toString().orEmpty(); offM = s.tideManualOffset?.heightOffsetM?.toString().orEmpty()
         } else if (lat0 == null) vm.currentLocation()?.let { f -> lat = String.format(Locale.ROOT, "%.6f", f.lat); lon = String.format(Locale.ROOT, "%.6f", f.lon) }
     }
@@ -178,10 +187,22 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
         scope.launch { vm.currentLocation()?.let { f -> lat = String.format(Locale.ROOT, "%.6f", f.lat); lon = String.format(Locale.ROOT, "%.6f", f.lon) } }
     }
 
+    // Región y provincia según la ubicación del pin (se calcula en el teléfono).
+    LaunchedEffect(lat, lon, zones) {
+        if (!zoneAuto || zones == null) return@LaunchedEffect
+        val la = lat.replace(',', '.').toDoubleOrNull() ?: return@LaunchedEffect
+        val lo = lon.replace(',', '.').toDoubleOrNull() ?: return@LaunchedEffect
+        cl.apppesca.core.maps.ZoneLocator.locate(zones, la, lo)?.let { g ->
+            g.region.ref?.takeIf { code -> regions.any { it.first == code } }?.let { region = it }
+            province = g.province?.name
+            zoneSuggested = g.exact
+        }
+    }
+
     fun save() {
         val input = SpotInput(
             name, lat.replace(',', '.').toDoubleOrNull() ?: Double.NaN, lon.replace(',', '.').toDoubleOrNull() ?: Double.NaN, type,
-            waterBodyId = bodyId, waterBodyName = body, regionCode = region, notes = notes,
+            waterBodyId = bodyId, waterBodyName = body, regionCode = region, notes = notes, province = province,
         )
         val off = TideOffset(offMin.replace(',', '.').toDoubleOrNull() ?: 0.0, 1.0, offM.replace(',', '.').toDoubleOrNull() ?: 0.0)
         val isNew = existing == null
@@ -204,12 +225,13 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
             TextInput(name, { name = it }, stringResource(R.string.spots_nombre))
             Text(stringResource(R.string.spots_tipo_agua), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WaterType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t }, label = { Text(waterLabel(t)) }) }
+                WaterType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t; typeAuto = false; typeSuggested = false }, label = { Text(waterLabel(t)) }) }
             }
+            if (typeSuggested) Text(stringResource(R.string.spots_tipo_sugerido), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (type != WaterType.MAR) {
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                     OutlinedTextField(
-                        body, { body = it; bodyId = null; expanded = true },
+                        body, { body = it; bodyId = null; bodyAuto = false; expanded = true },
                         label = { Text(stringResource(if (type == WaterType.LAGO) R.string.spots_lago else R.string.spots_rio)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
                         singleLine = true,
@@ -226,6 +248,10 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
             PinPickerMap(
                 lat.replace(',', '.').toDoubleOrNull(), lon.replace(',', '.').toDoubleOrNull(),
                 onMove = { la, lo -> lat = String.format(Locale.ROOT, "%.6f", la); lon = String.format(Locale.ROOT, "%.6f", lo) },
+                onWater = { w ->
+                    if (w != null && typeAuto) { type = w.type; typeSuggested = true }
+                    if (w != null && bodyAuto && w.type != WaterType.MAR) w.name?.let { n -> body = n; bodyId = null }
+                },
             )
             Text(
                 if (lat.isNotBlank() && lon.isNotBlank()) "${lat.take(10)}, ${lon.take(10)}" else stringResource(R.string.spots_sin_ubicacion),
@@ -235,7 +261,15 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
                 onClick = { permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Icon(Icons.Filled.MyLocation, contentDescription = null); Text("  " + stringResource(R.string.spots_usar_gps)) }
-            if (regions.isNotEmpty()) Picker(stringResource(R.string.spots_region_elegir), regions, region) { region = it }
+            if (regions.isNotEmpty()) Picker(stringResource(R.string.spots_region_elegir), regions, region) { region = it; province = null; zoneAuto = false; zoneSuggested = null }
+            val provinces = zones?.regions?.firstOrNull { it.ref == region }?.provinces.orEmpty()
+            if (provinces.isNotEmpty()) Picker(stringResource(R.string.spots_provincia), provinces.map { it.name to it.name }, province) { province = it; zoneAuto = false; zoneSuggested = null }
+            zoneSuggested?.let { exact ->
+                Text(
+                    stringResource(if (exact) R.string.spots_zona_sugerida else R.string.spots_zona_aprox),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             InfoNote(stringResource(R.string.spots_privado_aviso))
             TextInput(notes, { notes = it }, stringResource(R.string.spots_notas), minLines = 3)
             if (type == WaterType.MAR) {
@@ -297,6 +331,7 @@ fun SpotDetailScreen(nav: NavController, id: String) {
                 InfoPill(if (s.waterType == WaterType.MAR) Icons.Filled.Waves else Icons.Filled.Water, waterLabel(s.waterType))
                 s.waterBodyName?.takeIf { it.isNotBlank() }?.let { InfoPill(Icons.Filled.Place, it) }
                 s.commune?.takeIf { it.isNotBlank() && it != s.waterBodyName }?.let { InfoPill(Icons.Filled.LocationCity, it) }
+                s.province?.takeIf { it.isNotBlank() }?.let { InfoPill(Icons.Filled.LocationCity, it.removePrefix("Provincia de ").removePrefix("Provincia del ")) }
             }
 
             // Ahora: marea (con días y curva táctil), cuatro datos con ícono y las próximas horas.

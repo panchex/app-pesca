@@ -35,6 +35,8 @@ data class Spot(
     val waterBodyId: String? = null,
     val waterBodyName: String? = null,
     val regionCode: String? = null,
+    /** provincia (nombre), sugerida desde el mapa y editable */
+    val province: String? = null,
     val commune: String? = null,
     val notes: String? = null,
     val origin: SpotOrigin = SpotOrigin.PROPIO,
@@ -131,22 +133,57 @@ data class Catch(
     val lengthCm: Double? = null,
     val weightKg: Double? = null,
     val lureId: String? = null,
+    /** nombre de la caña (texto, también en capturas antiguas) */
     val rod: String? = null,
+    /** nombre del carrete (texto, también en capturas antiguas) */
     val reel: String? = null,
     val notes: String? = null,
     val photoId: String? = null,
     val createdAt: Long,
+    /** conjunto de equipo usado (caña + carrete, y línea si el conjunto la tiene) */
+    val setId: String? = null,
+    val rodId: String? = null,
+    val reelId: String? = null,
+    val lineId: String? = null,
+    /** nombre de la línea (texto) */
+    val line: String? = null,
 )
 
+/** Tipo de pieza de equipo. Los señuelos antiguos no tienen el campo y quedan como SENUELO. */
+@Serializable
+enum class GearKind {
+    @SerialName("senuelo") SENUELO,
+    @SerialName("cana") CANA,
+    @SerialName("carrete") CARRETE,
+    @SerialName("linea") LINEA,
+    /** conjunto: una caña con su carrete (y su línea, si se indica) */
+    @SerialName("conjunto") CONJUNTO,
+}
+
+/**
+ * Una pieza de equipo. Se llama Lure por compatibilidad con la base y los respaldos de antes,
+ * cuando el equipo eran solo señuelos.
+ */
 @Serializable
 data class Lure(
     val id: String,
     val name: String,
+    /** tipo de señuelo (cuchara, pez artificial, vinilo…) */
     val type: String? = null,
     val color: String? = null,
     val weightG: Double? = null,
     val quantity: Int? = null,
     val createdAt: Long,
+    val kind: GearKind = GearKind.SENUELO,
+    /** subtipo del señuelo (ondulante, giratoria…) */
+    val subtype: String? = null,
+    val brand: String? = null,
+    /** detalle libre: largo y acción de la caña, tamaño del carrete, libras de la línea… */
+    val spec: String? = null,
+    /** solo en un conjunto */
+    val rodId: String? = null,
+    val reelId: String? = null,
+    val lineId: String? = null,
 )
 
 @Serializable
@@ -173,12 +210,19 @@ enum class Shift {
 data class Trip(
     val id: String,
     val spotId: String,
+    /** hora de salida */
     val departure: Long,
     val shift: Shift? = null,
     val companions: List<TripCompanion> = emptyList(),
     val expenses: List<Expense> = emptyList(),
     val forecastFetchedAt: Long? = null,
     val createdAt: Long,
+    /** especies que se buscan (ids del catálogo) */
+    val targetSpeciesIds: List<String> = emptyList(),
+    /** hora en que el organizador pasa a buscar o se juntan */
+    val meetTime: Long? = null,
+    /** dónde se juntan (texto libre) */
+    val meetPlace: String? = null,
 )
 
 @Serializable
@@ -218,7 +262,16 @@ enum class LicenseDuration {
 }
 
 @Serializable
-data class LastUsed(val lureId: String? = null, val rod: String? = null, val reel: String? = null, val speciesId: String? = null)
+data class LastUsed(
+    val lureId: String? = null,
+    val rod: String? = null,
+    val reel: String? = null,
+    val speciesId: String? = null,
+    val setId: String? = null,
+    val rodId: String? = null,
+    val reelId: String? = null,
+    val lineId: String? = null,
+)
 
 /** Perfil local. Casilla "exento" sin pedir motivo, edad ni datos de discapacidad (RF-7.4). */
 @Serializable

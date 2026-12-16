@@ -114,7 +114,14 @@ fun TripsScreen(nav: NavController) {
 @Composable
 private fun TripCard(vm: TripsViewModel, t: Trip, spotName: String, onExpense: () -> Unit, onDelete: () -> Unit) {
     SectionCard(spotName) {
-        Text(vm.time.formatDateTime(t.departure), style = MaterialTheme.typography.titleMedium)
+        LabelValue(stringResource(R.string.viajes_salida), vm.time.formatDateTime(t.departure))
+        t.meetTime?.let { m ->
+            LabelValue(stringResource(R.string.viajes_encuentro), listOfNotNull(vm.time.formatTime(m), t.meetPlace).joinToString(" · "))
+        } ?: t.meetPlace?.let { LabelValue(stringResource(R.string.viajes_encuentro), it) }
+        if (t.targetSpeciesIds.isNotEmpty()) LabelValue(
+            stringResource(R.string.viajes_objetivo),
+            t.targetSpeciesIds.joinToString { id -> vm.species?.get(id)?.commonName ?: id },
+        )
         t.shift?.let { LabelValue(stringResource(R.string.viajes_turno), shiftLabel(it)) }
         if (t.companions.isNotEmpty()) LabelValue(stringResource(R.string.viajes_acompanantes), t.companions.joinToString { it.nickname })
         t.expenses.forEach { e -> LabelValue(e.note.ifBlank { "–" }, "$${e.amountClp}") }
@@ -163,6 +170,10 @@ fun TripEditScreen(nav: NavController) {
     var date by remember { mutableStateOf(LocalDate.now(vm.time.zone).plusDays(1)) }
     var hour by remember { mutableStateOf(LocalTime.of(6, 0)) }
     var shift by remember { mutableStateOf<Shift?>(null) }
+    val targets = remember { mutableStateListOf<String>() }
+    var meetOn by remember { mutableStateOf(false) }
+    var meetHour by remember { mutableStateOf(LocalTime.of(5, 30)) }
+    var meetPlace by remember { mutableStateOf("") }
     var nick by remember { mutableStateOf("") }
     var minor by remember { mutableStateOf(false) }
     val companions = remember { mutableStateListOf<TripCompanion>() }
@@ -171,7 +182,11 @@ fun TripEditScreen(nav: NavController) {
 
     fun save() {
         val sid = spotId ?: return
-        vm.save(sid, departure, shift ?: vm.suggestShift(departure), companions.toList()) { message(savedText); nav.popBackStack() }
+        // El encuentro es antes de la salida: si la hora de encuentro es mayor, es del día anterior.
+        val meet = if (meetOn) ZonedDateTime.of(date, meetHour, vm.time.zone).let { if (meetHour > hour) it.minusDays(1) else it }.toInstant().toEpochMilli() else null
+        vm.save(sid, departure, shift ?: vm.suggestShift(departure), companions.toList(), targets.toList(), meet, meetPlace) {
+            message(savedText); nav.popBackStack()
+        }
     }
 
     AppScaffold(
@@ -183,8 +198,30 @@ fun TripEditScreen(nav: NavController) {
             Picker(stringResource(R.string.capturas_spot), spots.map { it.id to it.name }, spotId, allowNone = false) { spotId = it }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DateField(date, stringResource(R.string.viajes_fecha), Modifier.weight(1.4f)) { date = it }
-                TimeField(hour, stringResource(R.string.viajes_hora), Modifier.weight(1f)) { hour = it }
+                TimeField(hour, stringResource(R.string.viajes_salida), Modifier.weight(1f)) { hour = it }
             }
+
+            // Pez objetivo: las especies probables para la latitud del spot, más las ya elegidas.
+            Text(stringResource(R.string.viajes_objetivo), style = MaterialTheme.typography.titleSmall)
+            val spot = spots.firstOrNull { it.id == spotId }
+            val catalog = vm.species
+            val options = (targets.toList() + catalog?.forLatitude(spot?.lat, spot?.waterType)?.first.orEmpty().take(10).map { it.id }).distinct()
+            if (options.isEmpty()) InfoNote(stringResource(R.string.viajes_objetivo_vacio))
+            else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { id ->
+                    FilterChip(
+                        selected = id in targets,
+                        onClick = { if (id in targets) targets -= id else targets += id },
+                        label = { Text(catalog?.get(id)?.commonName ?: id) },
+                    )
+                }
+            }
+
+            // Punto de encuentro: va en el aviso del viaje.
+            Text(stringResource(R.string.viajes_encuentro), style = MaterialTheme.typography.titleSmall)
+            FilterChip(selected = meetOn, onClick = { meetOn = !meetOn }, label = { Text(stringResource(R.string.viajes_encuentro_hora_activar)) })
+            if (meetOn) TimeField(meetHour, stringResource(R.string.viajes_encuentro_hora)) { meetHour = it }
+            TextInput(meetPlace, { meetPlace = it }, stringResource(R.string.viajes_encuentro_lugar))
             Text(stringResource(R.string.viajes_turno), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Shift.entries.forEach { s -> FilterChip(selected = (shift ?: vm.suggestShift(departure)) == s, onClick = { shift = s }, label = { Text(shiftLabel(s)) }) }

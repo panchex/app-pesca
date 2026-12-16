@@ -91,8 +91,119 @@ def build(result: dict) -> dict:
     }
 
 
+# --- Contornos simplificados (para saber en qué región y provincia cae un spot, en el teléfono) ---
+
+SHAPE_TOLERANCE = 0.005  # grados (~500 m)
+MIN_RING_SPAN = 0.02     # se descartan islotes más chicos que esto (grados)
+
+
+def _key(p: tuple[float, float]) -> tuple[float, float]:
+    return (round(p[0], 7), round(p[1], 7))
+
+
+def assemble_rings(members: list[dict]) -> list[list[tuple[float, float]]]:
+    """Une las vías "outer" de una relación (con `out geom`) en anillos cerrados de (lon, lat)."""
+    ways = []
+    for m in members:
+        if m.get("type") != "way" or m.get("role", "outer") not in ("outer", ""):
+            continue
+        pts = [(float(g["lon"]), float(g["lat"])) for g in m.get("geometry") or [] if g]
+        if len(pts) >= 2:
+            ways.append(pts)
+    rings: list[list[tuple[float, float]]] = []
+    while ways:
+        ring = ways.pop(0)
+        changed = True
+        while _key(ring[0]) != _key(ring[-1]) and changed:
+            changed = False
+            for i, w in enumerate(ways):
+                if _key(w[0]) == _key(ring[-1]):
+                    ring = ring + w[1:]
+                elif _key(w[-1]) == _key(ring[-1]):
+                    ring = ring + w[-2::-1]
+                elif _key(w[-1]) == _key(ring[0]):
+                    ring = w[:-1] + ring
+                elif _key(w[0]) == _key(ring[0]):
+                    ring = w[:0:-1] + ring
+                else:
+                    continue
+                ways.pop(i)
+                changed = True
+                break
+        if _key(ring[0]) == _key(ring[-1]) and len(ring) >= 4:
+            rings.append(ring)
+    return rings
+
+
+def _perp(p, a, b) -> float:
+    (x, y), (x1, y1), (x2, y2) = p, a, b
+    dx, dy = x2 - x1, y2 - y1
+    if dx == 0 and dy == 0:
+        return ((x - x1) ** 2 + (y - y1) ** 2) ** 0.5
+    return abs(dy * x - dx * y + x2 * y1 - y2 * x1) / (dx * dx + dy * dy) ** 0.5
+
+
+def simplify(pts: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
+    """Douglas-Peucker sin recursión."""
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        best, idx = 0.0, -1
+        for i in range(a + 1, b):
+            d = _perp(pts[i], pts[a], pts[b])
+            if d > best:
+                best, idx = d, i
+        if idx >= 0 and best > tol:
+            keep[idx] = True
+            stack += [(a, idx), (idx, b)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def shape_of(rel_el: dict, tol: float = SHAPE_TOLERANCE) -> list[list[list[float]]]:
+    out = []
+    for ring in assemble_rings(rel_el.get("members", [])):
+        xs = [p[0] for p in ring]
+        ys = [p[1] for p in ring]
+        if max(xs) - min(xs) < MIN_RING_SPAN and max(ys) - min(ys) < MIN_RING_SPAN:
+            continue
+        # Se simplifica el anillo partido en dos para que el primer y el último punto no se pierdan.
+        h = len(ring) // 2
+        r = simplify(ring[: h + 1], tol)[:-1] + simplify(ring[h:], tol)
+        if len(r) >= 4:
+            out.append([[round(x, 4), round(y, 4)] for x, y in r])
+    return out
+
+
+def add_shapes(data: dict, fetch=None) -> int:
+    """Agrega "rings" a cada región y provincia. Una consulta por región. Devuelve cuántas zonas quedaron con contorno."""
+    import time
+    fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=300, attempts=2))
+    n = 0
+    for r in data["regions"]:
+        ids = [r["id"][1:]] + [p["id"][1:] for p in r["provinces"]]
+        try:
+            res = fetch("[out:json][timeout:240];rel(id:" + ",".join(ids) + ");out geom;")
+        except Exception as e:  # sin contorno: la app usa el rectángulo
+            print(f"Sin contornos para {r['name']}: {e}", file=sys.stderr)
+            continue
+        by_id = {f"r{el['id']}": el for el in res.get("elements", []) if el.get("type") == "relation"}
+        for z in [r, *r["provinces"]]:
+            el = by_id.get(z["id"])
+            rings = shape_of(el) if el else []
+            if rings:
+                z["rings"] = rings
+                n += 1
+        time.sleep(2)
+    return n
+
+
 def main(argv: list[str]) -> int:
-    out = Path(argv[1]) if len(argv) > 1 else Path("data/maps/zones/chile-zonas.json")
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    out = Path(args[0]) if args else Path("data/maps/zones/chile-zonas.json")
     data = build(overpass.run_query_any(QUERY, timeout=660))
     n_reg = len(data["regions"])
     n_prov = sum(len(r["provinces"]) for r in data["regions"])
@@ -100,7 +211,11 @@ def main(argv: list[str]) -> int:
         print(f"Solo {n_reg} regiones: no se escribe el archivo", file=sys.stderr)
         return 1
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Primero la lista con rectángulos (si los contornos fallan o se cortan, la lista ya quedó escrita).
+    out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if "--sin-contornos" not in argv:
+        print(f"{add_shapes(data)} zonas con contorno", file=sys.stderr)
+        out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{n_reg} regiones, {n_prov} provincias -> {out}")
     return 0
 

@@ -68,6 +68,27 @@ fun Picker(
     }
 }
 
+/** Texto libre con sugerencias desplegables (por ejemplo, tipo y subtipo de señuelo). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ComboInput(value: String, onChange: (String) -> Unit, label: String, options: List<String>, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val shown = options.filter { value.isBlank() || it.contains(value.trim(), ignoreCase = true) }.ifEmpty { if (value.isBlank()) options else emptyList() }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { onChange(it); open = true },
+            singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { if (options.isNotEmpty()) ExposedDropdownMenuDefaults.TrailingIcon(open) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+        )
+        ExposedDropdownMenu(expanded = open && shown.isNotEmpty(), onDismissRequest = { open = false }) {
+            shown.forEach { o -> DropdownMenuItem(text = { Text(o) }, onClick = { onChange(o); open = false }) }
+        }
+    }
+}
+
 /** Campo de texto de una línea con teclado numérico opcional. */
 @Composable
 fun TextInput(

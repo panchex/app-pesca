@@ -29,9 +29,19 @@ class TripsViewModel(private val c: AppContainer) : ViewModel() {
         TripRules.companion(c.newId(), nickname, relation).also { error.value = null }
     } catch (e: ValidationException) { error.value = e.messageKey; null }
 
-    fun save(spotId: String, departure: Long, shift: Shift?, companions: List<TripCompanion>, done: () -> Unit) = viewModelScope.launch {
+    val species get() = c.species.current
+
+    fun save(
+        spotId: String, departure: Long, shift: Shift?, companions: List<TripCompanion>,
+        targets: List<String>, meetTime: Long?, meetPlace: String?, done: () -> Unit,
+    ) = viewModelScope.launch {
         val spot = c.repo.getSpot(spotId) ?: return@launch
-        val t = Trip(c.newId(), spotId, departure, shift, companions, createdAt = c.now())
+        val meet = try { TripRules.meeting(departure, meetTime, meetPlace).also { error.value = null } }
+        catch (e: ValidationException) { error.value = e.messageKey; return@launch }
+        val t = Trip(
+            c.newId(), spotId, departure, shift, companions, createdAt = c.now(),
+            targetSpeciesIds = targets, meetTime = meet.first, meetPlace = meet.second,
+        )
         c.repo.saveTrip(t)
         Background.scheduleTrip(c, t, spot)
         done()

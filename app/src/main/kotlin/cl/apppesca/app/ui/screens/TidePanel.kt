@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -379,9 +381,9 @@ fun ConditionTiles(
     val h = (weather as? WeatherUi.Ready)?.result?.let { WeatherMath.nearestHour(it.hourly, System.currentTimeMillis()) }
     val loading = weather is WeatherUi.Loading
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoTile(
-                Modifier.weight(1f), { TileIcon(Icons.Filled.Air) }, stringResource(R.string.clima_viento), loading,
+                Modifier.weight(1f).fillMaxHeight(), { TileIcon(Icons.Filled.Air) }, stringResource(R.string.clima_viento), loading,
                 value = h?.windKmh?.let { "${fmt(it, 0)} km/h" },
                 sub = h?.let { x ->
                     val compass = WeatherMath.compassPoint(x.windDirDeg)
@@ -392,7 +394,7 @@ fun ConditionTiles(
                     @Composable {
                         Icon(
                             Icons.Filled.Navigation, contentDescription = stringResource(R.string.clima_viento_desde, WeatherMath.compassPoint(d)),
-                            modifier = Modifier.size(22.dp).rotate((d + 180).toFloat()), tint = windColor(kmh),
+                            modifier = Modifier.size(20.dp).rotate((d + 180).toFloat()), tint = windColor(kmh),
                         )
                     }
                 },
@@ -400,14 +402,14 @@ fun ConditionTiles(
                 onRetry = if (weather is WeatherUi.Failed) onRetry else null,
             )
             InfoTile(
-                Modifier.weight(1f), { TileIcon(Icons.Filled.Waves) }, stringResource(R.string.clima_oleaje), loading && marine,
+                Modifier.weight(1f).fillMaxHeight(), { TileIcon(Icons.Filled.Waves) }, stringResource(R.string.clima_oleaje), loading && marine,
                 value = if (!marine) stringResource(R.string.clima_no_aplica) else h?.waveM?.let { "${fmt(it, 1)} m" },
                 sub = if (!marine) stringResource(R.string.clima_solo_mar) else h?.wavePeriodS?.let { stringResource(R.string.clima_periodo, fmt(it, 0)) },
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoTile(
-                Modifier.weight(1f), { if (moon != null) MoonIcon(moon.phase, 28.dp) else TileIcon(Icons.Filled.Water) },
+                Modifier.weight(1f).fillMaxHeight(), { if (moon != null) MoonIcon(moon.phase, 20.dp) else TileIcon(Icons.Filled.Water) },
                 stringResource(R.string.astro_luna), moon == null,
                 value = moon?.let { "${fmt(it.illuminationPct, 0)} %" },
                 sub = moon?.let { moonName(it.phaseName) },
@@ -415,7 +417,7 @@ fun ConditionTiles(
             val rise = sun?.sunrise
             val set = sun?.sunset
             if (sun != null && time != null) InfoTile(
-                Modifier.weight(1f), { TileIcon(Icons.Filled.WbTwilight) }, stringResource(R.string.astro_sol), false,
+                Modifier.weight(1f).fillMaxHeight(), { TileIcon(Icons.Filled.WbTwilight) }, stringResource(R.string.astro_sol), false,
                 value = "${rise?.let { time.formatTime(it) } ?: "–"}–${set?.let { time.formatTime(it) } ?: "–"}",
                 sub = if (rise != null && set != null) {
                     val m = (set - rise) / 60_000L
@@ -436,7 +438,7 @@ private fun windColor(kmh: Double?): Color = when {
 
 @Composable
 private fun TileIcon(icon: ImageVector) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
 }
 
 @Composable
@@ -445,25 +447,27 @@ private fun InfoTile(
     value: String?, sub: String?, trailing: (@Composable () -> Unit)? = null,
     valueColor: Color = MaterialTheme.colorScheme.onSurface, onRetry: (() -> Unit)? = null,
 ) {
-    Card(modifier.heightIn(min = 88.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) { icon() }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                when {
-                    loading -> Skeleton(24.dp)
-                    value != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor, maxLines = 1)
-                        trailing?.invoke()
-                    }
-                    onRetry != null -> TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 40.dp)) { Text(stringResource(R.string.reintentar)) }
-                    else -> Text("–", style = MaterialTheme.typography.titleLarge)
-                }
-                if (!loading && sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+    // Ícono y título arriba, valor abajo con todo el ancho: los cuatro cuadros quedan alineados.
+    Card(modifier.heightIn(min = 96.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) { icon() }
+                Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f))
+                trailing?.takeIf { value != null && !loading }?.invoke()
             }
+            when {
+                loading -> Skeleton(24.dp)
+                value != null -> Text(
+                    value, style = if (value.length > 9) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    color = valueColor, maxLines = 1, softWrap = false,
+                )
+                onRetry != null -> TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 40.dp)) { Text(stringResource(R.string.reintentar)) }
+                else -> Text("–", style = MaterialTheme.typography.titleLarge)
+            }
+            if (!loading && sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
     }
 }
