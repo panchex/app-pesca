@@ -528,6 +528,7 @@ fun CatchDetailScreen(nav: NavController, id: String) {
                 if (env?.weatherPending == true) Text(stringResource(R.string.capturas_clima_pendiente), style = MaterialTheme.typography.bodySmall)
             }
             if (k.signals?.mockLocation == true) InfoNote(stringResource(R.string.capturas_detalle_simulada), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+            if (k.signals?.rooted == true) InfoNote(stringResource(R.string.capturas_detalle_root), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
             if (k.signals?.photoSource == cl.apppesca.core.model.PhotoSource.GALERIA) InfoNote(stringResource(R.string.capturas_galeria_concurso), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
             InfoNote(stringResource(R.string.compartir_aviso), Modifier.padding(16.dp))
             Spacer(Modifier.height(24.dp))

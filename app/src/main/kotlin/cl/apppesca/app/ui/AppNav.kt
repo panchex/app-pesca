@@ -83,7 +83,7 @@ fun AppNav(settings: UiSettings) {
     val scope = rememberCoroutineScope()
     val message: (String) -> Unit = { text -> scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text) } }
 
-    if (!settings.noticesAccepted) NoticesDialog() else { WhatsNewPrompt(); UpdatePrompt() }
+    if (!settings.noticesAccepted) NoticesDialog() else { WhatsNewPrompt(); UpdatePrompt(); RootPrompt() }
     // Catálogo de especies: revisa si el servidor tiene una versión vigente (si no, sigue el embebido).
     val container = cl.apppesca.app.ui.LocalContainer.current
     androidx.compose.runtime.LaunchedEffect(Unit) { container.species.refresh() }

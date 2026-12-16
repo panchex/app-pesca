@@ -153,8 +153,8 @@ class CaptureSensors(private val context: Context) {
 
     private var rootCache: Boolean? = null
 
-    /** Root detectado con RootBeer. Solo se registra en la captura. */
-    suspend fun rooted(): Boolean? = rootCache ?: withContext(Dispatchers.IO) {
+    /** Root detectado con RootBeer. [fresh] lo revisa de nuevo (al abrir la app). */
+    suspend fun rooted(fresh: Boolean = false): Boolean? = (if (fresh) null else rootCache) ?: withContext(Dispatchers.IO) {
         runCatching { RootBeer(context).isRooted }.getOrNull()
     }.also { rootCache = it }
 }

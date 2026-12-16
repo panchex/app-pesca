@@ -66,9 +66,10 @@ object CaptureSignalRules {
     }
 
     /**
-     * Si la captura podría entrar a un concurso: foto de la cámara de la app y ubicación no simulada.
-     * El root solo se registra. Los concursos aún no existen: esto solo decide qué aviso mostrar.
+     * Si la captura podría entrar a un campeonato: foto de la cámara de la app, ubicación no simulada
+     * y teléfono sin root (con root solo sorteos de azar). Los campeonatos aún no existen:
+     * esto solo decide qué aviso mostrar.
      */
     fun contestEligible(s: CaptureSignals?): Boolean =
-        s?.photoSource == PhotoSource.CAMARA_APP && s.mockLocation != true
+        s?.photoSource == PhotoSource.CAMARA_APP && s.mockLocation != true && s.rooted != true
 }

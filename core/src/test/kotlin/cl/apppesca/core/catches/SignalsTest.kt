@@ -33,8 +33,10 @@ class SignalsTest {
         val s = CaptureSignalRules.combine(PhotoSource.CAMARA_APP, cam, null, mock = true, rooted = true)
         assertEquals(9, s.satellitesUsed); assertEquals(true, s.mockLocation); assertEquals(true, s.rooted)
         assertFalse(CaptureSignalRules.contestEligible(s))
-        val ok = CaptureSignalRules.combine(PhotoSource.CAMARA_APP, cam, null, mock = false, rooted = true)
-        assertTrue(CaptureSignalRules.contestEligible(ok)) // el root solo se registra
+        val rooted = CaptureSignalRules.combine(PhotoSource.CAMARA_APP, cam, null, mock = false, rooted = true)
+        assertFalse(CaptureSignalRules.contestEligible(rooted)) // con root: solo sorteos de azar
+        val ok = CaptureSignalRules.combine(PhotoSource.CAMARA_APP, cam, null, mock = false, rooted = false)
+        assertTrue(CaptureSignalRules.contestEligible(ok))
         assertNull(CaptureSignalRules.combine(null, null, null, null, null).mockLocation)
     }
 
