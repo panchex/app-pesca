@@ -39,7 +39,31 @@ data class TideView(
     val status: DataStatus,
     val label: String?,
     val datumLabel: String,
-)
+    /** Inicio de cada día local mostrado (hoy, mañana, pasado) y el fin del último: 4 valores. */
+    val dayBounds: List<Long> = emptyList(),
+    /** Pleamares y bajamares de esos días, con la altura que se muestra. */
+    val extremes: List<Pair<TideExtreme, Double>> = emptyList(),
+) {
+    /** Altura mostrada en [t], interpolada en la serie (ya en alturas mostradas). */
+    fun heightAt(t: Long): Double? {
+        if (series.size < 2 || t < series.first().timeMs || t > series.last().timeMs) return null
+        val i = series.indexOfFirst { it.timeMs >= t }.coerceAtLeast(1)
+        val a = series[i - 1]; val b = series[i]
+        val f = ((t - a.timeMs).toDouble() / (b.timeMs - a.timeMs).coerceAtLeast(1)).coerceIn(0.0, 1.0)
+        return a.heightM + (b.heightM - a.heightM) * f
+    }
+
+    /** Velocidad de cambio en [t] (cm/h, con signo), por diferencia en la serie. */
+    fun rateAt(t: Long): Double? {
+        val a = heightAt(t - 15 * 60_000L) ?: heightAt(t) ?: return null
+        val b = heightAt(t + 15 * 60_000L) ?: heightAt(t) ?: return null
+        return (b - a) * 100 / 0.5
+    }
+
+    /** Extremo anterior y siguiente alrededor de [t]. */
+    fun around(t: Long): Pair<Pair<TideExtreme, Double>?, Pair<TideExtreme, Double>?> =
+        extremes.lastOrNull { it.first.timeMs <= t } to extremes.firstOrNull { it.first.timeMs > t }
+}
 
 sealed interface TideUi {
     data object Loading : TideUi
@@ -89,9 +113,18 @@ class SpotDetailViewModel(private val c: AppContainer, private val spotId: Strin
             is SpotTideResult.Ok -> {
                 val st = TideAnalysis.state(r.curve, now)
                 val next = TideAnalysis.nextExtremes(r.curve, now, 4).map { it to r.station.displayHeight(it.heightM) }
-                val series = TideAnalysis.series(r.curve, now - 3 * 3_600_000L, now + 21 * 3_600_000L, 15)
+                // Tres días locales completos (hoy, mañana y pasado), en alturas mostradas.
+                val today = c.time.localDate(now)
+                val bounds = (0L..3L).map { c.time.startOfDay(today.plusDays(it)) }
+                val series = TideAnalysis.series(r.curve, bounds.first(), bounds.last(), 15)
+                    .map { SeriesPoint(it.timeMs, r.station.displayHeight(it.heightM)) }
+                val extremes = TideAnalysis.findExtremes(r.curve, bounds.first() - 8 * 3_600_000L, bounds.last() + 8 * 3_600_000L)
+                    .map { it to r.station.displayHeight(it.heightM) }
                 TideUi.Ready(
-                    TideView(st, r.station.displayHeight(st.heightM), next, series, r.precision, r.station.name, r.station.status, r.station.label, r.station.datumLabel),
+                    TideView(
+                        st, r.station.displayHeight(st.heightM), next, series, r.precision, r.station.name, r.station.status,
+                        r.station.label, r.station.datumLabel, bounds, extremes,
+                    ),
                 )
             }
         }

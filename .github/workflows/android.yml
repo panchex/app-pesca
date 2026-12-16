@@ -26,6 +26,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historial completo: las novedades salen de los commits desde la versión anterior
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,6 +55,21 @@ jobs:
         run: |
           echo "VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "VERSION_NAME=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      # Novedades: commits de la app desde el APK de prueba anterior (su update.json guarda el commit).
+      # Van dentro del APK (se muestran al abrir la versión nueva) y en update.json (antes de instalar).
+      - name: Novedades de esta versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV_JSON="$RUNNER_TEMP/prev-update.json"
+          gh release download debug-latest -p update.json -O "$PREV_JSON" 2>/dev/null || rm -f "$PREV_JSON"
+          PREV=""
+          [ -f "$PREV_JSON" ] && PREV=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('commit',''))" "$PREV_JSON" || true)
+          [ -z "$PREV" ] && PREV=$(gh release view debug-latest --json targetCommitish -q .targetCommitish 2>/dev/null || true)
+          mkdir -p dist
+          python3 tools/release/changelog.py --code "$VERSION_CODE" --name "${VERSION_NAME}-prueba" --since "$PREV" \
+            --prev-manifest "$PREV_JSON" --out data/release/novedades.json --notes dist/notes.txt
+          { echo "### Novedades"; cat dist/notes.txt; } >> "$GITHUB_STEP_SUMMARY"
       - name: Compilar APK debug
         env:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
@@ -74,8 +91,7 @@ jobs:
           CODE="$VERSION_CODE"; NAME="${VERSION_NAME}-prueba"
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/app-pesca-debug.apk
-          git log -1 --format='%s' > dist/notes.txt
-          python3 tools/release/make_update_json.py dist app-pesca-debug.apk cl.apppesca.app.debug "$CODE" "$NAME" debug-latest dist/notes.txt
+          python3 tools/release/make_update_json.py dist app-pesca-debug.apk cl.apppesca.app.debug "$CODE" "$NAME" debug-latest dist/notes.txt data/release/novedades.json
           ASSETS="dist/app-pesca-debug.apk dist/update.json"
           [ -f data/maps/zones/chile-zonas.json ] && ASSETS="$ASSETS data/maps/zones/chile-zonas.json"
           gh release delete debug-latest --cleanup-tag -y || true
@@ -95,6 +111,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historial completo: las novedades salen de los commits desde la versión anterior
       - name: Versión desde el tag (vMAYOR.MENOR.PARCHE)
         id: ver
         run: |
@@ -126,6 +144,19 @@ jobs:
         run: |
           test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Falta el secret ANDROID_KEYSTORE_BASE64"; exit 1; }
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+      - name: Novedades de esta versión (desde el tag v* anterior)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.ver.outputs.code }}
+          NAME: ${{ steps.ver.outputs.name }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_SHA}^" 2>/dev/null || true)
+          PREV_JSON="$RUNNER_TEMP/prev-update.json"
+          rm -f "$PREV_JSON"
+          [ -n "$PREV" ] && { gh release download "$PREV" -p update.json -O "$PREV_JSON" 2>/dev/null || rm -f "$PREV_JSON"; }
+          mkdir -p dist
+          python3 tools/release/changelog.py --code "$CODE" --name "$NAME" --since "$PREV" \
+            --prev-manifest "$PREV_JSON" --out data/release/novedades.json --notes dist/notes.txt
       - name: Compilar APK release firmado
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
@@ -151,8 +182,7 @@ jobs:
           test -n "$SRC" || { echo "No hay APK firmado"; exit 1; }
           APK="app-pesca-${TAG}.apk"
           cp "$SRC" "dist/$APK"
-          git tag -l --format='%(contents)' "$TAG" > dist/notes.txt || true
-          python3 tools/release/make_update_json.py dist "$APK" cl.apppesca.app "$CODE" "$NAME" "$TAG" dist/notes.txt
+          python3 tools/release/make_update_json.py dist "$APK" cl.apppesca.app "$CODE" "$NAME" "$TAG" dist/notes.txt data/release/novedades.json
           cat dist/update.json
           echo "### APK release: $APK ($(du -h "dist/$APK" | cut -f1)), versionCode $CODE" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar GitHub Release
