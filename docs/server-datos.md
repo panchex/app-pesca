@@ -30,6 +30,8 @@ node dist/datos-cli.js verificar
 node dist/datos-cli.js imagen <especies|guias> <nombre.jpg> <archivo>
 ```
 
+> **Ruteo en el borde:** el servidor de archivos (puerto 8081 de la red de servicios) ya responde `/datos/*` y `/mareas/*`, pero el borde que publica el dominio debe enviar esas dos rutas al mismo destino que `/mapas` y `/updates`. Sin esa regla, `/datos` y `/mareas/validacion.json` dan 404 desde fuera. `/api/*` ya funciona.
+
 ## `/api/health`
 
 Además de `ok` y `db`: `datos` (vigente y cantidad de versiones por tipo), `sincronizacion` (`ultimaExitosa` y, por trabajo, `ultimoOk` y `fallasSeguidas`), `avisosPendientes` y `alertas` (trabajos con 3 fallas seguidas).
