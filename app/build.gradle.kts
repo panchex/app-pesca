@@ -127,6 +127,7 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.exifinterface)
     implementation(libs.play.services.location)
+    implementation(libs.rootbeer)
     implementation(libs.maplibre.android)
     implementation(libs.ktor.client.okhttp)
 }

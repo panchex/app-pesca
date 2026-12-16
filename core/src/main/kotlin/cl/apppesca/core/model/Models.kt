@@ -147,6 +147,52 @@ data class Catch(
     val lineId: String? = null,
     /** nombre de la línea (texto) */
     val line: String? = null,
+    /** Señales del teléfono al capturar (origen de la foto, ubicación simulada, root, satélites). Solo local. */
+    val signals: CaptureSignals? = null,
+)
+
+@Serializable
+enum class PhotoSource {
+    /** Tomada con la cámara de la app. */
+    @SerialName("camara_app") CAMARA_APP,
+    /** Elegida desde la galería u otra app. */
+    @SerialName("galeria") GALERIA,
+}
+
+/**
+ * Registro anti-trampa de una captura. Todo es opcional: null = no se pudo saber.
+ * [satellitesVisible]/[satellitesUsed]: satélites GNSS a la vista y usados en la posición.
+ * [cn0AvgDbHz]/[cn0MaxDbHz]: calidad de señal (C/N0) de los satélites usados.
+ */
+@Serializable
+data class CaptureSignals(
+    val photoSource: PhotoSource? = null,
+    val mockLocation: Boolean? = null,
+    val rooted: Boolean? = null,
+    val satellitesVisible: Int? = null,
+    val satellitesUsed: Int? = null,
+    val cn0AvgDbHz: Double? = null,
+    val cn0MaxDbHz: Double? = null,
+    val accuracyM: Double? = null,
+    /** Hora de la lectura de satélites (ms). */
+    val gnssAt: Long? = null,
+    /** Celdas móviles visibles al sacar la foto. null = sin permiso o sin cobertura. */
+    val cells: List<CellSample>? = null,
+)
+
+/** Una celda móvil vista por el teléfono. [registered] = la celda a la que está conectado. */
+@Serializable
+data class CellSample(
+    /** gsm, wcdma, lte, nr, cdma o tdscdma */
+    val type: String,
+    val mcc: String? = null,
+    val mnc: String? = null,
+    /** Cell id (CID, CI o NCI según la red). */
+    val cellId: Long? = null,
+    /** LAC o TAC. */
+    val areaCode: Int? = null,
+    val dbm: Int? = null,
+    val registered: Boolean = false,
 )
 
 /** Tipo de pieza de equipo. Los señuelos antiguos no tienen el campo y quedan como SENUELO. */

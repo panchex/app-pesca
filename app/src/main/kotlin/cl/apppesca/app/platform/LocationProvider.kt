@@ -10,7 +10,7 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-data class Fix(val lat: Double, val lon: Double, val accuracyM: Float?)
+data class Fix(val lat: Double, val lon: Double, val accuracyM: Float?, val mock: Boolean? = null)
 
 /** Ubicación puntual con FusedLocationProvider. Solo con la app abierta y con permiso. */
 class LocationProvider(private val context: Context) {
@@ -26,7 +26,7 @@ class LocationProvider(private val context: Context) {
         val cts = CancellationTokenSource()
         return suspendCancellableCoroutine { cont ->
             client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
-                .addOnSuccessListener { loc -> cont.resume(loc?.let { Fix(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else null) }) }
+                .addOnSuccessListener { loc -> cont.resume(loc?.let { Fix(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else null, it.isSimulated()) }) }
                 .addOnFailureListener { cont.resume(null) }
             cont.invokeOnCancellation { cts.cancel() }
         }
