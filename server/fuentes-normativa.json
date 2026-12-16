@@ -1,0 +1,8 @@
+{
+  "$comment": "Fuentes oficiales vigiladas a diario. 'incluir' es una expresión regular sobre la URL de cada enlace. Solo URLs públicas confirmadas en los sitios oficiales.",
+  "fuentes": [
+    { "id": "sernapesca-normativas-recreativa", "nombre": "Sernapesca, normativas de pesca recreativa", "url": "https://www.sernapesca.cl/normativas/?title=&area_trabajo%5B%5D=pesca-recreativa", "incluir": "/normativas/.+", "habilitada": true },
+    { "id": "sernapesca-pesca-recreativa", "nombre": "Sernapesca, página de pesca recreativa", "url": "https://www.sernapesca.cl/area-trabajo/pesca-recreativa/", "incluir": "\\.(pdf|xlsx?|csv)$|/normativas/.+|/vedas?", "habilitada": true },
+    { "id": "subpesca-decretos-resoluciones", "nombre": "Subpesca, decretos y resoluciones a texto íntegro", "url": "https://www.subpesca.cl/portal/615/w3-propertyvalue-51112.html", "incluir": "articles-\\d+_documento\\.pdf|w3-article-\\d+", "habilitada": true }
+  ]
+}

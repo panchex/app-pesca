@@ -1,0 +1,10 @@
+[Unit]
+Description=App Pesca - trabajo programado %i
+After=postgresql@17-main.service network-online.target
+
+[Service]
+Type=oneshot
+User=dev
+EnvironmentFile=/home/dev/.config/app-pesca/.env
+WorkingDirectory=/srv/app-pesca/deploy/server
+ExecStart=/usr/local/bin/node dist/jobcli.js %i

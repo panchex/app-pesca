@@ -62,3 +62,10 @@ mirror() {
 
 mirror debug "$API/releases/tags/debug-latest"
 mirror stable "$API/releases/latest"
+
+# Estado para /api/health (última sincronización exitosa)
+STATE="${STATE_DIR:-$FILES_ROOT/../state}/jobs"
+mkdir -p "$STATE"
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+printf '{"ultimaEjecucion":"%s","ultimoOk":"%s","fallasSeguidas":0,"ultimoError":null,"ultimoMensaje":"ok","alertado":false}\n' "$now" "$now" > "$STATE/.updates-mirror.tmp"
+mv "$STATE/.updates-mirror.tmp" "$STATE/updates-mirror.json"

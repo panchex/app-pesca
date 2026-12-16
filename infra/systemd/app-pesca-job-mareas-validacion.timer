@@ -1,0 +1,11 @@
+[Unit]
+Description=App Pesca - validación diaria de mareas contra mareógrafos
+
+[Timer]
+OnCalendar=*-*-* 04:10:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=app-pesca-job@mareas-validacion.service
+
+[Install]
+WantedBy=timers.target

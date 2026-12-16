@@ -28,5 +28,13 @@ runuser -u postgres -- psql -qc "DROP DATABASE $TESTDB"
 if [ "$ORIG" != "$REST" ]; then echo "RESTAURACION DISTINTA: tablas $ORIG vs $REST" >&2; exit 1; fi
 echo "restauración verificada ($REST tablas)"
 
+# Respaldo de /datos (versiones inmutables + índices), /mareas y estado de los trabajos
+FILES=${FILES_ROOT:-/srv/app-pesca/files}
+DOUT="$BACKUP_DIR/datos-$STAMP.tgz"
+tar -czf "$BACKUP_DIR/.datos.tmp" -C "$FILES" datos mareas -C "$(dirname "$FILES")" state
+mv "$BACKUP_DIR/.datos.tmp" "$DOUT"; chown dev:dev "$DOUT"; chmod 640 "$DOUT"
+tar -tzf "$DOUT" >/dev/null || { echo "RESPALDO DE DATOS ILEGIBLE: $DOUT" >&2; exit 1; }
+echo "respaldo de datos verificado: $DOUT ($(stat -c %s "$DOUT") bytes)"
+
 # Retención
-find "$BACKUP_DIR" -maxdepth 1 -name 'app_pesca-*.dump' -mtime +"$KEEP_DAYS" -delete
+find "$BACKUP_DIR" -maxdepth 1 \( -name 'app_pesca-*.dump' -o -name 'datos-*.tgz' \) -mtime +"$KEEP_DAYS" -delete

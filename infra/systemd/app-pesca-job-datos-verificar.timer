@@ -1,0 +1,11 @@
+[Unit]
+Description=App Pesca - verificación diaria de los archivos de /datos
+
+[Timer]
+OnCalendar=*-*-* 04:40:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=app-pesca-job@datos-verificar.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=App Pesca - reintento de avisos pendientes
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+Unit=app-pesca-job@avisos.service
+
+[Install]
+WantedBy=timers.target

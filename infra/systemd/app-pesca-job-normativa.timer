@@ -1,0 +1,11 @@
+[Unit]
+Description=App Pesca - revisión diaria de normativa (Sernapesca y Subpesca)
+
+[Timer]
+OnCalendar=*-*-* 06:15:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=app-pesca-job@normativa.service
+
+[Install]
+WantedBy=timers.target

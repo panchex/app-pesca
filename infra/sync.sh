@@ -59,6 +59,7 @@ deploy_new() {
   as npm run build
   set -a; . "$ENV_FILE"; set +a
   as env "DATABASE_URL=$DATABASE_URL" npm run migrate
+  as env "FILES_ROOT=$FILES_ROOT" node dist/datos-cli.js init
   install_units
   systemctl restart app-pesca-api.service app-pesca-files.service
   healthy
