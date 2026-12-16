@@ -1,0 +1,8 @@
+[Unit]
+Description=Sincroniza app-pesca desde GitHub y redespliega si cambió server/ o infra/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/app-pesca/deploy/infra/sync.sh
