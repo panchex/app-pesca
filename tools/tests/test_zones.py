@@ -109,3 +109,16 @@ def test_add_shapes_con_respuesta_sintetica():
     resp = {"elements": [{"type": "relation", "id": 1, "members": sq}, {"type": "relation", "id": 11, "members": sq}]}
     assert bz.add_shapes(data, fetch=lambda q: resp) == 2
     assert data["regions"][0]["rings"] and data["regions"][0]["provinces"][0]["rings"]
+
+
+def test_add_shapes_se_detiene_si_overpass_falla():
+    data = {"regions": [{"id": f"r{i}", "name": f"Región {i}", "provinces": []} for i in range(1, 6)]}
+    calls = []
+
+    def fetch(q):
+        calls.append(q)
+        raise RuntimeError("caído")
+
+    assert bz.add_shapes(data, fetch=fetch, max_failures=2) == 0
+    assert len(calls) == 2
+    assert all("rings" not in r for r in data["regions"])

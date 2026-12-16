@@ -441,4 +441,11 @@
     <string name="spots_provincia">Provincia</string>
     <string name="spots_zona_sugerida">Región y provincia según el punto. Puedes cambiarlas.</string>
     <string name="spots_zona_aprox">Región y provincia aproximadas. Revísalas.</string>
+    <string name="capturas_guardada_simulada">Captura guardada. Tu ubicación aparece simulada: las capturas con ubicación simulada no participan en concursos.</string>
+    <string name="capturas_ubicacion_simulada">Tu ubicación aparece simulada (app de GPS falso). Las capturas con ubicación simulada no participan en concursos.</string>
+    <string name="capturas_detalle_simulada">Esta captura se guardó con ubicación simulada: no participa en concursos.</string>
+    <string name="capturas_galeria_concurso">Foto de la galería: sirve para tu registro, pero no participa en concursos. Solo cuentan las fotos tomadas con la cámara de la app.</string>
+    <string name="root_titulo">Teléfono rooteado</string>
+    <string name="root_aviso">Tu teléfono está rooteado: tus capturas no participan en campeonatos, solo en sorteos de azar.</string>
+    <string name="capturas_detalle_root">Esta captura se guardó en un teléfono rooteado: no participa en campeonatos, solo en sorteos de azar.</string>
 </resources>

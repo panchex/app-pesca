@@ -171,3 +171,18 @@ fun UpdateSection() {
         msg?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }
+
+/** En cada apertura revisa si el teléfono tiene root y, si lo tiene, avisa que sus capturas no van a campeonatos. */
+@Composable
+fun RootPrompt() {
+    val sensors = LocalContainer.current.captureSensors
+    var rooted by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var closed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (rooted == null) rooted = sensors.rooted(fresh = true) }
+    if (rooted == true && !closed) AlertDialog(
+        onDismissRequest = { closed = true },
+        title = { Text(stringResource(R.string.root_titulo)) },
+        text = { Text(stringResource(R.string.root_aviso)) },
+        confirmButton = { TextButton(onClick = { closed = true }) { Text(stringResource(R.string.entendido)) } },
+    )
+}

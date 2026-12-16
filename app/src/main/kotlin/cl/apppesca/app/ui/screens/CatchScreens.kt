@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -193,6 +194,8 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
     val cameraPath by handle.getStateFlow<String?>("photoPath", null).collectAsStateWithLifecycle()
     val message = LocalMessage.current
     val saved = stringResource(R.string.capturas_guardada)
+    val savedMock = stringResource(R.string.capturas_guardada_simulada)
+    val mockNow by vm.mockNow.collectAsStateWithLifecycle()
 
     var spotId by rememberSaveable { mutableStateOf(spotId0) }
     var speciesId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -235,6 +238,11 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
         if (spotTouched) return@LaunchedEffect
         vm.suggestSpot(photo)?.let { g -> spotId = g.spotId; spotReason = g }
     }
+    // Satélites y ubicación simulada: se leen solo mientras este formulario está abierto.
+    DisposableEffect(locTick) {
+        vm.startSensors()
+        onDispose { vm.stopSensors() }
+    }
     LaunchedEffect(cameraPath) {
         cameraPath?.let { vm.importCameraFile(it); handle["photoPath"] = null }
     }
@@ -262,7 +270,7 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
                 rod = g.rod ?: rod, reel = g.reel ?: reel,
             )
         }
-        vm.save(input) { message(saved); nav.popBackStack() }
+        vm.save(input) { message(if (vm.savedWithMock.value) savedMock else saved); nav.popBackStack() }
     }
 
     val catalog = vm.species
@@ -309,6 +317,8 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
                 }
             }
             InfoNote(stringResource(R.string.capturas_sin_gps))
+            if (photo?.source == cl.apppesca.core.model.PhotoSource.GALERIA) InfoNote(stringResource(R.string.capturas_galeria_concurso))
+            if (mockNow) InfoNote(stringResource(R.string.capturas_ubicacion_simulada))
 
             // 2. Especie: recientes en fichas; "Otra…" abre la búsqueda.
             Text(stringResource(R.string.capturas_especie), style = MaterialTheme.typography.titleMedium)
@@ -517,6 +527,9 @@ fun CatchDetailScreen(nav: NavController, id: String) {
                 env?.wave?.let { w -> LabelValue(stringResource(R.string.clima_oleaje), "${fmt(w.heightM, 1)} m") }
                 if (env?.weatherPending == true) Text(stringResource(R.string.capturas_clima_pendiente), style = MaterialTheme.typography.bodySmall)
             }
+            if (k.signals?.mockLocation == true) InfoNote(stringResource(R.string.capturas_detalle_simulada), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+            if (k.signals?.rooted == true) InfoNote(stringResource(R.string.capturas_detalle_root), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+            if (k.signals?.photoSource == cl.apppesca.core.model.PhotoSource.GALERIA) InfoNote(stringResource(R.string.capturas_galeria_concurso), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
             InfoNote(stringResource(R.string.compartir_aviso), Modifier.padding(16.dp))
             Spacer(Modifier.height(24.dp))
         }

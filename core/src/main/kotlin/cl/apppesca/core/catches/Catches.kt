@@ -1,6 +1,7 @@
 package cl.apppesca.core.catches
 
 import cl.apppesca.core.astro.SunMoon
+import cl.apppesca.core.model.CaptureSignals
 import cl.apppesca.core.model.Catch
 import cl.apppesca.core.model.DataStamp
 import cl.apppesca.core.model.Environment
@@ -47,6 +48,7 @@ data class CatchInput(
     val reelId: String? = null,
     val lineId: String? = null,
     val line: String? = null,
+    val signals: CaptureSignals? = null,
 )
 
 data class LureInput(val name: String, val type: String? = null, val color: String? = null, val weightG: Double? = null, val quantity: Int? = null)
@@ -80,6 +82,7 @@ object CatchRules {
         reelId = input.reelId,
         lineId = input.lineId,
         line = clean(input.line),
+        signals = input.signals,
     )
 
     /** La app propone lo último usado (RF-4.3). */

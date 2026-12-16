@@ -15,6 +15,7 @@ work = "2.10.1"
 camerax = "1.4.2"
 exifinterface = "1.4.1"
 play-services-location = "21.3.0"
+rootbeer = "0.1.2"
 maplibre = "11.8.8"
 core-ktx = "1.16.0"
 
@@ -50,4 +51,5 @@ camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref =
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
+rootbeer = { module = "com.scottyab:rootbeer-lib", version.ref = "rootbeer" }
 maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,11 @@ private fun CameraBody(nav: NavController, modifier: Modifier) {
     val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build() }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    // Satélites y ubicación simulada en el instante del disparo (solo en el teléfono).
+    DisposableEffect(Unit) {
+        container.captureSensors.acquire()
+        onDispose { container.captureSensors.release() }
+    }
     Box(modifier.fillMaxSize()) {
         AndroidView(factory = { c ->
             PreviewView(c).also { pv ->
@@ -109,6 +115,7 @@ private fun CameraBody(nav: NavController, modifier: Modifier) {
                 onClick = {
                     saving = true; error = null
                     val f = container.photos.newCaptureFile()
+                    container.captureSensors.markCapture(f.absolutePath)
                     capture.takePicture(
                         ImageCapture.OutputFileOptions.Builder(f).build(),
                         ContextCompat.getMainExecutor(ctx),

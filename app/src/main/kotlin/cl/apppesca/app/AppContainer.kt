@@ -55,6 +55,7 @@ class AppContainer(context: Context) {
     val alertEngine by lazy { AlertEngine(time) }
 
     val location = LocationProvider(app)
+    val captureSensors = cl.apppesca.app.platform.CaptureSensors(app)
     val photos = PhotoStore(app, bundled.config.photos.maxDimensionPx, bundled.config.photos.jpegQuality)
     val notifier = Notifier(app)
     val mapPacks = MapPackStore(app, http)

@@ -9,7 +9,10 @@ import cl.apppesca.core.catches.CatchInput
 import cl.apppesca.core.catches.CatchRules
 import cl.apppesca.core.catches.LureInput
 import cl.apppesca.core.catches.LureStats
+import cl.apppesca.core.catches.CaptureSignalRules
+import cl.apppesca.core.model.CaptureSignals
 import cl.apppesca.core.model.Catch
+import cl.apppesca.core.model.PhotoSource
 import cl.apppesca.core.model.Lure
 import cl.apppesca.core.model.PhotoMeta
 import cl.apppesca.core.model.PhotoOwner
@@ -28,8 +31,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** [lat]/[lon]: GPS de la foto original, solo para proponer el spot (no se guarda). */
-data class PendingPhoto(val fileName: String, val takenAt: Long?, val lat: Double? = null, val lon: Double? = null)
+/**
+ * [lat]/[lon]: GPS de la foto original, solo para proponer el spot (no se guarda).
+ * [source]: cámara de la app o galería. [signals]: lectura de satélites en el disparo (solo cámara de la app).
+ */
+data class PendingPhoto(
+    val fileName: String,
+    val takenAt: Long?,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val source: PhotoSource = PhotoSource.GALERIA,
+    val signals: CaptureSignals? = null,
+)
 
 class CatchesViewModel(private val c: AppContainer) : ViewModel() {
     val catches: StateFlow<List<Catch>> = c.repo.catches.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -40,6 +53,12 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
     val photo = MutableStateFlow<PendingPhoto?>(null)
     val busy = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
+    /** La ubicación de la captura recién guardada vino simulada: la pantalla muestra el aviso. */
+    val savedWithMock = MutableStateFlow(false)
+    val mockNow = c.captureSensors.mockNow
+
+    fun startSensors() = c.captureSensors.acquire()
+    fun stopSensors() = c.captureSensors.release()
 
     suspend fun lastUsed() = c.repo.getProfile().lastUsed
 
@@ -66,12 +85,13 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
 
     fun importPhoto(uri: Uri) = viewModelScope.launch {
         val p = withContext(Dispatchers.IO) { runCatching { c.photos.importUri(uri) }.getOrNull() }
-        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt, it.lat, it.lon) }
+        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt, it.lat, it.lon, PhotoSource.GALERIA) }
     }
 
     fun importCameraFile(path: String) = viewModelScope.launch {
+        val signals = c.captureSensors.takeCapture(path)
         val p = withContext(Dispatchers.IO) { runCatching { c.photos.importFile(File(path)) }.getOrNull() }
-        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt ?: c.now(), it.lat, it.lon) }
+        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt ?: c.now(), it.lat, it.lon, PhotoSource.CAMARA_APP, signals) }
     }
 
     /**
@@ -97,7 +117,16 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
                 photoId = c.newId()
                 c.repo.savePhoto(PhotoMeta(photoId!!, PhotoOwner.CATCH, id, p.fileName, takenAt = p.takenAt, createdAt = now))
             }
-            val k = CatchRules.create(input.copy(lat = fix?.lat ?: input.lat, lon = fix?.lon ?: input.lon, environment = env, photoId = photoId), id, now)
+            val p = photo.value
+            val signals = CaptureSignalRules.combine(
+                source = p?.source,
+                fromCamera = p?.signals,
+                atSave = if (p?.source == PhotoSource.GALERIA) null else c.captureSensors.snapshot(),
+                mock = fix?.mock,
+                rooted = if (p?.source == PhotoSource.GALERIA) null else c.captureSensors.rooted(),
+            )
+            val k = CatchRules.create(input.copy(lat = fix?.lat ?: input.lat, lon = fix?.lon ?: input.lon, environment = env, photoId = photoId, signals = signals), id, now)
+            savedWithMock.value = signals.mockLocation == true
             c.repo.saveCatch(k)
             val prof = c.repo.getProfile()
             c.repo.saveProfile(prof.copy(lastUsed = CatchRules.lastUsedAfter(prof.lastUsed, k)))
