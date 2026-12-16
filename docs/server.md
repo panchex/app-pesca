@@ -31,7 +31,7 @@ Los servicios escuchan solo en la interfaz de servicio y el firewall solo deja e
 - El mapa de una región incluye sus provincias: si la app baja una región, no necesita las provincias sueltas.
 - Las capas son las de Protomaps Basemap (`earth`, `water`, `roads`, `buildings`, `landuse`, `landcover`, `places`, `pois`, `boundaries`). El detalle de canales y ríos chicos del sur depende de OpenStreetMap.
 - Para regenerar: `pmtiles extract <build>.pmtiles <id>.pmtiles --bbox=oeste,sur,este,norte --maxzoom=14` y luego rehacer `index.json` con el tamaño y el sha256 reales de cada archivo.
-- Pendiente: glyphs (`/mapas/fonts/...`) y sprites (`/mapas/sprites/...`) de Protomaps para etiquetas sin conexión.
+- Glyphs y sprites de Protomaps (`protomaps/basemaps-assets`, fuentes Noto Sans con licencia OFL) en `/mapas/fonts/{fontstack}/{range}.pbf` y `/mapas/sprites/v4/{light,dark,white,grayscale,black}[@2x].{json,png}`. Se instalan con `infra/fetch-map-assets.sh`. Probados por el dominio (200 y Range 206). La app aún no los usa: el estilo de `core/.../maps/Maps.kt` no tiene etiquetas.
 
 ## Auto-update desde el servidor
 
@@ -57,7 +57,14 @@ Cloudflare: hay una regla de caché que omite la caché para `/updates/*`.
 
 - Cuentas (RF-20), respaldo en la nube (RF-21) y el resto de la Fase 2: no existen.
 - La migración `001_init.sql` se aplicó sin errores, pero sus tablas no tienen código que las use.
-- Respaldo de la base (`pg_dump`) y copia externa: sin hacer, y sin prueba de restauración.
+- Copia externa del respaldo de la base: sin hacer (el respaldo local sí existe, ver abajo).
 - Node 20: una dependencia transitiva pide Node 22. Hoy funciona; conviene subir a Node 22 antes de agregar rutas.
 - Correo transaccional: lo decide el dueño.
 - No se probó una actualización completa de la app contra el servidor desde un teléfono.
+
+## Respaldo de la base de datos
+
+- `app-pesca-backup.timer` corre a diario (03:30, con retraso aleatorio de hasta 5 min) `infra/backup.sh`: `pg_dump` en formato custom a `/srv/app-pesca/backups/` (14 días de retención).
+- Cada respaldo se restaura en una base temporal (`app_pesca_restore_test`) y se comparan las tablas con la original; si no coinciden, el servicio falla y queda en `systemctl status app-pesca-backup`. La base temporal se borra siempre.
+- Restaurar a mano: `pg_restore --clean --if-exists --no-owner -d app_pesca <archivo>.dump` como `postgres`.
+- Los respaldos están en el mismo disco que la base: protegen contra borrados o errores, no contra perder el contenedor. Falta una copia fuera del LXC (hay que decidir adónde).

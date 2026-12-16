@@ -4,3 +4,7 @@
 - `systemd/app-pesca-api.service`: API Fastify (`/api/*`, puerto `API_PORT`).
 - `systemd/app-pesca-files.service`: archivos estáticos con rangos (`/mapas`, `/updates`, puerto `FILES_PORT`).
 - El clon de despliegue (`/srv/app-pesca/deploy`) es distinto del clon de trabajo. Variables y secretos van en `.env` fuera de git, nunca aquí.
+
+## Respaldo y assets de mapas
+- `backup.sh` + `systemd/app-pesca-backup.{service,timer}`: respaldo diario de PostgreSQL con prueba de restauración (ver `docs/server.md`).
+- `fetch-map-assets.sh`: instala glyphs y sprites de Protomaps en `/mapas/fonts` y `/mapas/sprites`.

@@ -1,0 +1,7 @@
+[Unit]
+Description=App Pesca - respaldo de la base de datos
+After=postgresql@17-main.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/app-pesca/deploy/infra/backup.sh
