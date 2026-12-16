@@ -1,0 +1,2082 @@
+{
+  "status": "borrador-investigacion",
+  "label": "SIN VERIFICAR: lista de partida para el back",
+  "generatedAt": "2026-12-16",
+  "sources": [
+    "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=60395",
+    "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=17184",
+    "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=20586",
+    "https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=20973",
+    "https://gayana.cl/index.php/gn/article/view/214/53",
+    "https://dx.doi.org/10.4067/S0718-19572010000400010",
+    "https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf",
+    "https://www.researchgate.net/publication/250037959",
+    "https://www.researchgate.net/publication/363490988",
+    "https://www.fishbase.se/summary/Sicyases-sanguineus.html",
+    "https://www.fishbase.se/summary/pinguipes-chilensis.html",
+    "https://www.fishbase.se/summary/Cheilodactylus-variegatus.html",
+    "https://www.fishbase.se/summary/Eleginops-maclovinus.html",
+    "https://www.sernapesca.cl/manuales_y_publicaciones/temporadas-de-pesca-recreativa-en-chile/",
+    "https://www.subpesca.cl/portal/normativa/Regulaciones-de-pesca-recreativa/Reglamentos-pesca-recreativa/",
+    "https://www.subpesca.cl/portal/normativa/Actividades-Reguladas/Pesca-recreativa/",
+    "https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+    "https://www.sernapesca.cl/app/uploads/2023/11/06._normativa_veda_extractiva_especies_nativas_aguas_terrestres.pdf",
+    "https://clasificacionespecies.mma.gob.cl/wp-content/uploads/2019/10/Diplomystes_chilensis_P03R4_RCE_CORREGIDO.pdf",
+    "https://clasificacionespecies.mma.gob.cl/",
+    "https://www.sernapesca.cl/app/uploads/2026/11/medidas_de_administracion_de_pesca_recreativa_en_chile_2026-2027_v20261104.pdf",
+    "https://www.sernapesca.cl/app/uploads/2026/11/medidas_de_administracion_de_pesca_recreativa_en_chile_2026-2027_v20261104.xlsx",
+    "https://www.sernapesca.cl/area-trabajo/pesca-recreativa/",
+    "https://pescarecreativa.sernapesca.cl/",
+    "https://www.subpesca.cl/portal/normativa/Regulaciones-de-pesca-recreativa/Ley-de-pesca-recreativa/",
+    "https://www.subpesca.cl/portal/normativa/Medidas-de-administracion-y-regimenes-de-acceso/Vedas/",
+    "https://www.fishbase.se/summary/Cilus-gilberti.html"
+  ],
+  "species": [
+    {
+      "id": "acha",
+      "scientificName": "Medialuna ancietae",
+      "commonName": "acha",
+      "aliases": [
+        "chino",
+        "mero del sur"
+      ],
+      "englishName": "",
+      "family": "Scorpididae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Eschmeyer's Catalog of Fishes, spid 60395 — https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=60395",
+      "photo": null,
+      "conservation": "IUCN: Not Evaluated. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre válido en Eschmeyer y WoRMS. DISCREPANCIA: Eschmeyer da distribución solo 'Peru'; FishBase da 'Peru and Chile'. La guía Sernapesca/TNC la describe solo para el norte de Chile y sur del Perú, sin límite numérico. No se asigna rango hasta correr GBIF."
+    },
+    {
+      "id": "vieja-negra",
+      "scientificName": "Graus nigra",
+      "commonName": "vieja negra",
+      "aliases": [
+        "mulata",
+        "vieja"
+      ],
+      "englishName": "",
+      "family": "Kyphosidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (describe 'costas de Chile y Perú'); FishBase: sur de Perú a Valdivia",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada. La guía Sernapesca/TNC registra deterioro poblacional y recomienda devolución.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre válido en WoRMS (AphiaID 280941) y Eschmeyer. Familia Kyphosidae según Gayana 2010 (antes Labridae). Rango numérico pendiente de GBIF."
+    },
+    {
+      "id": "pejeperro",
+      "scientificName": "Bodianus darwini",
+      "commonName": "pejeperro",
+      "aliases": [
+        "Semicossyphus darwini",
+        "peje-perro"
+      ],
+      "englishName": "Galápagos sheephead wrasse",
+      "family": "Labridae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Eschmeyer's Catalog of Fishes, spid 17184 — https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=17184 (Ecuador a Chile)",
+      "photo": null,
+      "conservation": "IUCN: Data Deficient (evaluado 23-05-2007, vía FishBase). Sin categoría RCE verificada. La guía Sernapesca/TNC recomienda devolución y registra deterioro.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Cambio de nombre confirmado: Eschmeyer lo da como 'Valid as Bodianus darwini (Jenyns 1842)'; WoRMS marca Semicossyphus darwini como 'unaccepted > superseded combination'. La guía Sernapesca/TNC lo ubica del norte del Perú a Valparaíso."
+    },
+    {
+      "id": "san-pedro",
+      "scientificName": "Oplegnathus insignis",
+      "commonName": "san Pedro",
+      "aliases": [
+        "san pedro"
+      ],
+      "englishName": "Pacific beakfish",
+      "family": "Oplegnathidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Eschmeyer's Catalog of Fishes, spid 20586 — https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=20586 (Ecuador al norte de Chile); FishBase: Paita a Antofagasta",
+      "photo": null,
+      "conservation": "IUCN: Data Deficient (2010, vía Eschmeyer). Sin categoría RCE verificada. La guía Sernapesca/TNC registra población reducida.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Nombre válido en Eschmeyer. La guía Sernapesca/TNC señala reducción poblacional y recomienda no capturarlo con línea."
+    },
+    {
+      "id": "apanao",
+      "scientificName": "Hemilutjanus macrophthalmos",
+      "commonName": "apañao",
+      "aliases": [
+        "ojo de uva",
+        "apañado"
+      ],
+      "englishName": "Grape-eye seabass",
+      "family": "Malakichthyidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Eschmeyer's Catalog of Fishes, spid 20973 — https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=20973 (Perú a Chile)",
+      "photo": null,
+      "conservation": "IUCN: Data Deficient (2010, vía Eschmeyer). Sin categoría RCE verificada. La guía Sernapesca/TNC registra población reducida.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Nombre válido en Eschmeyer. Familia Malakichthyidae según Smith et al. 2022 (Zootaxa), no Serranidae como figura en fuentes antiguas. La guía Sernapesca/TNC recomienda devolución."
+    },
+    {
+      "id": "vieja-tiuque",
+      "scientificName": "Acanthistius pictus",
+      "commonName": "vieja tiuque",
+      "aliases": [
+        "tiuque"
+      ],
+      "englishName": "brick seabass",
+      "family": "Serranidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Gayana 2016, ampliación de rango en aguas chilenas — https://gayana.cl/index.php/gn/article/view/214/53 ; Pequeño et al.: 16°S a 26°S",
+      "photo": null,
+      "conservation": "IUCN: Least Concern (2010, vía Eschmeyer). Sin categoría RCE verificada. La guía Sernapesca/TNC registra población reducida.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Nombre válido en Eschmeyer (spid 22404). El rango publicado (16°S-26°S) es anterior al registro de ampliación de Gayana 2016; por eso el rango numérico debe recalcularse con GBIF y no copiarse de la literatura."
+    },
+    {
+      "id": "pejesapo",
+      "scientificName": "Sicyases sanguineus",
+      "commonName": "pejesapo",
+      "aliases": [
+        "pejesapo"
+      ],
+      "englishName": "",
+      "family": "Gobiesocidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (solo Chile) — https://www.fishbase.se/summary/Sicyases-sanguineus.html",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada. La guía Sernapesca/TNC registra población reducida.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre válido en Eschmeyer (spid 13355). Especie intermareal de sustrato vertical; objetivo principal de pesca submarina más que de línea. Sin nombre en inglés confirmado."
+    },
+    {
+      "id": "tomoyo",
+      "scientificName": "Labrisomus philippii",
+      "commonName": "tomoyo",
+      "aliases": [
+        "chalaco"
+      ],
+      "englishName": "",
+      "family": "Labrisomidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (trata el grupo a nivel de familia: 'sur de Chile al centro del Perú')",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno. La guía Sernapesca/TNC identifica el grupo solo como Labrisomidae, sin especie, porque varias especies se confunden a simple vista; el taxón del catálogo es una asignación provisional al representante más citado. Debe revisarse antes de publicar."
+    },
+    {
+      "id": "rollizo",
+      "scientificName": "Pinguipes chilensis",
+      "commonName": "rollizo",
+      "aliases": [
+        "rollizo"
+      ],
+      "englishName": "Chilean sandperch",
+      "family": "Pinguipedidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase: Tumbes (Perú) a Magallanes — https://www.fishbase.se/summary/pinguipes-chilensis.html",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Nombre válido en Eschmeyer (spid 46338)."
+    },
+    {
+      "id": "cabrilla-comun",
+      "scientificName": "Paralabrax humeralis",
+      "commonName": "cabrilla común",
+      "aliases": [
+        "cabrilla",
+        "cabrilla española"
+      ],
+      "englishName": "Peruvian sea bass",
+      "family": "Serranidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (sur de Chile al Perú; hasta 300 m de profundidad)",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno. La guía Sernapesca/TNC la lista como 'Cabrilla común' con ese binomio."
+    },
+    {
+      "id": "bilagay",
+      "scientificName": "Chirodactylus variegatus",
+      "commonName": "bilagay",
+      "aliases": [
+        "pintacha",
+        "Cheilodactylus variegatus"
+      ],
+      "englishName": "Peruvian morwong",
+      "family": "Latridae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase: Paita (Perú) a Talcahuano — https://www.fishbase.se/summary/Cheilodactylus-variegatus.html",
+      "photo": null,
+      "conservation": "IUCN: Not Evaluated (vía FishBase). Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Cambio de nombre confirmado: Eschmeyer 'Valid as Chirodactylus variegatus'; WoRMS AphiaID 312121 lo acepta y FishBase lo marca 'accepted · senior'. Familia Latridae (antes Cheilodactylidae)."
+    },
+    {
+      "id": "jerguilla",
+      "scientificName": "Aplodactylus punctatus",
+      "commonName": "jerguilla",
+      "aliases": [
+        "jerguilla"
+      ],
+      "englishName": "",
+      "family": "Aplodactylidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (sur de Chile al Perú)",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno. Herbívoro asociado a huirales."
+    },
+    {
+      "id": "sargo",
+      "scientificName": "Anisotremus scapularis",
+      "commonName": "sargo",
+      "aliases": [
+        "chita",
+        "sargo"
+      ],
+      "englishName": "Peruvian grunt",
+      "family": "Haemulidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (centro de Chile al Perú)",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno."
+    },
+    {
+      "id": "baunco",
+      "scientificName": "Girella laevifrons",
+      "commonName": "baunco",
+      "aliases": [
+        "alpargata",
+        "baunco"
+      ],
+      "englishName": "",
+      "family": "Kyphosidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (centro de Chile al Perú)",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno. La guía lo asocia a roqueríos de alto oleaje y baja profundidad."
+    },
+    {
+      "id": "blanquillo",
+      "scientificName": "Prolatilus jugularis",
+      "commonName": "blanquillo",
+      "aliases": [
+        "blanquillo del norte"
+      ],
+      "englishName": "",
+      "family": "Pinguipedidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Revisión sistemática de Pinguipedidae sudamericanos: Huacho, Perú (11°11'S) a Chiloé (43°43'S), citada en https://www.researchgate.net/publication/250037959",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno. El rango de la revisión sistemática es explícito y podría usarse como respaldo si GBIF no alcanza resolución."
+    },
+    {
+      "id": "robalo",
+      "scientificName": "Eleginops maclovinus",
+      "commonName": "róbalo",
+      "aliases": [
+        "robalo",
+        "róbalo patagónico"
+      ],
+      "englishName": "Patagonian blennie",
+      "family": "Eleginopidae",
+      "waters": [
+        "mar",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase: Valparaíso (Chile) y Patagonia argentina hasta Tierra del Fuego, 32°S-57°S — https://www.fishbase.se/summary/Eleginops-maclovinus.html",
+      "photo": null,
+      "conservation": "IUCN: Not Evaluated (vía FishBase). Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Nombre válido. Única especie de la familia. Eurihalino: penetra estuarios y desembocaduras, de ahí 'estuario' en waters. El rango de FishBase es global y excede Chile por el lado argentino."
+    },
+    {
+      "id": "cascajo",
+      "scientificName": "Sebastes oculatus",
+      "commonName": "cascajo",
+      "aliases": [
+        "cabrilla",
+        "cascajo"
+      ],
+      "englishName": "Patagonian redfish",
+      "family": "Sebastidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Guía de peces litorales Sernapesca/TNC 2020 — https://www.sernapesca.cl/sites/default/files/librillo_peces_litorales_de_chile_edicion_2020.pdf (Chile, Perú y Argentina; hasta 300 m)",
+      "photo": null,
+      "conservation": "Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "NOMBRE NO VERIFICADO en Eschmeyer en este turno. Vivíparo con fertilización interna."
+    },
+    {
+      "id": "trucha-arcoiris",
+      "scientificName": "Oncorhynchus mykiss",
+      "commonName": "trucha arcoíris",
+      "aliases": [
+        "trucha arco iris",
+        "arcoíris"
+      ],
+      "englishName": "rainbow trout",
+      "family": "Salmonidae",
+      "waters": [
+        "rio",
+        "lago",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, medidas de pesca recreativa para salmonídeas — https://www.sernapesca.cl/manuales_y_publicaciones/temporadas-de-pesca-recreativa-en-chile/ (ficha FishBase no consultada este turno)",
+      "photo": null,
+      "conservation": "Especie introducida, regulada: temporada oficial de aguas continentales (D.S. 320/1981) y medidas regionales por resolución. Sin categoría RCE por ser exótica.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Ampliamente sembrada y asilvestrada; también escapa de centros de cultivo. Cupo general 3 ejemplares/día."
+    },
+    {
+      "id": "trucha-cafe",
+      "scientificName": "Salmo trutta",
+      "commonName": "trucha café",
+      "aliases": [
+        "trucha marrón",
+        "trucha común",
+        "trucha de mar"
+      ],
+      "englishName": "brown trout",
+      "family": "Salmonidae",
+      "waters": [
+        "rio",
+        "lago",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, medidas de pesca recreativa para salmonídeas — https://www.sernapesca.cl/manuales_y_publicaciones/temporadas-de-pesca-recreativa-en-chile/",
+      "photo": null,
+      "conservation": "Especie introducida, regulada por temporada y medidas regionales (D.S. 320/1981). Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Forma anádroma ('trucha de mar') en ríos australes; por eso estuario en waters."
+    },
+    {
+      "id": "salmon-chinook",
+      "scientificName": "Oncorhynchus tshawytscha",
+      "commonName": "salmón chinook",
+      "aliases": [
+        "chinook",
+        "salmón real",
+        "salmón rey"
+      ],
+      "englishName": "chinook salmon",
+      "family": "Salmonidae",
+      "waters": [
+        "rio",
+        "estuario",
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, medidas de pesca recreativa — https://www.sernapesca.cl/manuales_y_publicaciones/temporadas-de-pesca-recreativa-en-chile/ (hay medidas específicas por región en el documento de medidas de administración)",
+      "photo": null,
+      "conservation": "Especie introducida con régimen especial: en varias regiones australes no tiene cupo ni talla y en algunos tramos se exige retener el ejemplar. Verificar resolución regional vigente.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Poblaciones asilvestradas autosostenidas en Aysén y Magallanes; es el salmón de río más buscado y el de mayor conflicto con la trucha nativa."
+    },
+    {
+      "id": "salmon-coho",
+      "scientificName": "Oncorhynchus kisutch",
+      "commonName": "salmón coho",
+      "aliases": [
+        "coho",
+        "salmón plateado"
+      ],
+      "englishName": "coho salmon",
+      "family": "Salmonidae",
+      "waters": [
+        "rio",
+        "estuario",
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, reglamentos de pesca recreativa por región — https://www.subpesca.cl/portal/normativa/Regulaciones-de-pesca-recreativa/Reglamentos-pesca-recreativa/",
+      "photo": null,
+      "conservation": "Especie introducida con reglamento específico en la Región de Los Lagos y otras (D.Z.P. XI). Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Poblaciones silvestres mayormente dependientes de escapes de cultivo."
+    },
+    {
+      "id": "salmon-atlantico",
+      "scientificName": "Salmo salar",
+      "commonName": "salmón atlántico",
+      "aliases": [
+        "salmón del Atlántico"
+      ],
+      "englishName": "Atlantic salmon",
+      "family": "Salmonidae",
+      "waters": [
+        "rio",
+        "estuario",
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Subpesca, reglamentos de pesca recreativa (existe reglamento específico para salmón atlántico) — https://www.subpesca.cl/portal/normativa/Regulaciones-de-pesca-recreativa/Reglamentos-pesca-recreativa/",
+      "photo": null,
+      "conservation": "Especie introducida con reglamento específico. Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Reproducción natural limitada; capturas dependen sobre todo de escapes."
+    },
+    {
+      "id": "trucha-de-arroyo",
+      "scientificName": "Salvelinus fontinalis",
+      "commonName": "trucha de arroyo",
+      "aliases": [
+        "fontinalis",
+        "trucha de manantial"
+      ],
+      "englishName": "brook trout",
+      "family": "Salmonidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, medidas para salmonídeas — https://www.sernapesca.cl/manuales_y_publicaciones/temporadas-de-pesca-recreativa-en-chile/",
+      "photo": null,
+      "conservation": "Especie introducida, regulada por temporada. Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Presencia restringida a cursos fríos; menos extendida que las truchas arcoíris y café."
+    },
+    {
+      "id": "pejerrey-argentino",
+      "scientificName": "Odontesthes bonariensis",
+      "commonName": "pejerrey argentino",
+      "aliases": [
+        "pejerrey bonaerense",
+        "pejerrey de escamas grandes"
+      ],
+      "englishName": "Argentine silverside",
+      "family": "Atherinopsidae",
+      "waters": [
+        "lago",
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, medidas de administración de pesca recreativa (aparece con veda y talla en lagos y embalses) — https://www.sernapesca.cl/manuales_y_publicaciones/temporadas-de-pesca-recreativa-en-chile/",
+      "photo": null,
+      "conservation": "Especie introducida con veda y talla mínima en aguas calmadas (lagos, lagunas, embalses, tranques). Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Confundible con los pejerreyes nativos del género Basilichthys; el hábitat (aguas calmadas) y el tamaño ayudan a separarlos."
+    },
+    {
+      "id": "carpa-comun",
+      "scientificName": "Cyprinus carpio",
+      "commonName": "carpa común",
+      "aliases": [
+        "carpa"
+      ],
+      "englishName": "common carp",
+      "family": "Cyprinidae",
+      "waters": [
+        "lago",
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Especie introducida sin medida de administración específica verificada. Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Sin cupo ni talla publicados en la normativa de pesca recreativa; captura libre salvo regla regional."
+    },
+    {
+      "id": "carpin-dorado",
+      "scientificName": "Carassius auratus",
+      "commonName": "carpín dorado",
+      "aliases": [
+        "carassio",
+        "pez dorado",
+        "goldfish"
+      ],
+      "englishName": "goldfish",
+      "family": "Cyprinidae",
+      "waters": [
+        "lago",
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Especie introducida sin medida de administración verificada. Sin categoría RCE.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Se incluye sobre todo para identificación; rara vez objetivo dirigido."
+    },
+    {
+      "id": "tenca",
+      "scientificName": "Tinca tinca",
+      "commonName": "tenca",
+      "aliases": [
+        "tenca"
+      ],
+      "englishName": "tench",
+      "family": "Tincidae",
+      "waters": [
+        "lago",
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Especie introducida sin medida de administración verificada. Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Familia Tincidae en clasificaciones recientes, antes Cyprinidae. Presencia acotada al sur de Chile."
+    },
+    {
+      "id": "gambusia",
+      "scientificName": "Gambusia holbrooki",
+      "commonName": "gambusia",
+      "aliases": [
+        "pececillo del mosquito",
+        "Gambusia affinis"
+      ],
+      "englishName": "eastern mosquitofish",
+      "family": "Poeciliidae",
+      "waters": [
+        "rio",
+        "lago",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Especie introducida sin medida de administración. Sin categoría RCE.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Se incluye solo para identificación: 2-5 cm, muy abundante en bordes de canales y acequias. Muchos registros chilenos antiguos figuran como G. affinis."
+    },
+    {
+      "id": "black-bass",
+      "scientificName": "Micropterus salmoides",
+      "commonName": "black bass",
+      "aliases": [
+        "lobina negra",
+        "perca americana"
+      ],
+      "englishName": "largemouth bass",
+      "family": "Centrarchidae",
+      "waters": [
+        "lago",
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Especie introducida sin medida de administración verificada. Sin categoría RCE.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Presencia localizada en embalses y lagunas del centro-sur."
+    },
+    {
+      "id": "lamprea-de-agua-dulce",
+      "scientificName": "Mordacia lapicida",
+      "commonName": "lamprea de agua dulce",
+      "aliases": [
+        "lamprea"
+      ],
+      "englishName": "Chilean lamprey",
+      "family": "Mordaciidae",
+      "waters": [
+        "rio",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011, con vigencia declarada hasta 05-10-2026. Renovación NO verificada; hoy 16-12-2026 el decreto aparece vencido.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Parásita de peces en fase adulta."
+    },
+    {
+      "id": "pocha",
+      "scientificName": "Cheirodon pisciculus",
+      "commonName": "pocha",
+      "aliases": [
+        "pocha"
+      ],
+      "englishName": "",
+      "family": "Characidae",
+      "waters": [
+        "rio",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Pez pequeño de cardumen, zona central."
+    },
+    {
+      "id": "pocha-del-sur",
+      "scientificName": "Cheirodon australe",
+      "commonName": "pocha del sur",
+      "aliases": [
+        "pocha"
+      ],
+      "englishName": "",
+      "family": "Characidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "pochita",
+      "scientificName": "Cheirodon kiliani",
+      "commonName": "pochita",
+      "aliases": [
+        "pocha",
+        "Cheirodon kiliana"
+      ],
+      "englishName": "",
+      "family": "Characidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Grafía dudosa: el decreto escribe 'Cheirodon kiliana'; la forma más citada en literatura es kiliani. Verificar en Eschmeyer antes de publicar."
+    },
+    {
+      "id": "pocha-de-los-lagos",
+      "scientificName": "Cheirodon galusdae",
+      "commonName": "pocha de los lagos",
+      "aliases": [
+        "pocha"
+      ],
+      "englishName": "",
+      "family": "Characidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "bagre-grande",
+      "scientificName": "Nematogenys inermis",
+      "commonName": "bagre grande",
+      "aliases": [
+        "bagre",
+        "bagre de río"
+      ],
+      "englishName": "",
+      "family": "Nematogenyidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación). Especie monogenérica.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Único representante de su familia."
+    },
+    {
+      "id": "bagrecito-bullockia",
+      "scientificName": "Bullockia maldonadoi",
+      "commonName": "bagrecito",
+      "aliases": [
+        "bagrecito"
+      ],
+      "englishName": "",
+      "family": "Trichomycteridae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. El epíteto aparece como 'maldonadoi' en el decreto."
+    },
+    {
+      "id": "bagrecito-areolatus",
+      "scientificName": "Trichomycterus areolatus",
+      "commonName": "bagrecito",
+      "aliases": [
+        "bagre",
+        "bagrecito"
+      ],
+      "englishName": "",
+      "family": "Trichomycteridae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. El decreto escribe 'aerolatus'; la grafía correcta es areolatus."
+    },
+    {
+      "id": "bagrecito-chiltoni",
+      "scientificName": "Trichomycterus chiltoni",
+      "commonName": "bagrecito",
+      "aliases": [
+        "bagrecito"
+      ],
+      "englishName": "",
+      "family": "Trichomycteridae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "bagrecito-rivulatus",
+      "scientificName": "Trichomycterus rivulatus",
+      "commonName": "bagrecito",
+      "aliases": [
+        "bagre",
+        "bagrecito"
+      ],
+      "englishName": "",
+      "family": "Trichomycteridae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. El género Trichomycterus está en revisión activa y varios nombres chilenos podrían cambiar."
+    },
+    {
+      "id": "bagrecito-chungaraensis",
+      "scientificName": "Trichomycterus chungaraensis",
+      "commonName": "bagrecito",
+      "aliases": [
+        "bagrecito del Chungará"
+      ],
+      "englishName": "",
+      "family": "Trichomycteridae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Endémica del altiplano de Arica y Parinacota."
+    },
+    {
+      "id": "bagrecito-laucaensis",
+      "scientificName": "Trichomycterus laucaensis",
+      "commonName": "bagrecito",
+      "aliases": [
+        "bagrecito del Lauca"
+      ],
+      "englishName": "",
+      "family": "Trichomycteridae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Cuenca del Lauca."
+    },
+    {
+      "id": "tollo-de-agua-dulce-nahuelbutaensis",
+      "scientificName": "Diplomystes nahuelbutaensis",
+      "commonName": "tollo de agua dulce",
+      "aliases": [
+        "tollo",
+        "bagre"
+      ],
+      "englishName": "",
+      "family": "Diplomystidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Cuencas de la cordillera de Nahuelbuta."
+    },
+    {
+      "id": "tollo-de-agua-dulce-chilensis",
+      "scientificName": "Diplomystes chilensis",
+      "commonName": "tollo de agua dulce",
+      "aliases": [
+        "tollo",
+        "bagre de agua dulce"
+      ],
+      "englishName": "",
+      "family": "Diplomystidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación). Hay ficha RCE que la consigna 'En Peligro' de la V a la IX Región; cita IUCN 'EN'.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Ficha RCE disponible en https://clasificacionespecies.mma.gob.cl/wp-content/uploads/2019/10/Diplomystes_chilensis_P03R4_RCE_CORREGIDO.pdf. Nombre no reverificado en este turno."
+    },
+    {
+      "id": "bagre-camposensis",
+      "scientificName": "Diplomystes camposensis",
+      "commonName": "bagre",
+      "aliases": [
+        "tollo",
+        "bagre de agua dulce"
+      ],
+      "englishName": "",
+      "family": "Diplomystidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "puye-chico",
+      "scientificName": "Galaxias globiceps",
+      "commonName": "puye chico",
+      "aliases": [
+        "puye"
+      ],
+      "englishName": "",
+      "family": "Galaxiidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. El listado de Sernapesca indica que su pesca está prohibida 'de Arica a Magallanes'."
+    },
+    {
+      "id": "peladilla-zebra",
+      "scientificName": "Aplochiton zebra",
+      "commonName": "peladilla",
+      "aliases": [
+        "farionela",
+        "peladilla"
+      ],
+      "englishName": "zebra trout",
+      "family": "Galaxiidae",
+      "waters": [
+        "rio",
+        "lago",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Anádroma; de ahí estuario."
+    },
+    {
+      "id": "peladilla-taeniatus",
+      "scientificName": "Aplochiton taeniatus",
+      "commonName": "peladilla",
+      "aliases": [
+        "farionela",
+        "peladilla"
+      ],
+      "englishName": "",
+      "family": "Galaxiidae",
+      "waters": [
+        "rio",
+        "lago",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Muy difícil de separar de A. zebra sin revisión."
+    },
+    {
+      "id": "karachi-agassii",
+      "scientificName": "Orestias agassii",
+      "commonName": "karachi",
+      "aliases": [
+        "karachi"
+      ],
+      "englishName": "",
+      "family": "Cyprinodontidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Grupo andino de gran confusión taxonómica."
+    },
+    {
+      "id": "karachi-chungarensis",
+      "scientificName": "Orestias chungarensis",
+      "commonName": "karachi",
+      "aliases": [
+        "karachi del Chungará"
+      ],
+      "englishName": "",
+      "family": "Cyprinodontidae",
+      "waters": [
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Endémica del lago Chungará."
+    },
+    {
+      "id": "karachi-laucaensis",
+      "scientificName": "Orestias laucaensis",
+      "commonName": "karachi",
+      "aliases": [
+        "karachi del Lauca"
+      ],
+      "englishName": "",
+      "family": "Cyprinodontidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "karachi-ascotanensis",
+      "scientificName": "Orestias ascotanensis",
+      "commonName": "karachi",
+      "aliases": [
+        "karachi de Ascotán"
+      ],
+      "englishName": "",
+      "family": "Cyprinodontidae",
+      "waters": [
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Endémica del salar de Ascotán."
+    },
+    {
+      "id": "karachi-parinacotensis",
+      "scientificName": "Orestias parinacotensis",
+      "commonName": "karachi",
+      "aliases": [
+        "karachi de Parinacota"
+      ],
+      "englishName": "",
+      "family": "Cyprinodontidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Endémica de la zona de Parinacota."
+    },
+    {
+      "id": "pejerrey-del-norte",
+      "scientificName": "Basilichthys microlepidotus",
+      "commonName": "pejerrey del norte",
+      "aliases": [
+        "pejerrey",
+        "pejerrey de río",
+        "Basilichthys australis"
+      ],
+      "englishName": "",
+      "family": "Atherinopsidae",
+      "waters": [
+        "rio",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Basilichthys australis se trata a menudo como sinónimo; verificar en Eschmeyer antes de fusionar."
+    },
+    {
+      "id": "pejerrey-semotilus",
+      "scientificName": "Basilichthys semotilus",
+      "commonName": "pejerrey",
+      "aliases": [
+        "pejerrey",
+        "pejerrey del norte"
+      ],
+      "englishName": "",
+      "family": "Atherinopsidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Zona norte."
+    },
+    {
+      "id": "cauque-del-maule",
+      "scientificName": "Odontesthes mauleanum",
+      "commonName": "cauque del Maule",
+      "aliases": [
+        "cauque",
+        "pejerrey del Maule"
+      ],
+      "englishName": "",
+      "family": "Atherinopsidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. El género Odontesthes incluye también introducidos: no confundir con O. bonariensis."
+    },
+    {
+      "id": "cauque-del-norte",
+      "scientificName": "Odontesthes brevianalis",
+      "commonName": "cauque del norte",
+      "aliases": [
+        "cauque"
+      ],
+      "englishName": "",
+      "family": "Atherinopsidae",
+      "waters": [
+        "rio",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "trucha-negra",
+      "scientificName": "Percichthys melanops",
+      "commonName": "trucha negra",
+      "aliases": [
+        "perca",
+        "trucha criolla"
+      ],
+      "englishName": "",
+      "family": "Percichthyidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Nativa: no confundir con las truchas introducidas pese al nombre común."
+    },
+    {
+      "id": "carmelita-de-concepcion",
+      "scientificName": "Percilia irwini",
+      "commonName": "carmelita de Concepción",
+      "aliases": [
+        "carmelita"
+      ],
+      "englishName": "",
+      "family": "Perciliidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Muy pequeña, cuencas del Biobío hacia el sur."
+    },
+    {
+      "id": "carmelita",
+      "scientificName": "Percilia gillissi",
+      "commonName": "carmelita",
+      "aliases": [
+        "carmelita"
+      ],
+      "englishName": "",
+      "family": "Perciliidae",
+      "waters": [
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "Sernapesca, listado de especies nativas protegidas — https://www.sernapesca.cl/app/uploads/2023/11/listado_especies_nativas_protegidas.pdf",
+      "photo": null,
+      "conservation": "Prohibida su captura por Decreto Ex. 878/2011 (vigencia hasta 05-10-2026, no verificada renovación).",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Zona central."
+    },
+    {
+      "id": "puye",
+      "scientificName": "Galaxias maculatus",
+      "commonName": "puye",
+      "aliases": [
+        "puye",
+        "puye colorado"
+      ],
+      "englishName": "common galaxias",
+      "family": "Galaxiidae",
+      "waters": [
+        "rio",
+        "estuario",
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878: sin prohibición de captura. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "media",
+      "notes": "Nombre no reverificado en este turno. Ampliamente distribuido y abundante; larvas marinas, adultos en ríos y estuarios. Es el galáxido que más se ve y el más confundible con G. globiceps."
+    },
+    {
+      "id": "puye-grande",
+      "scientificName": "Galaxias platei",
+      "commonName": "puye grande",
+      "aliases": [
+        "puye",
+        "puye de lago"
+      ],
+      "englishName": "",
+      "family": "Galaxiidae",
+      "waters": [
+        "lago",
+        "rio"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878: sin prohibición de captura. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Lacustre, talla mayor que G. maculatus."
+    },
+    {
+      "id": "perca",
+      "scientificName": "Percichthys trucha",
+      "commonName": "perca",
+      "aliases": [
+        "perca criolla",
+        "trucha criolla"
+      ],
+      "englishName": "",
+      "family": "Percichthyidae",
+      "waters": [
+        "rio",
+        "lago"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878: sin prohibición de captura. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. A diferencia de P. melanops, sí se captura y es objetivo deportivo en el sur."
+    },
+    {
+      "id": "lamprea-austral",
+      "scientificName": "Geotria australis",
+      "commonName": "lamprea austral",
+      "aliases": [
+        "lamprea de bolsa"
+      ],
+      "englishName": "pouched lamprey",
+      "family": "Geotriidae",
+      "waters": [
+        "rio",
+        "estuario",
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878 (que sí incluye a Mordacia lapicida). Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Anádroma. Su ausencia del decreto es un dato a confirmar, no una certeza."
+    },
+    {
+      "id": "pejerrey-de-mar",
+      "scientificName": "Odontesthes regia",
+      "commonName": "pejerrey de mar",
+      "aliases": [
+        "pejerrey",
+        "pejerrey de costa",
+        "pejerrey chico"
+      ],
+      "englishName": "Chilean silverside",
+      "family": "Atherinopsidae",
+      "waters": [
+        "mar",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878: sin prohibición de captura. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Objetivo masivo de pesca de orilla y de carnada. Muy confundible con los pejerreyes de agua dulce del género Basilichthys; el ambiente salino lo separa."
+    },
+    {
+      "id": "lisa",
+      "scientificName": "Mugil cephalus",
+      "commonName": "lisa",
+      "aliases": [
+        "lisa de mar",
+        "múgil"
+      ],
+      "englishName": "flathead grey mullet",
+      "family": "Mugilidae",
+      "waters": [
+        "mar",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878: sin prohibición de captura. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. El complejo M. cephalus está en revisión global y algunos registros chilenos podrían corresponder a otra especie del género. Se captura en desembocaduras y caletas."
+    },
+    {
+      "id": "anguila",
+      "scientificName": "Synbranchus marmoratus",
+      "commonName": "anguila",
+      "aliases": [
+        "anguila de agua dulce",
+        "anguila de barro"
+      ],
+      "englishName": "marbled swamp eel",
+      "family": "Synbranchidae",
+      "waters": [
+        "rio",
+        "estuario"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "No figura en el Decreto Ex. 878: sin prohibición de captura. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Asignación débil: no reverifiqué ni el nombre ni su presencia en Chile en este turno. En el norte y centro hay citas de 'anguila' que conviene contrastar antes de publicar."
+    },
+    {
+      "id": "jurel",
+      "scientificName": "Trachurus murphyi",
+      "commonName": "jurel",
+      "aliases": [
+        "jurel chileno",
+        "jurel del Pacífico sur"
+      ],
+      "englishName": "Chilean jack mackerel",
+      "family": "Carangidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Bajo régimen de pesca artesanal e industrial con cuota global anual; sin veda recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Captura incidental frecuente y carnada habitual. Especie de mayor desembarque del país."
+    },
+    {
+      "id": "cojinoba",
+      "scientificName": "Seriolella violacea",
+      "commonName": "cojinoba",
+      "aliases": [
+        "cojinoba del norte",
+        "palometa"
+      ],
+      "englishName": "palm ruff",
+      "family": "Centrolophidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Zona norte; se pesca desde embarcación y de orilla."
+    },
+    {
+      "id": "cabinza",
+      "scientificName": "Isacia conceptionis",
+      "commonName": "cabinza",
+      "aliases": [
+        "cabinza",
+        "cabinza del norte"
+      ],
+      "englishName": "cabinza grunt",
+      "family": "Haemulidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Rocosa y costera, zona centro-norte."
+    },
+    {
+      "id": "corvina",
+      "scientificName": "Cilus gilberti",
+      "commonName": "corvina",
+      "aliases": [
+        "corvina del Pacífico",
+        "corvina común"
+      ],
+      "englishName": "corvina drum",
+      "family": "Sciaenidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase, 6°S-37°S — https://www.fishbase.se/summary/Cilus-gilberti.html",
+      "photo": null,
+      "conservation": "IUCN: Data Deficient (evaluado 21-02-2020, vía FishBase). Bajo administración pesquera con veda y talla para el sector artesanal. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "alta",
+      "notes": "Nombre válido verificado en turno anterior. Objetivo deportivo de primer orden en el norte; su mejor rango es el de FishBase y excede Chile por el extremo norte."
+    },
+    {
+      "id": "congrio-colorado",
+      "scientificName": "Genypterus chilensis",
+      "commonName": "congrio colorado",
+      "aliases": [
+        "congrio",
+        "congrio chileno"
+      ],
+      "englishName": "red cusk-eel",
+      "family": "Ophidiidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sujeto a talla mínima y veda artesanal. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Muy buscado de noche desde orilla y embarcación."
+    },
+    {
+      "id": "congrio-negro",
+      "scientificName": "Genypterus maculatus",
+      "commonName": "congrio negro",
+      "aliases": [
+        "congrio"
+      ],
+      "englishName": "black cusk-eel",
+      "family": "Ophidiidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Menos frecuente que el colorado."
+    },
+    {
+      "id": "pejegallo",
+      "scientificName": "Callorhinchus callorynchus",
+      "commonName": "pejegallo",
+      "aliases": [
+        "pejegallo",
+        "gallo"
+      ],
+      "englishName": "American elephantfish",
+      "family": "Callorhinchidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Grafía del epíteto variable entre callorynchus y callorhynchus. Quimera, no pez óseo."
+    },
+    {
+      "id": "tollo",
+      "scientificName": "Mustelus whitneyi",
+      "commonName": "tollo",
+      "aliases": [
+        "tollo común",
+        "tollo del Pacífico"
+      ],
+      "englishName": "humpback smoothhound",
+      "family": "Triakidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. 'Tollo' es nombre común compartido por varios triakídos y por los bagres de agua dulce: riesgo alto de confusión."
+    },
+    {
+      "id": "pintarroja",
+      "scientificName": "Schroederichthys chilensis",
+      "commonName": "pintarroja",
+      "aliases": [
+        "pintarroja",
+        "tollo pintado"
+      ],
+      "englishName": "redspotted catshark",
+      "family": "Scyliorhinidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Captura incidental de fondo."
+    },
+    {
+      "id": "lenguado",
+      "scientificName": "Paralichthys adspersus",
+      "commonName": "lenguado",
+      "aliases": [
+        "lenguado común",
+        "lenguado del Pacífico"
+      ],
+      "englishName": "fine flounder",
+      "family": "Paralichthyidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sujeto a talla mínima y veda artesanal. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Fondo arenoso somero."
+    },
+    {
+      "id": "merluza-comun",
+      "scientificName": "Merluccius gayi",
+      "commonName": "merluza común",
+      "aliases": [
+        "merluza",
+        "merluza del sur"
+      ],
+      "englishName": "South Pacific hake",
+      "family": "Merlucciidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Una de las pesquerías más reguladas del país: veda, talla mínima y cuota. Sin categoría RCE verificada en este turno.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. La subespecie chilena es M. g. gayi; verificar si el catálogo debe llegar a subespecie."
+    },
+    {
+      "id": "sierra",
+      "scientificName": "Thyrsites atun",
+      "commonName": "sierra",
+      "aliases": [
+        "sierra",
+        "sierra del sur"
+      ],
+      "englishName": "snoek",
+      "family": "Gempylidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Muy buscada en el sur; se confunde con el 'bonito'."
+    },
+    {
+      "id": "bonito",
+      "scientificName": "Sarda chiliensis",
+      "commonName": "bonito",
+      "aliases": [
+        "bonito",
+        "cerraja",
+        "sarda"
+      ],
+      "englishName": "Eastern Pacific bonito",
+      "family": "Scombridae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. En Chile corresponde a la subespecie S. c. chiliensis; la asignación subespecífica está sin verificar."
+    },
+    {
+      "id": "caballa",
+      "scientificName": "Scomber japonicus",
+      "commonName": "caballa",
+      "aliases": [
+        "caballa",
+        "macarela"
+      ],
+      "englishName": "chub mackerel",
+      "family": "Scombridae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Bajo administración pesquera artesanal con cuota. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Algunas clasificaciones separan la población del Pacífico sur como S. australasicus: verificar."
+    },
+    {
+      "id": "anchoveta",
+      "scientificName": "Engraulis ringens",
+      "commonName": "anchoveta",
+      "aliases": [
+        "anchoveta",
+        "anchova"
+      ],
+      "englishName": "Peruvian anchoveta",
+      "family": "Engraulidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Pesquería con vedas reproductivas y cuota. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Uso principal recreativo es como carnada."
+    },
+    {
+      "id": "sardina-comun",
+      "scientificName": "Strangomera bentincki",
+      "commonName": "sardina común",
+      "aliases": [
+        "sardina",
+        "sardina del Pacífico sur"
+      ],
+      "englishName": "Chilean herring",
+      "family": "Clupeidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Pesquería con veda y cuota. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno."
+    },
+    {
+      "id": "pampanito",
+      "scientificName": "Stromateus stellatus",
+      "commonName": "pampanito",
+      "aliases": [
+        "pampanito",
+        "palometa"
+      ],
+      "englishName": "starry butterfish",
+      "family": "Stromateidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Pelágico costero, captura incidental."
+    },
+    {
+      "id": "borrachilla",
+      "scientificName": "Scartichthys viridis",
+      "commonName": "borrachilla",
+      "aliases": [
+        "borrachilla",
+        "borracho"
+      ],
+      "englishName": "",
+      "family": "Blenniidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Intermareal rocoso; se toma con la mano y se usa como carnada."
+    },
+    {
+      "id": "chucho",
+      "scientificName": "Myliobatis chilensis",
+      "commonName": "chucho",
+      "aliases": [
+        "chucho",
+        "batidor",
+        "raya águila"
+      ],
+      "englishName": "Chilean eagle ray",
+      "family": "Myliobatidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Captura de orilla; cuidado con el aguijón."
+    },
+    {
+      "id": "tembladera",
+      "scientificName": "Discopyge tschudii",
+      "commonName": "tembladera",
+      "aliases": [
+        "tembladera",
+        "raya eléctrica"
+      ],
+      "englishName": "Apron ray",
+      "family": "Narcinidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": false,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Eléctrica; descarga perceptible al manipularla."
+    },
+    {
+      "id": "bacalao-de-profundidad",
+      "scientificName": "Dissostichus eleginoides",
+      "commonName": "bacalao de profundidad",
+      "aliases": [
+        "bacalao",
+        "patagonian toothfish"
+      ],
+      "englishName": "Patagonian toothfish",
+      "family": "Nototheniidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Pesquería con cuota y estricta trazabilidad; certificación MSC. Sin categoría RCE verificada en este turno.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Deportivamente marginal por la profundidad, pero muy buscado donde hay acceso."
+    },
+    {
+      "id": "tiburon-azul",
+      "scientificName": "Prionace glauca",
+      "commonName": "tiburón azul",
+      "aliases": [
+        "tiburón azul",
+        "tintorera"
+      ],
+      "englishName": "blue shark",
+      "family": "Carcharhinidae",
+      "waters": [
+        "mar"
+      ],
+      "latMin": null,
+      "latMax": null,
+      "estimated": false,
+      "distributionSource": "FishBase (ficha no consultada este turno)",
+      "photo": null,
+      "conservation": "Sin medida recreativa específica verificada. Sin categoría RCE verificada.",
+      "recreational": true,
+      "confidence": "baja",
+      "notes": "Nombre no reverificado en este turno. Captura desde embarcación; aleteo reglamentado aparte."
+    }
+  ]
+}
