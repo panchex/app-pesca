@@ -8,3 +8,4 @@
 ## Respaldo y assets de mapas
 - `backup.sh` + `systemd/app-pesca-backup.{service,timer}`: respaldo diario de PostgreSQL con prueba de restauración (ver `docs/server.md`).
 - `fetch-map-assets.sh`: instala glyphs y sprites de Protomaps en `/mapas/fonts` y `/mapas/sprites`.
+- `install-node.sh`: instala Node 22 desde nodejs.org con verificación sha256 (Debian solo trae 20).

@@ -36,7 +36,7 @@ for (const [name, cache] of [
         cacheControl: false,
         list: false,
         dotfiles: 'deny',
-        setHeaders: (res) => res.setHeader('Cache-Control', cache),
+        setHeaders: (reply) => { reply.header('Cache-Control', cache); },
       });
     },
     { prefix: '' },

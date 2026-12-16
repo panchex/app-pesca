@@ -5,6 +5,7 @@
 # y recuerda el commit malo para no reintentarlo cada 2 minutos. Las migraciones NO se revierten:
 # deben ser compatibles hacia atrás.
 set -euo pipefail
+export PATH=/usr/local/bin:$PATH  # Node 22 de infra/install-node.sh antes que el de Debian
 
 REPO="${DEPLOY_DIR:-/srv/app-pesca/deploy}"
 SVC_USER="${SVC_USER:-dev}"

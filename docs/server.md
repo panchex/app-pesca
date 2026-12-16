@@ -58,7 +58,7 @@ Cloudflare: hay una regla de caché que omite la caché para `/updates/*`.
 - Cuentas (RF-20), respaldo en la nube (RF-21) y el resto de la Fase 2: no existen.
 - La migración `001_init.sql` se aplicó sin errores, pero sus tablas no tienen código que las use.
 - Copia externa del respaldo de la base: sin hacer (el respaldo local sí existe, ver abajo).
-- Node 20: una dependencia transitiva pide Node 22. Hoy funciona; conviene subir a Node 22 antes de agregar rutas.
+- Node 22 LTS instalado con infra/install-node.sh (tarball oficial verificado con sha256, en /opt, enlazado en /usr/local/bin); las unidades usan /usr/local/bin/node. Si se actualiza, repetir el script con la nueva versión v22.
 - Correo transaccional: lo decide el dueño.
 - No se probó una actualización completa de la app contra el servidor desde un teléfono.
 
