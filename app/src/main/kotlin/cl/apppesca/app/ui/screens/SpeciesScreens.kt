@@ -128,7 +128,8 @@ fun SpeciesDetailScreen(nav: NavController, id: String) {
                 s.family?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.especie_familia, it)) }
                 if (s.aliases.isNotEmpty()) Text(stringResource(R.string.especie_otros_nombres, s.aliases.joinToString()))
                 s.englishName?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.especie_ingles, it)) }
-                if (s.waters.isNotEmpty()) Text(stringResource(R.string.especie_ambientes, s.waters.joinToString { waterName(it) }))
+                val names = s.waters.map { waterName(it) }
+                if (names.isNotEmpty()) Text(stringResource(R.string.especie_ambientes, names.joinToString()))
             }
 
             SectionCard(stringResource(R.string.especie_distribucion)) {
