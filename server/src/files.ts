@@ -22,10 +22,15 @@ app.addHook('onResponse', async (req, reply) => {
   }
 });
 
-for (const [name, cache] of [
-  ['mapas', 'public, max-age=3600'],
-  ['updates', 'no-cache'],
-] as const) {
+// Caché por carpeta. /datos: los archivos versionados son inmutables; solo index.json se revalida.
+const inmutable = 'public, max-age=31536000, immutable';
+const carpetas: [string, (ruta: string) => string][] = [
+  ['mapas', () => 'public, max-age=3600'],
+  ['updates', () => 'no-cache'],
+  ['mareas', () => 'public, max-age=3600'],
+  ['datos', (ruta) => (ruta.endsWith('index.json') ? 'no-cache' : inmutable)],
+];
+for (const [name, cacheDe] of carpetas) {
   app.register(
     async (scope) => {
       await scope.register(fastifyStatic, {
@@ -36,7 +41,7 @@ for (const [name, cache] of [
         cacheControl: false,
         list: false,
         dotfiles: 'deny',
-        setHeaders: (reply) => { reply.header('Cache-Control', cache); },
+        setHeaders: (reply, ruta) => { reply.header('Cache-Control', cacheDe(String(ruta))); },
       });
     },
     { prefix: '' },
