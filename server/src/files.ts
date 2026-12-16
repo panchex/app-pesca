@@ -12,6 +12,16 @@ if (!root) {
 
 const app = Fastify({ logger: true, trustProxy: true });
 
+// Registro de las consultas a /updates con el User-Agent: sirve para confirmar qué versión de la app preguntó.
+app.addHook('onResponse', async (req, reply) => {
+  if (req.url.startsWith('/updates/')) {
+    req.log.info(
+      { ua: req.headers['user-agent'], status: reply.statusCode, url: req.url.split('?')[0] },
+      'updates',
+    );
+  }
+});
+
 for (const [name, cache] of [
   ['mapas', 'public, max-age=3600'],
   ['updates', 'no-cache'],

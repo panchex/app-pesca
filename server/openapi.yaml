@@ -1,0 +1,36 @@
+openapi: 3.1.0
+info:
+  title: app-pesca API
+  version: 0.1.0
+  description: |
+    Contrato entre la app y el servidor. Todas las rutas van bajo /api.
+    Hoy solo existe /health. Cuentas (RF-20) y respaldo en la nube (RF-21) se agregan por pull request,
+    para que el agente de la app revise el contrato antes de implementarlo.
+    Límite propuesto para respaldos: 50 MB sin fotos.
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: Estado de la API y de la base de datos
+      responses:
+        "200":
+          description: La API y la base responden
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, db]
+                properties:
+                  ok: { type: boolean, const: true }
+                  db: { type: boolean, const: true }
+        "503":
+          description: La API responde pero la base de datos no
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, db]
+                properties:
+                  ok: { type: boolean, const: false }
+                  db: { type: boolean, const: false }
