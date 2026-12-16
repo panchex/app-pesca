@@ -23,6 +23,7 @@ for (const [name, cache] of [
         prefix: `/${name}/`,
         acceptRanges: true,
         index: false,
+        cacheControl: false,
         list: false,
         dotfiles: 'deny',
         setHeaders: (res) => res.setHeader('Cache-Control', cache),
