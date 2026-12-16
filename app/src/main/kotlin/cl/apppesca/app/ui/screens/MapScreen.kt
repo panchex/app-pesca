@@ -115,16 +115,21 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
     var failed by remember { mutableStateOf(false) }
     val useFallback = failed || !wantStyleUrl
 
-    val baseFile by produceState<java.io.File?>(null) { value = withContext(Dispatchers.IO) { c.baseMap.file() } }
+    // Sin red o con el mapa en línea apagado: mapa base del APK más las provincias bajadas del servidor.
+    val serverZones by c.serverMaps.zones.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { c.serverMaps.refresh() }
+    val localFiles by produceState(emptyList<java.io.File>(), serverZones) {
+        value = withContext(Dispatchers.IO) { listOfNotNull(c.baseMap.file()) + c.serverMaps.completedFiles() }
+    }
     val attribution = when {
         !useFallback -> OnlineMap.ATTRIBUTION
-        baseFile != null -> c.baseMap.info?.attribution.orEmpty()
+        localFiles.isNotEmpty() -> c.baseMap.info?.attribution ?: "© colaboradores de OpenStreetMap"
         else -> ""
     }
     val darkMap = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val fallbackJson = remember(baseFile, darkMap) {
-        baseFile?.let { MapStyle.forLocalFile(it.absolutePath, c.baseMap.info?.attribution.orEmpty(), darkMap) }
-            ?: emptyStyle(darkMap)
+    val fallbackJson = remember(localFiles, darkMap) {
+        if (localFiles.isEmpty()) emptyStyle(darkMap)
+        else MapStyle.forLocalFiles(localFiles.map { it.absolutePath }, c.baseMap.info?.attribution ?: "© colaboradores de OpenStreetMap", darkMap)
     }
 
     val mapView = remember {

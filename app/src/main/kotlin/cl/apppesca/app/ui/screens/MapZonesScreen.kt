@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,11 +31,13 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +51,8 @@ import cl.apppesca.app.data.UiSettings
 import cl.apppesca.app.platform.OfflineMaps
 import cl.apppesca.app.platform.OfflineZone
 import cl.apppesca.app.platform.OnlineMap
+import cl.apppesca.app.platform.ServerMaps
+import kotlinx.coroutines.launch
 import cl.apppesca.app.ui.AppScaffold
 import cl.apppesca.app.ui.ConfirmDeleteDialog
 import cl.apppesca.app.ui.EmptyState
@@ -57,8 +62,11 @@ import cl.apppesca.app.ui.LocalMessage
 import cl.apppesca.core.maps.Bbox
 import cl.apppesca.core.maps.OfflineLimits
 
-/** Una fila descargable: una región entera o una provincia. */
-private data class ZoneItem(val key: String, val name: String, val bbox: Bbox)
+/** Una fila descargable: una región entera o una provincia ([provinces]: ids de provincia que cubre). */
+private data class ZoneItem(val key: String, val name: String, val bbox: Bbox, val provinces: List<Pair<String, String>>)
+
+/** Lo que el servidor propio tiene para una fila: tamaño total y zoom; null si no tiene nada. */
+private data class ServerOffer(val bytes: Long, val maxZoom: Int, val provinces: List<Pair<String, String>>)
 
 @Composable
 private fun detailLabel(maxZoom: Int): String = stringResource(
@@ -72,7 +80,8 @@ private fun detailLabel(maxZoom: Int): String = stringResource(
 private fun mb(bytes: Long) = fmt(bytes / 1_048_576.0, 1)
 
 /**
- * Mapas sin conexión por región y provincia (OpenFreeMap).
+ * Mapas sin conexión por región y provincia. Primero el servidor propio (provincias completas, sin tope
+ * de teselas); si no tiene la zona o no está configurado, OpenFreeMap.
  * Toca una región para ver sus provincias. Se puede bajar la región completa (menos detalle)
  * o una provincia (más detalle). Cada descarga la inicia el usuario y respeta el límite de
  * OpenFreeMap: máximo 3.000 teselas y 50 MB.
@@ -81,14 +90,29 @@ private fun mb(bytes: Long) = fmt(bytes / 1_048_576.0, 1)
 fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
     val c = LocalContainer.current
     val file = c.bundled.zones
-    val zones by c.offlineMaps.zones.collectAsStateWithLifecycle()
+    val ofmZones by c.offlineMaps.zones.collectAsStateWithLifecycle()
+    val srvZones by c.serverMaps.zones.collectAsStateWithLifecycle()
+    val index by c.serverMaps.index.collectAsStateWithLifecycle()
+    // Lo bajado del servidor y de OpenFreeMap en una sola lista (misma clave por provincia).
+    val zones = remember(ofmZones, srvZones) { ofmZones + srvZones }
     val message = LocalMessage.current
     val tooBig = stringResource(R.string.zonas_muy_grande)
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var toDelete by remember { mutableStateOf<ZoneItem?>(null) }
-    LaunchedEffect(Unit) { c.offlineMaps.refresh() }
+    var toConfirm by remember { mutableStateOf<Pair<ZoneItem, ServerOffer>?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { c.offlineMaps.refresh(); c.serverMaps.refresh() }
+
+    /** Primero el servidor propio; si no tiene la zona (o no hay servidor), OpenFreeMap. */
+    fun offer(z: ZoneItem): ServerOffer? {
+        val packs = z.provinces.mapNotNull { (id, name) -> index?.byId?.get(id)?.let { it to (id to name) } }
+        if (packs.isEmpty()) return null
+        return ServerOffer(packs.sumOf { it.first.sizeBytes }, packs.maxOf { it.first.maxZoom }, packs.map { it.second })
+    }
 
     fun download(z: ZoneItem) {
+        val o = offer(z)
+        if (o != null) { toConfirm = z to o; return }
         if (!c.offlineMaps.download(z.key, z.name, z.bbox)) message(tooBig)
     }
 
@@ -107,13 +131,14 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
                         stringResource(R.string.zonas_ocupado, mb(totalBytes)),
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                     )
+                    if (index?.byId?.isNotEmpty() == true) InfoNote(stringResource(R.string.zonas_servidor_nota), Modifier.padding(top = 8.dp))
                     if (!settings.onlineMap) InfoNote(stringResource(R.string.zonas_linea_apagado), Modifier.padding(top = 8.dp))
                 }
                 HorizontalDivider()
             }
             items(file.regions, key = { it.id }) { r ->
                 val open = expanded == r.id
-                val regionItem = ZoneItem("region:${r.id}", r.name, r.bbox)
+                val regionItem = ZoneItem("region:${r.id}", r.name, r.bbox, r.provinces.map { it.id to shortName(it.name) })
                 val downloadedHere = (listOf(regionItem.key) + r.provinces.map { "prov:${it.id}" }).count { zones[it]?.complete == true }
                 Column {
                     ListItem(
@@ -122,16 +147,17 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
                             val st = zones[regionItem.key]
                             Text(
                                 when {
-                                    st != null -> zoneStatus(regionItem, st)
+                                    st != null -> zoneStatus(regionItem, st, null)
                                     downloadedHere > 0 -> stringResource(R.string.zonas_descargadas_n, downloadedHere)
-                                    else -> stringResource(R.string.zonas_provincias_n, r.provinces.size)
+                                    else -> offer(regionItem)?.let { stringResource(R.string.zonas_servidor_tam, mb(it.bytes)) }
+                                        ?: stringResource(R.string.zonas_provincias_n, r.provinces.size)
                                 },
                                 color = if (st?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                ZoneAction(regionItem, zones[regionItem.key], ::download) { toDelete = it }
+                                ZoneAction(regionItem, zones[regionItem.key], offer(regionItem) != null, ::download) { toDelete = it }
                                 Icon(
                                     if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                                     contentDescription = stringResource(if (open) R.string.zonas_ocultar else R.string.zonas_ver_provincias),
@@ -143,7 +169,8 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
                     AnimatedVisibility(open) {
                         Column(Modifier.padding(start = 16.dp)) {
                             r.provinces.forEach { p ->
-                                ZoneRow(ZoneItem("prov:${p.id}", shortName(p.name), p.bbox), zones["prov:${p.id}"], ::download) { toDelete = it }
+                                val item = ZoneItem("prov:${p.id}", shortName(p.name), p.bbox, listOf(p.id to shortName(p.name)))
+                                ZoneRow(item, zones[item.key], offer(item), ::download) { toDelete = it }
                             }
                         }
                     }
@@ -162,8 +189,23 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
     toDelete?.let { z ->
         ConfirmDeleteDialog(
             stringResource(R.string.zonas_borrar_titulo), z.name,
-            onConfirm = { c.offlineMaps.delete(z.key); toDelete = null },
+            onConfirm = { c.offlineMaps.delete(z.key); c.serverMaps.delete(z.key); toDelete = null },
             onDismiss = { toDelete = null },
+        )
+    }
+    // Sin el tope de OpenFreeMap: se muestra el tamaño real y se pide confirmar antes de bajar.
+    toConfirm?.let { (z, o) ->
+        AlertDialog(
+            onDismissRequest = { toConfirm = null },
+            title = { Text(stringResource(R.string.zonas_confirmar_titulo, z.name)) },
+            text = { Text(stringResource(R.string.zonas_confirmar_texto, mb(o.bytes), o.provinces.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    toConfirm = null
+                    o.provinces.forEach { (id, name) -> scope.launch { c.serverMaps.download(id, name) } }
+                }) { Text(stringResource(R.string.zonas_descargar)) }
+            },
+            dismissButton = { TextButton(onClick = { toConfirm = null }) { Text(stringResource(R.string.cancelar)) } },
         )
     }
 }
@@ -172,12 +214,14 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
 private fun shortName(n: String) = n.replaceFirst(Regex("^Provincia (de la |de los |de las |del |de )", RegexOption.IGNORE_CASE), "")
 
 @Composable
-private fun zoneStatus(z: ZoneItem, state: OfflineZone?): String {
+private fun zoneStatus(z: ZoneItem, state: OfflineZone?, offer: ServerOffer?): String {
     val plan = remember(z.bbox) { OfflineLimits.plan(z.bbox) }
     return when {
+        state == null && offer != null -> stringResource(R.string.zonas_servidor_tam, mb(offer.bytes)) + " · " + detailLabel(offer.maxZoom)
         state == null -> plan?.let { detailLabel(it.maxZoom) } ?: stringResource(R.string.zonas_muy_grande)
         state.error == OfflineMaps.ERR_NET -> stringResource(R.string.zonas_error_red)
         state.error == OfflineMaps.ERR_SIZE -> stringResource(R.string.zonas_error_limite)
+        state.error == ServerMaps.ERR_CHECK -> stringResource(R.string.zonas_error_verificacion)
         state.error != null -> stringResource(R.string.zonas_error, state.error)
         state.complete -> stringResource(R.string.zonas_listo, mb(state.bytes), detailLabel(state.maxZoom))
         else -> stringResource(R.string.zonas_bajando, ((state.progress ?: 0f) * 100).toInt())
@@ -186,10 +230,10 @@ private fun zoneStatus(z: ZoneItem, state: OfflineZone?): String {
 
 /** Botón de la derecha: descargar, avance, reintentar o borrar. */
 @Composable
-private fun ZoneAction(z: ZoneItem, state: OfflineZone?, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
+private fun ZoneAction(z: ZoneItem, state: OfflineZone?, fromServer: Boolean, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
     val plan = remember(z.bbox) { OfflineLimits.plan(z.bbox) }
     when {
-        state == null -> IconButton(onClick = { onDownload(z) }, enabled = plan != null) {
+        state == null -> IconButton(onClick = { onDownload(z) }, enabled = fromServer || plan != null) {
             Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.zonas_descargar_x, z.name))
         }
         state.error != null -> IconButton(onClick = { onDownload(z) }) {
@@ -207,12 +251,12 @@ private fun ZoneAction(z: ZoneItem, state: OfflineZone?, onDownload: (ZoneItem) 
 }
 
 @Composable
-private fun ZoneRow(z: ZoneItem, state: OfflineZone?, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
+private fun ZoneRow(z: ZoneItem, state: OfflineZone?, offer: ServerOffer?, onDownload: (ZoneItem) -> Unit, onDelete: (ZoneItem) -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         headlineContent = { Text(z.name) },
         supportingContent = {
-            Text(zoneStatus(z, state), color = if (state?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(zoneStatus(z, state, offer), color = if (state?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         },
         leadingContent = {
             when {
@@ -221,7 +265,7 @@ private fun ZoneRow(z: ZoneItem, state: OfflineZone?, onDownload: (ZoneItem) -> 
                 else -> Spacer(Modifier.size(24.dp))
             }
         },
-        trailingContent = { ZoneAction(z, state, onDownload, onDelete) },
+        trailingContent = { ZoneAction(z, state, offer != null, onDownload, onDelete) },
         modifier = Modifier.fillMaxWidth(),
     )
 }

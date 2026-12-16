@@ -56,6 +56,8 @@ jobs:
       - name: Compilar APK debug
         env:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
+          # Servidor propio (https://dominio). Variable o Secret UPDATE_BASE_URL del repo; vacío = solo GitHub.
+          UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
         run: ./gradlew :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
@@ -131,6 +133,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
+          UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
           VERSION_NAME: ${{ steps.ver.outputs.name }}
           VERSION_CODE: ${{ steps.ver.outputs.code }}
         run: ./gradlew :app:assembleRelease --no-daemon

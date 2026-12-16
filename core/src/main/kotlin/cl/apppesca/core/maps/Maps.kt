@@ -53,13 +53,61 @@ data class MapPacksFile(
 }
 
 /**
+ * Índice de mapas del servidor propio (`<base>/mapas/index.json`), que mantiene el servidor.
+ * Un paquete por provincia, con el id OSM de data/maps/zones/chile-zonas.json (por ejemplo r1568630).
+ */
+@Serializable
+data class ServerPack(
+    val id: String,
+    val file: String,
+    val sizeBytes: Long,
+    val sha256: String,
+    val builtAt: String = "",
+    val maxZoom: Int = 14,
+)
+
+@Serializable
+data class MapIndex(val schema: String, val packs: List<ServerPack>) {
+    /** Paquetes válidos por id (los que no cumplen el formato se ignoran). */
+    val byId: Map<String, ServerPack> by lazy { packs.filter { isValid(it) }.associateBy { it.id } }
+
+    companion object {
+        const val SCHEMA = "app-pesca/map-index-v1"
+        private val json = Json { ignoreUnknownKeys = true }
+        private val idRx = Regex("^r[0-9]{1,12}$")
+        private val fileRx = Regex("^[A-Za-z0-9._-]{1,120}\\.pmtiles$")
+        private val shaRx = Regex("^[0-9a-f]{64}$")
+
+        fun parse(text: String): MapIndex {
+            val f = json.decodeFromString(serializer(), text)
+            require(f.schema == SCHEMA) { "schema inesperado: ${f.schema}" }
+            return f
+        }
+
+        fun isValid(p: ServerPack) = idRx.matches(p.id) && fileRx.matches(p.file) && shaRx.matches(p.sha256) &&
+            p.sizeBytes > 0 && p.maxZoom in 0..16
+
+        /** `https://dominio` → URL del índice. */
+        fun indexUrl(base: String) = "${base.trimEnd('/')}/mapas/index.json"
+        fun fileUrl(base: String, p: ServerPack) = "${base.trimEnd('/')}/mapas/${p.file}"
+    }
+}
+
+/**
  * Estilo MapLibre mínimo para un archivo vectorial local (pmtiles:// o mbtiles://).
  * Capas del esquema de Protomaps basemap (lo que produce tools/maps/extract_province.sh): earth, water, roads.
  * Sin etiquetas de texto: requieren fuentes (glyphs) locales, que quedan pendientes. Es un estilo de partida.
  */
 object MapStyle {
-    fun forLocalFile(absolutePath: String, attribution: String, dark: Boolean): String {
-        val scheme = if (absolutePath.endsWith(".mbtiles")) "mbtiles" else "pmtiles"
+    fun forLocalFile(absolutePath: String, attribution: String, dark: Boolean): String =
+        forLocalFiles(listOf(absolutePath), attribution, dark)
+
+    /**
+     * Varios archivos del mismo esquema (mapa base y provincias bajadas del servidor): cada uno es una
+     * fuente con sus capas; el primero queda abajo y las provincias, con más detalle, encima.
+     */
+    fun forLocalFiles(absolutePaths: List<String>, attribution: String, dark: Boolean): String {
+        if (absolutePaths.isEmpty()) return emptyStyle(dark)
         val bg = if (dark) "#1f3b57" else "#aad3df" // mar: en Protomaps la tierra es la capa earth
         val water = if (dark) "#1f3b57" else "#aad3df"
         val road = if (dark) "#5b6670" else "#ffffff"
@@ -68,26 +116,44 @@ object MapStyle {
             put("version", 8)
             put("name", "app-pesca-offline")
             putJsonObject("sources") {
-                putJsonObject("base") {
-                    put("type", "vector")
-                    put("url", "$scheme://file://$absolutePath")
-                    put("attribution", attribution)
+                absolutePaths.forEachIndexed { i, path ->
+                    val scheme = if (path.endsWith(".mbtiles")) "mbtiles" else "pmtiles"
+                    putJsonObject(src(i)) {
+                        put("type", "vector")
+                        put("url", "$scheme://file://$path")
+                        if (i == 0) put("attribution", attribution)
+                    }
                 }
             }
             putJsonArray("layers") {
-                add(layer("fondo", "background", null, null, mapOf("background-color" to bg)))
-                add(layer("tierra", "fill", "earth", null, mapOf("fill-color" to land)))
-                add(layer("agua", "fill", "water", null, mapOf("fill-color" to water)))
-                add(layer("caminos", "line", "roads", null, mapOf("line-color" to road)))
+                add(layer("fondo", "background", null, null, null, mapOf("background-color" to bg)))
+                absolutePaths.indices.forEach { i ->
+                    val sfx = if (i == 0) "" else "-$i"
+                    add(layer("tierra$sfx", "fill", src(i), "earth", null, mapOf("fill-color" to land)))
+                    add(layer("agua$sfx", "fill", src(i), "water", null, mapOf("fill-color" to water)))
+                    add(layer("caminos$sfx", "line", src(i), "roads", null, mapOf("line-color" to road)))
+                }
             }
         }
         return style.toString()
     }
 
-    private fun layer(id: String, type: String, sourceLayer: String?, layout: JsonObject?, paint: Map<String, String>) = buildJsonObject {
+    /** Estilo sin fuentes: solo el color de fondo. */
+    fun emptyStyle(dark: Boolean): String = buildJsonObject {
+        put("version", 8)
+        put("name", "app-pesca-vacio")
+        putJsonObject("sources") {}
+        putJsonArray("layers") {
+            add(layer("fondo", "background", null, null, null, mapOf("background-color" to if (dark) "#1a2129" else "#f2efe9")))
+        }
+    }.toString()
+
+    private fun src(i: Int) = if (i == 0) "base" else "zona$i"
+
+    private fun layer(id: String, type: String, source: String?, sourceLayer: String?, layout: JsonObject?, paint: Map<String, String>) = buildJsonObject {
         put("id", id)
         put("type", type)
-        if (sourceLayer != null) { put("source", "base"); put("source-layer", sourceLayer) }
+        if (source != null && sourceLayer != null) { put("source", source); put("source-layer", sourceLayer) }
         if (layout != null) put("layout", layout)
         put("paint", JsonObject(paint.mapValues { JsonPrimitive(it.value) }))
     }

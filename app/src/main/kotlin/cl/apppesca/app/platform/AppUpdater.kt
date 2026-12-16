@@ -8,12 +8,14 @@ import androidx.core.content.FileProvider
 import cl.apppesca.app.BuildConfig
 import cl.apppesca.app.data.SettingsStore
 import cl.apppesca.core.config.AppConfig
-import cl.apppesca.core.update.GithubReleaseSource
 import cl.apppesca.core.update.UpdateChannel
 import cl.apppesca.core.update.GithubRepo
 import cl.apppesca.core.update.Sha256
 import cl.apppesca.core.update.UpdateDecision
 import cl.apppesca.core.update.UpdateManifest
+import cl.apppesca.core.update.UpdateChecker
+import cl.apppesca.core.update.UpdateOrigin
+import cl.apppesca.core.update.UpdateOrigins
 import cl.apppesca.core.update.UpdatePolicy
 import io.ktor.client.HttpClient
 import io.ktor.client.request.prepareGet
@@ -44,7 +46,7 @@ sealed interface UpdateState {
 }
 
 /**
- * Autoactualización desde GitHub Releases (ver core/update). Solo en builds release: el APK debug
+ * Autoactualización desde el servidor propio, con GitHub Releases de respaldo (ver core/update). Solo en builds release: el APK debug
  * usa otro applicationId y otra llave, así que no puede instalarse encima del release.
  * Al encontrar una versión nueva la descarga sola y abre el instalador de Android apenas termina.
  * Android siempre pide confirmar la instalación (un toque en Instalar); no hay instalación silenciosa.
@@ -56,7 +58,10 @@ class AppUpdater(
     private val settings: SettingsStore,
 ) {
     val repo: GithubRepo? = GithubRepo.parse(config.repo.ifBlank { BuildConfig.UPDATE_REPO })
-    val enabled: Boolean get() = config.enabled && BuildConfig.UPDATES_ENABLED && repo != null
+
+    /** Primero el servidor propio (UPDATE_BASE_URL de la compilación), después GitHub Releases de respaldo. */
+    val origins: List<UpdateOrigin> = UpdateOrigins.of(BuildConfig.UPDATE_BASE_URL, repo, BuildConfig.UPDATE_CHANNEL)
+    val enabled: Boolean get() = config.enabled && BuildConfig.UPDATES_ENABLED && origins.isNotEmpty()
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state
@@ -81,14 +86,14 @@ class AppUpdater(
     }
 
     suspend fun check() {
-        val r = repo
-        if (!enabled || r == null) { _state.value = UpdateState.Failed("off"); return }
+        if (!enabled) { _state.value = UpdateState.Failed("off"); return }
         if (busy) return
         _state.value = UpdateState.Checking
-        val manifest = GithubReleaseSource(http, r, BuildConfig.UPDATE_CHANNEL).latest()
+        val decision = UpdateChecker(http).check(origins, BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE.toLong())
         settings.setLastUpdateCheck(System.currentTimeMillis())
-        if (manifest == null) { _state.value = UpdateState.Failed("network"); return }
-        _state.value = when (val d = UpdatePolicy.decide(r, BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE.toLong(), manifest)) {
+        // Ningún origen respondió: la app sigue igual y se reintenta en la próxima apertura.
+        if (decision == null) { _state.value = UpdateState.Failed("network"); return }
+        _state.value = when (val d = decision) {
             is UpdateDecision.Available -> UpdateState.Available(d.manifest, d.apkUrl)
             is UpdateDecision.UpToDate -> UpdateState.UpToDate
             is UpdateDecision.Rejected -> UpdateState.Failed("rejected")
@@ -105,9 +110,8 @@ class AppUpdater(
     fun dismiss() { _state.value = UpdateState.Idle }
 
     suspend fun download(available: UpdateState.Available) {
-        val r = repo ?: return
         val m = available.manifest
-        if (!UpdatePolicy.isAllowedApkUrl(r, available.apkUrl)) { _state.value = UpdateState.Failed("rejected"); return }
+        if (origins.none { it.isAllowedApkUrl(available.apkUrl) }) { _state.value = UpdateState.Failed("rejected"); return }
         _state.value = UpdateState.Downloading(m, 0f)
         val target = File(dir, "app-pesca-${m.versionCode}.apk")
         // Ya se había bajado (por ejemplo, se canceló el instalador): no se baja de nuevo.

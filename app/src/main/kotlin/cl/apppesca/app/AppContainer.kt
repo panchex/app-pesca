@@ -60,6 +60,8 @@ class AppContainer(context: Context) {
     val mapPacks = MapPackStore(app, http)
     val baseMap = cl.apppesca.app.platform.BaseMap(app)
     val offlineMaps by lazy { cl.apppesca.app.platform.OfflineMaps(app) }
+    /** Mapas por provincia desde el servidor propio (primera opción); OpenFreeMap queda de respaldo. */
+    val serverMaps = cl.apppesca.app.platform.ServerMaps(app, http)
     val updater = cl.apppesca.app.platform.AppUpdater(app, http, bundled.config.updates, settings)
 
     fun newId(): String = UUID.randomUUID().toString()

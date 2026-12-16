@@ -69,9 +69,12 @@ fun PinPickerMap(lat: Double?, lon: Double?, onMove: (Double, Double) -> Unit, m
     val curLat by rememberUpdatedState(lat)
     val curLon by rememberUpdatedState(lon)
     var failed by remember { mutableStateOf(false) }
-    val baseFile by produceState<java.io.File?>(null) { value = withContext(Dispatchers.IO) { c.baseMap.file() } }
-    val fallbackJson = remember(baseFile, dark) {
-        baseFile?.let { MapStyle.forLocalFile(it.absolutePath, c.baseMap.info?.attribution.orEmpty(), dark) }
+    val serverZones by c.serverMaps.zones.collectAsStateWithLifecycle()
+    val localFiles by produceState(emptyList<java.io.File>(), serverZones) {
+        value = withContext(Dispatchers.IO) { listOfNotNull(c.baseMap.file()) + c.serverMaps.completedFiles() }
+    }
+    val fallbackJson = remember(localFiles, dark) {
+        localFiles.takeIf { it.isNotEmpty() }?.let { f -> MapStyle.forLocalFiles(f.map { it.absolutePath }, c.baseMap.info?.attribution ?: "© colaboradores de OpenStreetMap", dark) }
             ?: """{"version":8,"sources":{},"layers":[{"id":"fondo","type":"background","paint":{"background-color":"${if (dark) "#10161d" else "#f2efe9"}"}}]}"""
     }
     val useFallback = failed || !settings.onlineMap

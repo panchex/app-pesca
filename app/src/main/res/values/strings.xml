@@ -345,4 +345,10 @@
     <string name="map_capturas_n">%1$d capturas</string>
     <string name="map_ver_spot">Ver spot</string>
     <string name="alertas_vacio">Aún no tienes alertas. Crea una con el botón de abajo.</string>
+    <string name="zonas_descargar">Descargar</string>
+    <string name="zonas_servidor_nota">Las provincias marcadas se bajan completas desde el servidor de la app, con todo el detalle. Si el servidor no responde, se usa OpenFreeMap.</string>
+    <string name="zonas_servidor_tam">%1$s MB desde el servidor de la app</string>
+    <string name="zonas_confirmar_titulo">¿Descargar %1$s?</string>
+    <string name="zonas_confirmar_texto">Ocupa %1$s MB en el teléfono (%2$d provincia(s)). Conviene hacerlo con wifi.</string>
+    <string name="zonas_error_verificacion">El archivo llegó incompleto o dañado. Toca para reintentar.</string>
 </resources>

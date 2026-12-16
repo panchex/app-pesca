@@ -25,6 +25,11 @@ android {
         // (GITHUB_REPOSITORY). config/app-config.json -> updates.repo lo reemplaza si no está vacío.
         val updateRepo = (System.getenv("UPDATE_REPO") ?: System.getenv("GITHUB_REPOSITORY") ?: "").filter { it.isLetterOrDigit() || it in "._-/" }
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        // Servidor propio del dueño ("https://dominio", sin ruta): actualizaciones en /updates/<canal>/ y
+        // mapas en /mapas/. Viene de una variable o Secret de GitHub Actions; nunca se escribe en el repo.
+        // Vacío = sin servidor (solo GitHub Releases y OpenFreeMap).
+        val serverBase = (System.getenv("UPDATE_BASE_URL") ?: "").trim().trimEnd('/').filter { it.isLetterOrDigit() || it in ".-:/" }
+        buildConfigField("String", "UPDATE_BASE_URL", "\"$serverBase\"")
     }
 
     // Firma del release: SOLO desde variables de entorno (GitHub Secrets). Nunca en el repo.

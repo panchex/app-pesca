@@ -110,6 +110,32 @@ object UpdatePolicy {
         return UpdateDecision.Available(manifest, repo.assetUrl(manifest.tag, manifest.apk))
     }
 
+    /**
+     * Igual que [decide], pero para cualquier origen (servidor propio o GitHub).
+     * La pre-release de prueba (tag debug-latest) no tiene vX.Y.Z: ahí solo cuenta el versionCode.
+     */
+    fun decide(
+        origin: UpdateOrigin?,
+        installedApplicationId: String,
+        installedVersionCode: Long,
+        manifest: UpdateManifest,
+    ): UpdateDecision {
+        if (origin == null) return UpdateDecision.UpToDate("sin origen configurado")
+        if (manifest.schema != UpdateManifest.SCHEMA) return UpdateDecision.Rejected("formato desconocido")
+        if (manifest.applicationId != installedApplicationId) return UpdateDecision.Rejected("es para otra app")
+        if (!sha.matches(manifest.sha256)) return UpdateDecision.Rejected("sha256 inválido")
+        if (!file.matches(manifest.apk)) return UpdateDecision.Rejected("nombre de APK inválido")
+        if (manifest.versionCode <= 0) return UpdateDecision.Rejected("versionCode inválido")
+        if (manifest.tag != UpdateChannel.DEBUG_TAG) {
+            val fromTag = VersionCode.fromTag(manifest.tag) ?: return UpdateDecision.Rejected("tag sin formato vX.Y.Z")
+            if (fromTag != manifest.versionCode) return UpdateDecision.Rejected("versionCode no coincide con el tag")
+        }
+        if (manifest.versionCode <= installedVersionCode) return UpdateDecision.UpToDate("ya está la última versión")
+        val url = origin.apkUrl(manifest)
+        if (!origin.isAllowedApkUrl(url)) return UpdateDecision.Rejected("URL del APK no permitida")
+        return UpdateDecision.Available(manifest, url)
+    }
+
     /** Solo se descargan APK desde la página de releases del mismo repositorio, por https. */
     fun isAllowedApkUrl(repo: GithubRepo, url: String): Boolean = runCatching {
         val u = URI(url)
@@ -152,4 +178,89 @@ class GithubReleaseSource(
         val r = http.get(repo.manifestUrl(channel))
         if (!r.status.isSuccess()) null else UpdateManifest.parse(r.bodyAsText())
     }.getOrNull()
+}
+
+/** Dónde está el update.json y desde dónde se acepta bajar el APK. */
+interface UpdateOrigin {
+    val manifestUrl: String
+    fun apkUrl(manifest: UpdateManifest): String
+    fun isAllowedApkUrl(url: String): Boolean
+}
+
+/** GitHub Releases del repositorio (solo funciona mientras el repo sea público). */
+class GithubOrigin(val repo: GithubRepo, val channel: String = UpdateChannel.STABLE) : UpdateOrigin {
+    override val manifestUrl: String get() = repo.manifestUrl(channel)
+    override fun apkUrl(manifest: UpdateManifest) = repo.assetUrl(manifest.tag, manifest.apk)
+    override fun isAllowedApkUrl(url: String) = UpdatePolicy.isAllowedApkUrl(repo, url)
+}
+
+/**
+ * Servidor propio del dueño: `<base>/updates/<canal>/update.json`, con el APK en la misma carpeta.
+ * La base es solo `https://dominio` (sin ruta, sin puerto, sin query); viene de la compilación, no del repo.
+ */
+class ServerOrigin private constructor(val base: String, private val host: String, val channel: String) : UpdateOrigin {
+    private val dir get() = "/updates/$channel/"
+    override val manifestUrl: String get() = "$base${dir}update.json"
+    override fun apkUrl(manifest: UpdateManifest) = "$base$dir${manifest.apk}"
+    override fun isAllowedApkUrl(url: String): Boolean = runCatching {
+        val u = URI(url)
+        val rest = u.rawPath.removePrefix(dir)
+        u.scheme == "https" && u.host.equals(host, ignoreCase = true) && u.port == -1 && u.rawQuery == null &&
+            u.rawFragment == null && u.userInfo == null && u.rawPath.startsWith(dir) && rest.isNotEmpty() &&
+            !rest.contains('/') && !rest.contains("..")
+    }.getOrDefault(false)
+
+    companion object {
+        private val channelRx = Regex("^[a-z0-9-]{1,20}$")
+
+        /** `https://dominio` → origen, o null si está vacío o no es una base https limpia. */
+        fun parse(baseUrl: String?, channel: String): ServerOrigin? {
+            val host = HttpsBase.host(baseUrl) ?: return null
+            if (!channelRx.matches(channel)) return null
+            return ServerOrigin("https://$host", host, channel)
+        }
+    }
+}
+
+/** Valida una base `https://dominio` (sin ruta, puerto, query ni usuario). */
+object HttpsBase {
+    private val hostRx = Regex("^[A-Za-z0-9.-]{1,253}$")
+
+    fun host(baseUrl: String?): String? = runCatching {
+        val t = baseUrl?.trim()?.trimEnd('/') ?: return null
+        if (t.isEmpty()) return null
+        val u = URI(t)
+        val h = u.host ?: return null
+        if (u.scheme != "https" || u.port != -1 || u.userInfo != null || u.rawQuery != null || u.rawFragment != null) return null
+        if (!u.rawPath.isNullOrEmpty() || !hostRx.matches(h) || !h.contains('.') || h.contains("..")) return null
+        h.lowercase()
+    }.getOrNull()
+
+    fun normalize(baseUrl: String?): String? = host(baseUrl)?.let { "https://$it" }
+}
+
+/** Orígenes en orden: primero el servidor propio, después GitHub como respaldo. */
+object UpdateOrigins {
+    fun of(serverBase: String?, repo: GithubRepo?, channel: String): List<UpdateOrigin> =
+        listOfNotNull(ServerOrigin.parse(serverBase, channel), repo?.let { GithubOrigin(it, channel) })
+}
+
+/**
+ * Revisa todos los orígenes y se queda con la versión disponible más alta (en empate, el primero de la
+ * lista, o sea el servidor). Si ningún origen responde, devuelve null: la app sigue igual y reintenta
+ * en la próxima apertura.
+ */
+class UpdateChecker(private val http: HttpClient) {
+    suspend fun fetch(origin: UpdateOrigin): UpdateManifest? = runCatching {
+        val r = http.get(origin.manifestUrl)
+        if (!r.status.isSuccess()) null else UpdateManifest.parse(r.bodyAsText())
+    }.getOrNull()
+
+    suspend fun check(origins: List<UpdateOrigin>, applicationId: String, installedVersionCode: Long): UpdateDecision? {
+        val decisions = origins.mapNotNull { o -> fetch(o)?.let { UpdatePolicy.decide(o, applicationId, installedVersionCode, it) } }
+        if (decisions.isEmpty()) return null
+        return decisions.filterIsInstance<UpdateDecision.Available>().maxByOrNull { it.manifest.versionCode }
+            ?: decisions.firstOrNull { it is UpdateDecision.UpToDate }
+            ?: decisions.first()
+    }
 }
