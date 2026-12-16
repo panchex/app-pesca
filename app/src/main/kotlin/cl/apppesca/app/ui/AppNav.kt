@@ -61,6 +61,7 @@ import cl.apppesca.app.ui.screens.TodayScreen
 import cl.apppesca.app.ui.screens.TripEditScreen
 import cl.apppesca.app.ui.screens.TripsScreen
 import cl.apppesca.app.ui.screens.UpdatePrompt
+import cl.apppesca.app.ui.screens.RootPrompt
 import cl.apppesca.app.ui.screens.WhatsNewPrompt
 
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)

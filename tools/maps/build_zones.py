@@ -178,16 +178,27 @@ def shape_of(rel_el: dict, tol: float = SHAPE_TOLERANCE) -> list[list[list[float
     return out
 
 
-def add_shapes(data: dict, fetch=None) -> int:
-    """Agrega "rings" a cada región y provincia. Una consulta por región. Devuelve cuántas zonas quedaron con contorno."""
+def add_shapes(data: dict, fetch=None, max_failures: int = 2, deadline_s: float = 720, clock=None) -> int:
+    """
+    Agrega "rings" a cada región y provincia. Una consulta por región. Devuelve cuántas zonas quedaron con contorno.
+    Si Overpass falla [max_failures] veces seguidas o se pasa [deadline_s], se detiene: la app usa los rectángulos.
+    """
     import time
     fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=300, attempts=2))
+    clock = clock or time.monotonic
+    start = clock()
     n = 0
+    failures = 0
     for r in data["regions"]:
+        if failures >= max_failures or clock() - start > deadline_s:
+            print("Overpass no responde: se dejan los rectángulos para las regiones que faltan", file=sys.stderr)
+            break
         ids = [r["id"][1:]] + [p["id"][1:] for p in r["provinces"]]
         try:
             res = fetch("[out:json][timeout:240];rel(id:" + ",".join(ids) + ");out geom;")
+            failures = 0
         except Exception as e:  # sin contorno: la app usa el rectángulo
+            failures += 1
             print(f"Sin contornos para {r['name']}: {e}", file=sys.stderr)
             continue
         by_id = {f"r{el['id']}": el for el in res.get("elements", []) if el.get("type") == "relation"}
