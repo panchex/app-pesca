@@ -104,6 +104,7 @@ class PeriodicCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
         val c = (applicationContext as PescaApp).container
         runCatching { Background.completePendingWeather(c) }
         runCatching { Background.planAlerts(c) }
+        runCatching { Background.sweepPhotos(c) }
         return Result.success()
     }
 }

@@ -24,8 +24,18 @@ object Background {
             val lon = k.lon ?: k.spotId?.let { c.repo.getSpot(it) }?.lon ?: continue
             val water = k.spotId?.let { c.repo.getSpot(it) }?.waterType ?: WaterType.MAR
             val done = c.environment.withWeather(env, lat, lon, k.time, water)
-            if (!done.weatherPending) c.repo.saveCatch(k.copy(environment = done))
+            // Se relee la captura: si la borraste mientras se pedía el clima, no se revive.
+            if (!done.weatherPending) {
+                val fresh = c.repo.getCatch(k.id) ?: continue
+                c.repo.updateCatchIfExists(fresh.copy(environment = done))
+            }
         }
+    }
+
+    /** Borra fotos sueltas que ninguna captura ni spot usa. */
+    suspend fun sweepPhotos(c: AppContainer) {
+        val known = c.repo.photoFileNames()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.photos.sweep(known, c.now()) }
     }
 
     /** Evalúa cada alerta con el pronóstico de 3 días y programa hasta 3 avisos por alerta. */
