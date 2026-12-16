@@ -240,36 +240,6 @@ fun GearScreen(nav: NavController) {
     }
 }
 
-/** Catálogo de especies (RF-6). Lista inicial POR VALIDAR por el dueño; fotos solo con licencia libre. */
-@Composable
-fun SpeciesScreen(nav: NavController) {
-    val c = LocalContainer.current
-    val cat = c.bundled.species
-    var q by remember { mutableStateOf("") }
-    AppScaffold(title = stringResource(R.string.mas_especies), onBack = { nav.navigateUp() }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad)) {
-            item {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    cat?.let { WarningBanner(it.label, Modifier) }
-                    TextInput(q, { q = it }, stringResource(R.string.capturas_buscar_especie))
-                }
-            }
-            items(cat?.search(q).orEmpty(), key = { it.id }) { s ->
-                ListItem(
-                    headlineContent = { Text(s.commonName) },
-                    supportingContent = {
-                        Column {
-                            Text(s.scientificName + if (s.aliases.isNotEmpty()) " · " + s.aliases.joinToString() else "")
-                            s.photo?.let { p -> Text("Foto: ${p.author}, ${p.license}", style = MaterialTheme.typography.labelSmall) }
-                        }
-                    },
-                )
-                HorizontalDivider()
-            }
-        }
-    }
-}
-
 /** Normativa (RF-7): espejo con fecha de la fuente; en gris cuando está vieja. */
 @Composable
 fun RegulationsScreen(nav: NavController) {

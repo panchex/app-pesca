@@ -34,7 +34,7 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
     val catches: StateFlow<List<Catch>> = c.repo.catches.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val spots: StateFlow<List<Spot>> = c.repo.spots.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val lures: StateFlow<List<Lure>> = c.repo.lures.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val species = c.bundled.species
+    val species get() = c.species.current
     val time = c.time
     val photo = MutableStateFlow<PendingPhoto?>(null)
     val busy = MutableStateFlow(false)

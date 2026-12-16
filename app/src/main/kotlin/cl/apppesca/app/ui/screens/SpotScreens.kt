@@ -23,6 +23,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Water
+import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.filled.LocationCity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -263,7 +267,7 @@ fun SpotDetailScreen(nav: NavController, id: String) {
     val moon by vm.moon.collectAsStateWithLifecycle()
     val rules by vm.rules.collectAsStateWithLifecycle()
     val catches by vm.catches.collectAsStateWithLifecycle()
-    val catalog = LocalContainer.current.bundled.species
+    val catalog = LocalContainer.current.species.current
     val ctx = LocalContext.current
     val t = vm.time
 
@@ -285,55 +289,23 @@ fun SpotDetailScreen(nav: NavController, id: String) {
     ) { pad ->
         val s = spot ?: return@AppScaffold
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
-            Text(
-                listOfNotNull(waterLabel(s.waterType), s.waterBodyName, s.commune).joinToString(" · "),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Dónde: tipo de agua, cuerpo de agua y comuna en pastillas con ícono.
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                InfoPill(if (s.waterType == WaterType.MAR) Icons.Filled.Waves else Icons.Filled.Water, waterLabel(s.waterType))
+                s.waterBodyName?.takeIf { it.isNotBlank() }?.let { InfoPill(Icons.Filled.Place, it) }
+                s.commune?.takeIf { it.isNotBlank() && it != s.waterBodyName }?.let { InfoPill(Icons.Filled.LocationCity, it) }
+            }
 
-            // Condiciones de ahora primero: marea, viento, oleaje y luna.
+            // Ahora: marea (con días y curva táctil), cuatro datos con ícono y las próximas horas.
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TideHeroCard(tide, t)
-                ConditionTiles(weather, moon, onRetry = { vm.reloadWeather() })
-            }
-
-            (tide as? TideUi.Ready)?.view?.let { v ->
-                SectionCard(stringResource(R.string.marea_detalle)) {
-                    LabelValue(stringResource(R.string.marea_fuerza), "${fmt(v.state.cycleRangeM)} m · ${fmt(abs(v.state.rateCmPerHour), 0)} cm/h")
-                    v.next.forEach { (e, h) ->
-                        LabelValue(
-                            stringResource(if (e.type == ExtremeType.HIGH) R.string.marea_pleamar else R.string.marea_bajamar),
-                            "${t.formatDateTime(e.timeMs)} · ${fmt(h)} m",
-                        )
-                    }
-                    val precisionText = stringResource(
-                        when (v.precision.level) {
-                            PrecisionLevel.ALTA -> R.string.precision_alta
-                            PrecisionLevel.MEDIA -> R.string.precision_media
-                            PrecisionLevel.BAJA -> R.string.precision_baja
-                            PrecisionLevel.MUY_BAJA -> R.string.precision_muy_baja
-                            PrecisionLevel.AJUSTADA -> R.string.precision_ajustada
-                        },
-                    )
-                    LabelValue(stringResource(R.string.marea_precision), "$precisionText (${fmt(v.precision.distanceKm, 0)} km)")
-                    Text(stringResource(R.string.marea_fuente, v.stationName, v.datumLabel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
-            (weather as? WeatherUi.Ready)?.result?.let { r ->
-                val h = WeatherMath.nearestHour(r.hourly, System.currentTimeMillis())
-                if (r.stale || h?.gustKmh != null || r.marineUnavailable) SectionCard(stringResource(R.string.clima_titulo)) {
-                    if (r.stale) WarningBanner(stringResource(R.string.clima_viejo, t.formatDateTime(r.fetchedAt)), Modifier)
-                    h?.gustKmh?.let { LabelValue(stringResource(R.string.clima_rafagas), "${fmt(it, 0)} km/h") }
-                    if (r.marineUnavailable) Text(stringResource(R.string.clima_sin_oleaje), style = MaterialTheme.typography.bodyMedium)
-                    Text(r.attribution, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
-            sun?.let { st ->
-                SectionCard(stringResource(R.string.astro_titulo)) {
-                    LabelValue(stringResource(R.string.astro_amanecer), st.sunrise?.let { t.formatTime(it) } ?: "–")
-                    LabelValue(stringResource(R.string.astro_atardecer), st.sunset?.let { t.formatTime(it) } ?: "–")
+                ConditionTiles(weather, moon, onRetry = { vm.reloadWeather() }, sun = sun, marine = s.waterType == WaterType.MAR, time = t)
+                HourlyStrip(weather, tide, t, marine = s.waterType == WaterType.MAR)
+                (weather as? WeatherUi.Ready)?.result?.takeIf { it.marineUnavailable && s.waterType == WaterType.MAR }?.let {
+                    InfoNote(stringResource(R.string.clima_sin_oleaje))
                 }
             }
 

@@ -300,6 +300,11 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
                 )
             }
             if (speciesId == SpeciesCatalog.OTHER_ID) TextInput(other, { other = it }, stringResource(R.string.capturas_otro_texto))
+            // Especie en veda: captura y tenencia prohibidas. Se avisa antes de guardar.
+            catalog?.get(speciesId)?.ban?.takeIf { it.activeOn(vm.time.ymd(System.currentTimeMillis())) }?.let { v ->
+                BanBanner(v, null)
+                Text(stringResource(R.string.capturas_veda_devolver), style = MaterialTheme.typography.bodyMedium)
+            }
 
             // 3. Largo con botones grandes de ±1 cm.
             Text(stringResource(R.string.capturas_largo), style = MaterialTheme.typography.titleMedium)

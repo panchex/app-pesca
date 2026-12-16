@@ -1,6 +1,13 @@
 package cl.apppesca.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
+import cl.apppesca.core.update.ReleaseEntry
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
@@ -58,6 +65,11 @@ fun UpdatePrompt() {
                     if (p == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                     if (p != null) Text("${(p * 100).toInt()} %", style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.update_auto_texto), style = MaterialTheme.typography.bodySmall)
+                    val changes = remember(s.manifest) { s.manifest.changesSince(BuildConfig.VERSION_CODE.toLong()) }
+                    if (changes.isNotEmpty()) {
+                        Text(stringResource(R.string.novedades_que_trae), style = MaterialTheme.typography.titleSmall)
+                        ReleaseNotesList(changes, Modifier.heightIn(max = 260.dp))
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { hidden = true }) { Text(stringResource(R.string.update_segundo_plano)) } },
@@ -90,6 +102,41 @@ fun UpdatePrompt() {
     }
 }
 
+/** Al abrir una versión nueva: qué cambió desde la última que se vio. Una sola vez por versión. */
+@Composable
+fun WhatsNewPrompt() {
+    val whatsNew = LocalContainer.current.whatsNew
+    var entries by remember { mutableStateOf<List<ReleaseEntry>>(emptyList()) }
+    LaunchedEffect(Unit) { entries = whatsNew.pendingOnOpen() }
+    if (entries.isNotEmpty()) WhatsNewDialog(entries, onClose = { whatsNew.markSeen(); entries = emptyList() })
+}
+
+@Composable
+fun WhatsNewDialog(entries: List<ReleaseEntry>, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.novedades_titulo, entries.first().versionName)) },
+        text = { ReleaseNotesList(entries, Modifier.heightIn(max = 420.dp)) },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.entendido)) } },
+    )
+}
+
+/** Cambios agrupados por versión, con desplazamiento si son muchos. */
+@Composable
+fun ReleaseNotesList(entries: List<ReleaseEntry>, modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        entries.forEach { e ->
+            if (entries.size > 1) Text(
+                listOf(e.versionName, e.date).filter { it.isNotBlank() }.joinToString(" · "),
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+            )
+            e.changes.forEach { c ->
+                Text("•  $c", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 4.dp))
+            }
+        }
+    }
+}
+
 /** Bloque de Ajustes: versión instalada y botón para buscar actualización a mano. */
 @Composable
 fun UpdateSection() {
@@ -98,6 +145,11 @@ fun UpdateSection() {
     val scope = rememberCoroutineScope()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.update_version_instalada, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodySmall)
+        val whatsNew = LocalContainer.current.whatsNew
+        val all = remember { whatsNew.all() }
+        var showNotes by remember { mutableStateOf(false) }
+        if (all.isNotEmpty()) TextButton(onClick = { showNotes = true }) { Text(stringResource(R.string.novedades_ver)) }
+        if (showNotes) WhatsNewDialog(all, onClose = { showNotes = false })
         if (!updater.enabled) {
             Text(stringResource(R.string.update_apagado), style = MaterialTheme.typography.bodySmall)
             return@Column

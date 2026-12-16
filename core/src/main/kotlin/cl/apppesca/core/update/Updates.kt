@@ -32,7 +32,19 @@ data class UpdateManifest(
     val sizeBytes: Long = 0,
     val notes: String = "",
     val publishedAt: String = "",
+    /** Commit del que salió este APK (para armar las novedades del siguiente). */
+    val commit: String = "",
+    /** Novedades de esta versión y de las anteriores, la más nueva primero. */
+    val history: List<ReleaseEntry> = emptyList(),
 ) {
+    /** Lo nuevo desde la versión instalada. Si el manifiesto no trae historial, usa [notes]. */
+    fun changesSince(installedCode: Long): List<ReleaseEntry> {
+        val h = ReleaseNotes.since(history, installedCode)
+        if (h.isNotEmpty()) return h
+        val lines = notes.lines().map { it.trim().removePrefix("- ").trim() }.filter { it.isNotEmpty() }
+        return if (lines.isEmpty()) emptyList() else listOf(ReleaseEntry(versionCode, versionName, changes = lines))
+    }
+
     companion object {
         const val SCHEMA = "app-pesca/update-v1"
         private val json = Json { ignoreUnknownKeys = true }
