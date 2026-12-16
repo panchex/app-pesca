@@ -42,7 +42,7 @@ class ServerMaps(private val context: Context, private val http: HttpClient) {
     val index: StateFlow<MapIndex?> = _index.asStateFlow()
 
     private val _zones = MutableStateFlow<Map<String, OfflineZone>>(emptyMap())
-    /** Claves "prov:<id>", igual que en [OfflineMaps], para mostrarlas en la misma lista. */
+    /** Claves "region:<id>" y "prov:<id>", igual que en [OfflineMaps], para mostrarlas en la misma lista. */
     val zones: StateFlow<Map<String, OfflineZone>> = _zones.asStateFlow()
 
     fun file(id: String) = File(dir, "srv-$id.pmtiles")
@@ -50,7 +50,7 @@ class ServerMaps(private val context: Context, private val http: HttpClient) {
 
     /** Archivos completos, para dibujarlos sin conexión. */
     fun completedFiles(): List<File> = _zones.value.values.filter { it.complete }
-        .map { file(it.key.removePrefix(PREFIX)) }.filter { it.exists() && it.length() > 0 }
+        .map { file(idOf(it.key)) }.filter { it.exists() && it.length() > 0 }
 
     /** Lee lo ya bajado y el índice (de la red si se puede; si no, la última copia guardada). */
     suspend fun refresh() = withContext(Dispatchers.IO) {
@@ -60,7 +60,8 @@ class ServerMaps(private val context: Context, private val http: HttpClient) {
             val m = runCatching { meta(id).readText().split('\n') }.getOrNull()
             val name = m?.getOrNull(0).orEmpty().ifBlank { id }
             val zoom = m?.getOrNull(1)?.toIntOrNull() ?: 14
-            (PREFIX + id) to OfflineZone(SERVER_REGION, PREFIX + id, name, zoom, f.length(), 1f, true, null)
+            val key = m?.getOrNull(3)?.takeIf { it == REGION + id || it == PREFIX + id } ?: (PREFIX + id)
+            key to OfflineZone(SERVER_REGION, key, name, zoom, f.length(), 1f, true, null)
         }
         _zones.update { cur -> cur.filterValues { !it.complete } + done }
         loadIndex()
@@ -77,14 +78,18 @@ class ServerMaps(private val context: Context, private val http: HttpClient) {
         _index.value = runCatching { MapIndex.parse(text) }.getOrNull()
     }
 
-    fun pack(provinceId: String): ServerPack? = _index.value?.byId?.get(provinceId)
+    fun pack(id: String): ServerPack? = _index.value?.byId?.get(id)
 
-    /** Baja una provincia completa, verifica tamaño y sha256, y recién ahí la deja disponible. */
-    suspend fun download(provinceId: String, name: String) = withContext(Dispatchers.IO) {
-        val b = base ?: return@withContext
-        val p = pack(provinceId) ?: return@withContext
-        val key = PREFIX + provinceId
-        if (_zones.value[key]?.let { it.complete || (it.error == null && !it.complete) } == true) return@withContext
+    /**
+     * Baja una región o una provincia completa, verifica tamaño y sha256, y recién ahí la deja disponible.
+     * Devuelve true si quedó lista.
+     */
+    suspend fun download(p: ServerPack, name: String): Boolean = withContext(Dispatchers.IO) {
+        val b = base ?: return@withContext false
+        val provinceId = p.id
+        val key = keyFor(p)
+        if (_zones.value[key]?.complete == true) return@withContext true
+        if (_zones.value[key]?.let { it.error == null } == true) return@withContext false // ya se está bajando
         fun put(bytes: Long, progress: Float?, complete: Boolean, error: String?) = _zones.update {
             it + (key to OfflineZone(SERVER_REGION, key, name, p.maxZoom, bytes, progress, complete, error))
         }
@@ -118,7 +123,7 @@ class ServerMaps(private val context: Context, private val http: HttpClient) {
                 file(provinceId).delete()
                 if (!tmp.renameTo(file(provinceId))) ERR_CHECK
                 else {
-                    runCatching { meta(provinceId).writeText("$name\n${p.maxZoom}\n${p.builtAt}") }
+                    runCatching { meta(provinceId).writeText("$name\n${p.maxZoom}\n${p.builtAt}\n$key") }
                     null
                 }
             }
@@ -129,17 +134,21 @@ class ServerMaps(private val context: Context, private val http: HttpClient) {
         }
         tmp.delete()
         if (error == null) put(p.sizeBytes, 1f, true, null) else put(0, null, false, error)
+        error == null
     }
 
     fun delete(key: String) {
-        if (!key.startsWith(PREFIX)) return
-        val id = key.removePrefix(PREFIX)
+        if (!key.startsWith(PREFIX) && !key.startsWith(REGION)) return
+        val id = idOf(key)
         file(id).delete(); meta(id).delete(); File(dir, "srv-$id.part").delete()
         _zones.update { it - key }
     }
 
     companion object {
         const val PREFIX = "prov:"
+        const val REGION = "region:"
+        fun keyFor(p: ServerPack) = (if (p.isRegion) REGION else PREFIX) + p.id
+        fun idOf(key: String) = key.removePrefix(PREFIX).removePrefix(REGION)
         const val SERVER_REGION = -2L
         const val ERR_CHECK = "verificacion"
     }

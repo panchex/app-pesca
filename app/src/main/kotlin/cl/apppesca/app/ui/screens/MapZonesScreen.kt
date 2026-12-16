@@ -52,6 +52,7 @@ import cl.apppesca.app.platform.OfflineMaps
 import cl.apppesca.app.platform.OfflineZone
 import cl.apppesca.app.platform.OnlineMap
 import cl.apppesca.app.platform.ServerMaps
+import cl.apppesca.core.maps.ServerPack
 import kotlinx.coroutines.launch
 import cl.apppesca.app.ui.AppScaffold
 import cl.apppesca.app.ui.ConfirmDeleteDialog
@@ -65,8 +66,14 @@ import cl.apppesca.core.maps.OfflineLimits
 /** Una fila descargable: una región entera o una provincia ([provinces]: ids de provincia que cubre). */
 private data class ZoneItem(val key: String, val name: String, val bbox: Bbox, val provinces: List<Pair<String, String>>)
 
-/** Lo que el servidor propio tiene para una fila: tamaño total y zoom; null si no tiene nada. */
-private data class ServerOffer(val bytes: Long, val maxZoom: Int, val provinces: List<Pair<String, String>>)
+/**
+ * Lo que el servidor propio tiene para una fila: un archivo por región o por provincia.
+ * [replaces]: provincias ya bajadas que la región completa reemplaza.
+ */
+private data class ServerOffer(val pack: ServerPack, val replaces: List<String>) {
+    val bytes get() = pack.sizeBytes
+    val maxZoom get() = pack.maxZoom
+}
 
 @Composable
 private fun detailLabel(maxZoom: Int): String = stringResource(
@@ -80,8 +87,8 @@ private fun detailLabel(maxZoom: Int): String = stringResource(
 private fun mb(bytes: Long) = fmt(bytes / 1_048_576.0, 1)
 
 /**
- * Mapas sin conexión por región y provincia. Primero el servidor propio (provincias completas, sin tope
- * de teselas); si no tiene la zona o no está configurado, OpenFreeMap.
+ * Mapas sin conexión por región y provincia. Primero el servidor propio (un archivo por región y otro
+ * por provincia, sin tope de teselas); si no tiene la zona o no está configurado, OpenFreeMap.
  * Toca una región para ver sus provincias. Se puede bajar la región completa (menos detalle)
  * o una provincia (más detalle). Cada descarga la inicia el usuario y respeta el límite de
  * OpenFreeMap: máximo 3.000 teselas y 50 MB.
@@ -105,9 +112,11 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
 
     /** Primero el servidor propio; si no tiene la zona (o no hay servidor), OpenFreeMap. */
     fun offer(z: ZoneItem): ServerOffer? {
-        val packs = z.provinces.mapNotNull { (id, name) -> index?.byId?.get(id)?.let { it to (id to name) } }
-        if (packs.isEmpty()) return null
-        return ServerOffer(packs.sumOf { it.first.sizeBytes }, packs.maxOf { it.first.maxZoom }, packs.map { it.second })
+        val pack = index?.byId?.get(ServerMaps.idOf(z.key)) ?: return null
+        val isRegion = z.key.startsWith(ServerMaps.REGION)
+        if (pack.isRegion != isRegion) return null
+        val replaces = if (!isRegion) emptyList() else z.provinces.map { "prov:${it.first}" }.filter { zones[it]?.complete == true }
+        return ServerOffer(pack, replaces)
     }
 
     fun download(z: ZoneItem) {
@@ -198,11 +207,22 @@ fun OfflineZonesScreen(nav: NavController, settings: UiSettings) {
         AlertDialog(
             onDismissRequest = { toConfirm = null },
             title = { Text(stringResource(R.string.zonas_confirmar_titulo, z.name)) },
-            text = { Text(stringResource(R.string.zonas_confirmar_texto, mb(o.bytes), o.provinces.size)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.zonas_confirmar_texto, mb(o.bytes)))
+                    if (o.replaces.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.zonas_reemplaza, o.replaces.size))
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     toConfirm = null
-                    o.provinces.forEach { (id, name) -> scope.launch { c.serverMaps.download(id, name) } }
+                    scope.launch {
+                        // La región completa cubre sus provincias: al quedar lista, se borran para no duplicar.
+                        if (c.serverMaps.download(o.pack, z.name)) o.replaces.forEach { k -> c.serverMaps.delete(k); c.offlineMaps.delete(k) }
+                    }
                 }) { Text(stringResource(R.string.zonas_descargar)) }
             },
             dismissButton = { TextButton(onClick = { toConfirm = null }) { Text(stringResource(R.string.cancelar)) } },

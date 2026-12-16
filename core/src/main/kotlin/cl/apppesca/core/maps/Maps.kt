@@ -54,17 +54,30 @@ data class MapPacksFile(
 
 /**
  * Índice de mapas del servidor propio (`<base>/mapas/index.json`), que mantiene el servidor.
- * Un paquete por provincia, con el id OSM de data/maps/zones/chile-zonas.json (por ejemplo r1568630).
+ * Un archivo por región y uno por provincia, con los ids OSM de data/maps/zones/chile-zonas.json
+ * (por ejemplo r1568630). [bbox] es [oeste, sur, este, norte].
  */
 @Serializable
 data class ServerPack(
     val id: String,
+    val name: String = "",
+    val tipo: String = TIPO_PROVINCIA,
+    val parentId: String? = null,
     val file: String,
     val sizeBytes: Long,
     val sha256: String,
     val builtAt: String = "",
     val maxZoom: Int = 14,
-)
+    val bbox: List<Double>? = null,
+    val ref: String? = null,
+) {
+    val isRegion get() = tipo == TIPO_REGION
+
+    companion object {
+        const val TIPO_REGION = "region"
+        const val TIPO_PROVINCIA = "provincia"
+    }
+}
 
 @Serializable
 data class MapIndex(val schema: String, val packs: List<ServerPack>) {
@@ -85,7 +98,8 @@ data class MapIndex(val schema: String, val packs: List<ServerPack>) {
         }
 
         fun isValid(p: ServerPack) = idRx.matches(p.id) && fileRx.matches(p.file) && shaRx.matches(p.sha256) &&
-            p.sizeBytes > 0 && p.maxZoom in 0..16
+            p.sizeBytes > 0 && p.maxZoom in 0..16 && (p.tipo == ServerPack.TIPO_REGION || p.tipo == ServerPack.TIPO_PROVINCIA) &&
+            (p.parentId == null || idRx.matches(p.parentId))
 
         /** `https://dominio` → URL del índice. */
         fun indexUrl(base: String) = "${base.trimEnd('/')}/mapas/index.json"

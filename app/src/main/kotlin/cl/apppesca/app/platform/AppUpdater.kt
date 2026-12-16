@@ -93,7 +93,7 @@ class AppUpdater(
         settings.setLastUpdateCheck(System.currentTimeMillis())
         // Ningún origen respondió: la app sigue igual y se reintenta en la próxima apertura.
         if (decision == null) { _state.value = UpdateState.Failed("network"); return }
-        _state.value = when (val d = decision) {
+        _state.value = when (val d: UpdateDecision = decision) {
             is UpdateDecision.Available -> UpdateState.Available(d.manifest, d.apkUrl)
             is UpdateDecision.UpToDate -> UpdateState.UpToDate
             is UpdateDecision.Rejected -> UpdateState.Failed("rejected")

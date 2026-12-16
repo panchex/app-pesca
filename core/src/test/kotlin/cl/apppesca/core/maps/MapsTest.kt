@@ -38,13 +38,17 @@ class MapsTest {
     @Test fun `indice de mapas del servidor`() {
         val sha = "d".repeat(64)
         val text = """{"schema":"app-pesca/map-index-v1","packs":[
-            {"id":"r1568630","file":"r1568630.pmtiles","sizeBytes":1000,"sha256":"$sha","builtAt":"2026-12-16","maxZoom":14},
+            {"id":"r1568630","name":"Llanquihue","tipo":"provincia","parentId":"r9","file":"r1568630.pmtiles","sizeBytes":1000,"sha256":"$sha","builtAt":"2026-12-16","maxZoom":14,"bbox":[-74.0,-42.0,-72.0,-40.9]},
+            {"id":"r9","name":"Los Lagos","tipo":"region","parentId":null,"ref":"CL-LL","file":"r9.pmtiles","sizeBytes":9000,"sha256":"$sha","maxZoom":14},
+            {"id":"r8","tipo":"comuna","file":"r8.pmtiles","sizeBytes":1,"sha256":"$sha"},
             {"id":"llanquihue","file":"x.pmtiles","sizeBytes":1,"sha256":"$sha"},
             {"id":"r1","file":"../x.pmtiles","sizeBytes":1,"sha256":"$sha"},
             {"id":"r2","file":"r2.pmtiles","sizeBytes":0,"sha256":"$sha"},
             {"id":"r3","file":"r3.pmtiles","sizeBytes":5,"sha256":"xyz"}],"extra":1}"""
         val idx = MapIndex.parse(text)
-        kotlin.test.assertEquals(setOf("r1568630"), idx.byId.keys)
+        kotlin.test.assertEquals(setOf("r1568630", "r9"), idx.byId.keys)
+        kotlin.test.assertTrue(idx.byId.getValue("r9").isRegion)
+        kotlin.test.assertEquals("r9", idx.byId.getValue("r1568630").parentId)
         val p = idx.byId.getValue("r1568630")
         kotlin.test.assertEquals("https://mapas.example.org/mapas/index.json", MapIndex.indexUrl("https://mapas.example.org/"))
         kotlin.test.assertEquals("https://mapas.example.org/mapas/r1568630.pmtiles", MapIndex.fileUrl("https://mapas.example.org", p))
