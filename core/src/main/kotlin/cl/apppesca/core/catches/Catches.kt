@@ -42,6 +42,11 @@ data class CatchInput(
     val reel: String? = null,
     val notes: String? = null,
     val photoId: String? = null,
+    val setId: String? = null,
+    val rodId: String? = null,
+    val reelId: String? = null,
+    val lineId: String? = null,
+    val line: String? = null,
 )
 
 data class LureInput(val name: String, val type: String? = null, val color: String? = null, val weightG: Double? = null, val quantity: Int? = null)
@@ -70,6 +75,11 @@ object CatchRules {
         notes = clean(input.notes),
         photoId = input.photoId,
         createdAt = now,
+        setId = input.setId,
+        rodId = input.rodId,
+        reelId = input.reelId,
+        lineId = input.lineId,
+        line = clean(input.line),
     )
 
     /** La app propone lo último usado (RF-4.3). */
@@ -78,7 +88,14 @@ object CatchRules {
         rod = c.rod ?: prev?.rod,
         reel = c.reel ?: prev?.reel,
         speciesId = c.speciesId ?: prev?.speciesId,
+        // El equipo se recuerda como un todo: si la captura trae equipo, reemplaza al anterior.
+        setId = if (c.hasGear()) c.setId else prev?.setId,
+        rodId = if (c.hasGear()) c.rodId else prev?.rodId,
+        reelId = if (c.hasGear()) c.reelId else prev?.reelId,
+        lineId = if (c.hasGear()) c.lineId else prev?.lineId,
     )
+
+    private fun Catch.hasGear() = setId != null || rodId != null || reelId != null || lineId != null
 
     fun lure(input: LureInput, id: String, now: Long, existing: Lure? = null): Lure {
         val name = input.name.trim()

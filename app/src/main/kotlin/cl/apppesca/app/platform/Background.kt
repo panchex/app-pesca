@@ -63,8 +63,25 @@ object Background {
         c.notifier.schedule(
             key, at,
             c.app.getString(R.string.notif_trip_title, spot.name),
-            c.app.getString(R.string.notif_trip_body, c.time.formatDateTime(trip.departure)) + lic,
+            tripBody(c, trip) + lic,
         )
+    }
+
+    /** Texto del aviso: salida, encuentro (hora y lugar) y especies que se buscan. */
+    private fun tripBody(c: AppContainer, trip: Trip): String {
+        val parts = mutableListOf(c.app.getString(R.string.notif_trip_body, c.time.formatDateTime(trip.departure)))
+        val place = trip.meetPlace
+        val meet = trip.meetTime
+        when {
+            meet != null && place != null -> parts += c.app.getString(R.string.notif_trip_encuentro, c.time.formatTime(meet), place)
+            meet != null -> parts += c.app.getString(R.string.notif_trip_encuentro_hora, c.time.formatTime(meet))
+            place != null -> parts += c.app.getString(R.string.notif_trip_encuentro_lugar, place)
+        }
+        if (trip.targetSpeciesIds.isNotEmpty()) {
+            val names = trip.targetSpeciesIds.map { id -> c.species.current?.get(id)?.commonName ?: id }
+            parts += c.app.getString(R.string.notif_trip_objetivo, names.joinToString(", "))
+        }
+        return parts.joinToString(" ")
     }
 
     fun cancelTrip(c: AppContainer, tripId: String) = c.notifier.cancel("trip:$tripId")

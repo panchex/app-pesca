@@ -46,6 +46,7 @@ jobs:
           echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
         continue-on-error: true
+        timeout-minutes: 20
         run: |
           python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json \
             && echo "::notice title=Zonas de mapa::$(python3 -c "import json;d=json.load(open('data/maps/zones/chile-zonas.json'));print(len(d['regions']),'regiones,',sum(len(r['provinces']) for r in d['regions']),'provincias')")" \
@@ -137,6 +138,7 @@ jobs:
           echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
         continue-on-error: true
+        timeout-minutes: 20
         run: python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json || echo "::warning::Sin lista de zonas"
       - name: Recuperar keystore desde Secrets
         env:

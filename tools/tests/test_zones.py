@@ -74,3 +74,38 @@ def test_orden_iso_aunque_valparaiso_incluya_islas():
                 "bounds": {"minlat": s, "minlon": -110.0 if ref == "CL-VS" else -72.0, "maxlat": n, "maxlon": -70.0}}
     els = [reg(3, "CL-VS", -26.2, -34.0), reg(2, "CL-AT", -25.3, -29.5), reg(1, "CL-RM", -32.9, -34.3)]
     assert [r["ref"] for r in bz.parse({"elements": els})] == ["CL-AT", "CL-VS", "CL-RM"]
+
+
+def way(*pts):
+    return {"type": "way", "role": "outer", "geometry": [{"lon": x, "lat": y} for x, y in pts]}
+
+
+def test_une_vias_desordenadas_en_un_anillo():
+    # Cuadrado SINTÉTICO de 1° partido en tres vías, una invertida.
+    members = [
+        way((0, 0), (1, 0)),
+        way((0, 1), (1, 1), (1, 0.5), (1, 0)),  # invertida respecto del recorrido
+        way((0, 1), (0, 0)),
+        {"type": "way", "role": "inner", "geometry": [{"lon": 0.2, "lat": 0.2}, {"lon": 0.3, "lat": 0.2}]},
+    ]
+    rings = bz.assemble_rings(members)
+    assert len(rings) == 1
+    r = rings[0]
+    assert r[0] == r[-1]
+    assert set(r) == {(0.0, 0.0), (1.0, 0.0), (1.0, 0.5), (1.0, 1.0), (0.0, 1.0)}
+
+
+def test_simplifica_y_descarta_islotes():
+    lado = [(x / 100, 0.0) for x in range(101)]  # 101 puntos en línea recta
+    assert bz.simplify(lado, 0.001) == [(0.0, 0.0), (1.0, 0.0)]
+    rel = {"members": [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0)), way((5, 5), (5.001, 5), (5.001, 5.001), (5, 5))]}
+    shape = bz.shape_of(rel)
+    assert len(shape) == 1 and shape[0][0] == shape[0][-1]
+
+
+def test_add_shapes_con_respuesta_sintetica():
+    data = {"regions": [{"id": "r1", "name": "R", "bbox": {}, "provinces": [{"id": "r11", "name": "P", "bbox": {}}]}]}
+    sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
+    resp = {"elements": [{"type": "relation", "id": 1, "members": sq}, {"type": "relation", "id": 11, "members": sq}]}
+    assert bz.add_shapes(data, fetch=lambda q: resp) == 2
+    assert data["regions"][0]["rings"] and data["regions"][0]["provinces"][0]["rings"]

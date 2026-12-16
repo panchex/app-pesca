@@ -69,4 +69,15 @@ object TripRules {
     }
 
     fun total(trip: Trip): Long = trip.expenses.sumOf { it.amountClp }
+
+    /**
+     * Punto de encuentro: la hora de juntarse no puede ser después de la salida ni más de 12 h antes.
+     * Sin hora de encuentro, se guarda solo el lugar.
+     */
+    fun meeting(departure: Long, meetTime: Long?, meetPlace: String?): Pair<Long?, String?> {
+        if (meetTime != null && (meetTime > departure || departure - meetTime > 12 * 3_600_000L)) {
+            throw ValidationException("meetTime", "trips_error_encuentro")
+        }
+        return meetTime to meetPlace?.trim()?.ifEmpty { null }?.take(120)
+    }
 }

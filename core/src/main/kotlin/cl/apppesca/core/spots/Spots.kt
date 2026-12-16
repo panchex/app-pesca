@@ -20,6 +20,7 @@ data class SpotInput(
     val regionCode: String? = null,
     val commune: String? = null,
     val notes: String? = null,
+    val province: String? = null,
 )
 
 object SpotRules {
@@ -35,6 +36,7 @@ object SpotRules {
             waterBodyId = if (sea) null else s.waterBodyId,
             waterBodyName = if (sea) null else s.waterBodyName?.trim()?.ifEmpty { null },
             notes = s.notes?.trim()?.ifEmpty { null },
+            province = s.province?.trim()?.ifEmpty { null },
         )
     }
 
@@ -43,7 +45,7 @@ object SpotRules {
         return Spot(
             id = id, name = v.name, lat = v.lat, lon = v.lon, waterType = v.waterType,
             waterBodyId = v.waterBodyId, waterBodyName = v.waterBodyName, regionCode = v.regionCode,
-            commune = v.commune, notes = v.notes, createdAt = now, updatedAt = now,
+            commune = v.commune, notes = v.notes, province = v.province, createdAt = now, updatedAt = now,
         )
     }
 
@@ -52,7 +54,7 @@ object SpotRules {
         return cur.copy(
             name = v.name, lat = v.lat, lon = v.lon, waterType = v.waterType, waterBodyId = v.waterBodyId,
             waterBodyName = v.waterBodyName, regionCode = v.regionCode, commune = v.commune, notes = v.notes,
-            updatedAt = now,
+            province = v.province, updatedAt = now,
         )
     }
 }

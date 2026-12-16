@@ -15,7 +15,8 @@ import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-data class StoredPhoto(val fileName: String, val takenAt: Long?)
+/** [lat]/[lon]: GPS de la foto original, solo en memoria para proponer el spot; el archivo guardado no lo lleva. */
+data class StoredPhoto(val fileName: String, val takenAt: Long?, val lat: Double? = null, val lon: Double? = null)
 
 /**
  * Fotos en el almacenamiento privado de la app. Al guardar: se lee la hora EXIF (RF-4.1), se corrige
@@ -31,10 +32,11 @@ class PhotoStore(private val context: Context, private val maxPx: Int, private v
 
     fun importUri(uri: Uri): StoredPhoto {
         val takenAt = context.contentResolver.openInputStream(uri)?.use { readExifTime(it) }
+        val loc = runCatching { context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).latLong } }.getOrNull()
         val orientation = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
             ?: ExifInterface.ORIENTATION_NORMAL
         val bmp = context.contentResolver.openInputStream(uri)?.use { decodeScaled(it, uri) } ?: error("No se pudo leer la foto")
-        return StoredPhoto(save(rotate(bmp, orientation)), takenAt)
+        return StoredPhoto(save(rotate(bmp, orientation)), takenAt, loc?.getOrNull(0), loc?.getOrNull(1))
     }
 
     fun importFile(f: File): StoredPhoto {

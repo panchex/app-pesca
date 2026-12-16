@@ -28,7 +28,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-data class PendingPhoto(val fileName: String, val takenAt: Long?)
+/** [lat]/[lon]: GPS de la foto original, solo para proponer el spot (no se guarda). */
+data class PendingPhoto(val fileName: String, val takenAt: Long?, val lat: Double? = null, val lon: Double? = null)
 
 class CatchesViewModel(private val c: AppContainer) : ViewModel() {
     val catches: StateFlow<List<Catch>> = c.repo.catches.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -52,16 +53,25 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
             .minByOrNull { it.second }?.first?.id
     }
 
+    fun hasLocationPermission() = c.location.hasPermission()
+
+    /** Spot propuesto: lugar de la foto, tu ubicación o un viaje en curso. Todo en el teléfono. */
+    suspend fun suggestSpot(photo: PendingPhoto?): cl.apppesca.core.spots.SpotSuggestion? {
+        val here = if (c.location.hasPermission()) c.location.current()?.let { it.lat to it.lon } else null
+        val fromPhoto = photo?.let { p -> p.lat?.let { la -> p.lon?.let { lo -> la to lo } } }
+        return cl.apppesca.core.spots.SpotGuesser.suggest(c.repo.spots.first(), c.repo.trips.first(), c.now(), here, fromPhoto)
+    }
+
     fun photoFile(fileName: String) = c.photos.file(fileName)
 
     fun importPhoto(uri: Uri) = viewModelScope.launch {
         val p = withContext(Dispatchers.IO) { runCatching { c.photos.importUri(uri) }.getOrNull() }
-        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt) }
+        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt, it.lat, it.lon) }
     }
 
     fun importCameraFile(path: String) = viewModelScope.launch {
         val p = withContext(Dispatchers.IO) { runCatching { c.photos.importFile(File(path)) }.getOrNull() }
-        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt ?: c.now()) }
+        photo.value = p?.let { PendingPhoto(it.fileName, it.takenAt ?: c.now(), it.lat, it.lon) }
     }
 
     /**
@@ -121,6 +131,22 @@ class CatchesViewModel(private val c: AppContainer) : ViewModel() {
             c.repo.saveLure(CatchRules.lure(input, existing?.id ?: c.newId(), c.now(), existing)); error.value = null; onDone()
         } catch (e: ValidationException) { error.value = e.messageKey }
     }
-    fun deleteLure(id: String) = viewModelScope.launch { c.repo.deleteLure(id) }
+    fun deleteLure(id: String) = viewModelScope.launch {
+        // Los conjuntos que usaban la pieza: sin la línea, o se borran si era su caña o su carrete.
+        val (update, remove) = cl.apppesca.core.gear.GearRules.afterDelete(lures.value.ifEmpty { c.repo.lures.first() }, id)
+        update.forEach { c.repo.saveLure(it) }
+        remove.forEach { c.repo.deleteLure(it) }
+        c.repo.deleteLure(id)
+    }
+
+    fun saveGear(input: cl.apppesca.core.gear.GearInput, existing: Lure?, onDone: () -> Unit = {}) = viewModelScope.launch {
+        try {
+            val all = c.repo.lures.first()
+            c.repo.saveLure(cl.apppesca.core.gear.GearRules.create(input, existing?.id ?: c.newId(), c.now(), all, existing))
+            error.value = null; onDone()
+        } catch (e: ValidationException) { error.value = e.messageKey }
+    }
+
+    suspend fun gearStats(l: Lure) = cl.apppesca.core.gear.GearStatsCalc.of(l, catches.first())
     suspend fun lureStats(l: Lure): LureStats = CatchRules.lureStats(l, catches.first())
 }
