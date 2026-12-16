@@ -1,21 +1,48 @@
-// API de Fase 2 (esqueleto). Todas las rutas van bajo /api para que el borde no recorte nada.
+// API de Fase 2. Todas las rutas van bajo /api para que el borde no recorte nada.
 import Fastify from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 import { pool } from './db.js';
+import { registrarClima } from './clima.js';
+import { resumen } from './datos.js';
+import { avisosPendientes, leerTodos } from './jobs.js';
+import { registrarMareas } from './mareas.js';
 
 const app = Fastify({ logger: true, trustProxy: true });
+
+// Detrás de Cloudflare la IP real viene en CF-Connecting-IP.
+await app.register(rateLimit, {
+  global: false,
+  keyGenerator: (req) => (req.headers['cf-connecting-ip'] as string) || req.ip,
+});
 
 app.register(
   async (api) => {
     // Salud: 200 si la API y la base responden; 503 si la base no responde.
+    // Incluye la versión vigente de cada tipo de datos y el estado de los trabajos programados.
     api.get('/health', async (_req, reply) => {
       try {
         await pool.query('select 1');
-        return { ok: true, db: true };
       } catch (e) {
         api.log.error(e);
         return reply.code(503).send({ ok: false, db: false });
       }
+      const jobs = await leerTodos();
+      const datos = await resumen();
+      const ultimasOk = Object.values(jobs).map((j) => j.ultimoOk).filter(Boolean).sort();
+      return {
+        ok: true,
+        db: true,
+        datos: Object.fromEntries(Object.entries(datos).map(([t, d]) => [t, { vigente: d.vigente, versiones: d.versiones }])),
+        sincronizacion: {
+          ultimaExitosa: ultimasOk.at(-1) ?? null,
+          trabajos: Object.fromEntries(Object.entries(jobs).map(([n, j]) => [n, { ultimoOk: j.ultimoOk, fallasSeguidas: j.fallasSeguidas }])),
+        },
+        avisosPendientes: await avisosPendientes(),
+        alertas: Object.entries(jobs).filter(([, j]) => j.fallasSeguidas >= 3).map(([n]) => n),
+      };
     });
+    registrarClima(api);
+    registrarMareas(api);
   },
   { prefix: '/api' },
 );
