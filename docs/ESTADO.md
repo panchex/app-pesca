@@ -8,7 +8,7 @@ App de pesca para Android nativo (Kotlin + Jetpack Compose), repo público `panc
 - Al abrir, la app de prueba busca versión nueva, la baja sola y abre el instalador de Android (desde la 0.1.13).
 - Núcleo Kotlin: 87 pruebas JUnit pasan. Herramientas Python: 17 pruebas pasan.
 - El release firmado (`v*`) nunca se ha corrido: faltan los Secrets del keystore.
-- Fase 2 (servidor): solo esqueleto, sin probar. Lo toma el agente del LXC (`docs/HANDOFF-LXC.md`).
+- Fase 2 (servidor): corren la API (solo `/api/health`), PostgreSQL + PostGIS, los archivos con rangos (`/mapas` y `/updates`) y 72 mapas por región y provincia. Cuentas y respaldo en la nube: sin hacer. Detalle y pruebas en `docs/server.md`.
 
 ## Por hito
 
@@ -28,7 +28,16 @@ App de pesca para Android nativo (Kotlin + Jetpack Compose), repo público `panc
 | Interfaz (flecha volver, Guardar, confirmaciones, estados vacíos) | Hecho en ronda 2 | Solo parte vista en el teléfono |
 | Autoactualización de la versión de prueba | Hecho | 0.1.11 → 0.1.12 confirmado por el dueño. Descarga automática de 0.1.13 sin probar |
 | Release firmado `v*` y su autoactualización | Hecho en código | Nunca corrido |
-| Fase 2 servidor | Esqueleto | Sin probar |
+| Fase 2 servidor: base, API de salud, archivos con rangos, mapas y espejo de updates | Hecho | Probado por el dominio público (`docs/server.md`) |
+| Fase 2 cuentas y respaldo en la nube | Sin hacer | |
+
+## Servidor (agente LXC)
+
+- Corre en un LXC del dueño. La sincronización con GitHub es un timer de systemd cada 2 min (sin runner), con rollback si el despliegue falla.
+- `/mapas/index.json` lista 16 regiones y 56 provincias, con tamaño y sha256 reales. Magallanes es la región más grande (103 MB). Total: unos 1,2 GB.
+- `/updates/<canal>/update.json` y el APK se copian de las Releases cada 10 min, verificando tamaño y sha256. Canal `debug` ya espejado (0.1.14); `stable` sin Release todavía.
+- Sin probar: una actualización completa de la app contra el servidor desde un teléfono.
+- Pendiente del lado del servidor: respaldo de la base con prueba de restauración, Node 22, glyphs y sprites de los mapas, y cuentas (RF-20) y respaldo (RF-21).
 
 ## Dato real o de ejemplo
 
@@ -64,4 +73,4 @@ No hay tablas del SHOA en el repo.
 - Etiquetas de texto en el mapa sin conexión (necesitan fuentes locales).
 - Pruebas instrumentadas de Android: no hay.
 - `docs/mapas.md` describe el plan anterior (paquetes por provincia desde un servidor propio); el mapa actual usa OpenFreeMap.
-- Fase 2: infraestructura, cuentas, respaldo en la nube y lo demás (ver `docs/HANDOFF-LXC.md`). Parámetros de red, subdominio, proveedor de correo y respaldo externo los define el dueño.
+- Fase 2: cuentas, respaldo en la nube y lo demás (ver `docs/HANDOFF-LXC.md`). Proveedor de correo y respaldo externo los define el dueño.
