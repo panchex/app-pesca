@@ -72,3 +72,5 @@ Cloudflare: hay una regla de caché que omite la caché para `/updates/*`.
 ## Datos, clima y mareas
 
 Ver `docs/server-datos.md`: `/datos/<tipo>/`, `/api/clima`, `/api/mareas`, trabajos programados y validación de mareas.
+
+- Cuentas, planes y respaldo en la nube (propuesta de contrato): [server-cuentas.md](server-cuentas.md)
