@@ -273,7 +273,7 @@ def norm_licencia(corta):
 
 def commons_candidatos(titulo_cat, nombre_comun=""):
     url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtype=file&gcmlimit=60"
-           f"&gcmtitle={q('Category:' + titulo_cat)}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&iiurlheight=1600&format=json")
+           f"&gcmtitle={q('Category:' + titulo_cat)}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&format=json")
     st, body = http(url, pause=0.3)
     if st != 200:
         return []
@@ -299,6 +299,21 @@ def commons_candidatos(titulo_cat, nombre_comun=""):
         out.append({"titulo": p["title"], "licencia": lic, "licenciaDetalle": g("LicenseShortName"), "licenciaUrl": g("LicenseUrl"), "autor": autor[:160],
                     "paginaUrl": ii.get("descriptionurl"), "miniatura": ii.get("thumburl"), "ancho": ii.get("width")})
     return out
+
+
+LADO_MAX = 1600
+
+
+def limitar_lado(ruta):
+    """El servidor rechaza imágenes con lado mayor > 1600 px: se reduce aquí (requiere python3-pil)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    im = Image.open(ruta)
+    if max(im.size) > LADO_MAX:
+        im.thumbnail((LADO_MAX, LADO_MAX), Image.LANCZOS)
+        im.save(ruta, "JPEG", quality=88, optimize=True)
 
 
 def es_jpeg(b):
@@ -343,6 +358,7 @@ def etapa_fotos(sp, finales):
             if st == 200 and es_jpeg(data) and len(data) < 1_500_000:
                 escogida = dict(c, origen="commons")
                 open(destino, "wb").write(data)
+                limitar_lado(destino)
                 break
         if not escogida:
             c = inat_foto(nombre)
@@ -351,6 +367,7 @@ def etapa_fotos(sp, finales):
                 if st == 200 and es_jpeg(data) and len(data) < 1_500_000:
                     escogida = c
                     open(destino, "wb").write(data)
+                    limitar_lado(destino)
         json.dump(escogida, open(meta_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         log(f"[{i}/{len(sp)}] foto {s['id']}: {escogida['origen'] + ' ' + escogida['licencia'] + ' ' + escogida['titulo'] if escogida else 'sin foto con licencia libre'}")
 
