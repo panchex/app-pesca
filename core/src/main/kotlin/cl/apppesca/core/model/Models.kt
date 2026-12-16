@@ -16,6 +16,20 @@ enum class WaterType {
     @SerialName("rio") RIO,
 }
 
+/**
+ * Cómo se pesca en el spot. Los valores son los mismos que usa el servidor en /datos/spots-base.
+ * Un valor desconocido se lee como "sin indicar".
+ */
+@Serializable
+enum class FishingType(val water: WaterType) {
+    @SerialName("mar_playa") MAR_PLAYA(WaterType.MAR),
+    @SerialName("mar_roca") MAR_ROCA(WaterType.MAR),
+    @SerialName("mar_bote") MAR_BOTE(WaterType.MAR),
+    @SerialName("rio") RIO(WaterType.RIO),
+    @SerialName("lago_playa") LAGO_PLAYA(WaterType.LAGO),
+    @SerialName("lago_roca") LAGO_ROCA(WaterType.LAGO),
+}
+
 @Serializable
 enum class SpotOrigin {
     @SerialName("propio") PROPIO,
@@ -44,6 +58,8 @@ data class Spot(
     val tideManualOffset: TideOffset? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    /** playa, roca o bote en mar; río; playa o roca en lago. Opcional. */
+    val fishingType: FishingType? = null,
 )
 
 @Serializable
@@ -147,6 +163,8 @@ data class Catch(
     val lineId: String? = null,
     /** nombre de la línea (texto) */
     val line: String? = null,
+    /** nombre del señuelo (texto), para leer la captura aunque después se borre el señuelo */
+    val lure: String? = null,
 )
 
 /** Tipo de pieza de equipo. Los señuelos antiguos no tienen el campo y quedan como SENUELO. */
@@ -184,6 +202,12 @@ data class Lure(
     val rodId: String? = null,
     val reelId: String? = null,
     val lineId: String? = null,
+    /** solo en un conjunto: señuelo que va con el equipo (opcional) */
+    val lureId: String? = null,
+    /** solo en un conjunto: equipo favorito, se propone solo al registrar una captura */
+    val favorite: Boolean = false,
+    /** solo en un conjunto: tipos de pesca para los que se propone (vacío = cualquiera) */
+    val fishingTypes: List<FishingType> = emptyList(),
 )
 
 @Serializable

@@ -41,6 +41,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import cl.apppesca.app.ui.LocalMessage
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -78,6 +81,15 @@ private const val LAYER = "mis-spots-capa"
 private const val PIN_MAR = "#006B5C"
 private const val PIN_LAGO = "#0B6687"
 private const val PIN_RIO = "#6B4FA0"
+private const val YO_SRC = "yo"
+private const val YO_HALO = "yo-halo"
+private const val YO_PUNTO = "yo-punto"
+private const val YO_COLOR = "#1A73E8"
+
+/** Tu posición como GeoJSON. Igual que los spots, se queda en el mapa del teléfono. */
+private fun meGeoJson(lat: Double?, lon: Double?): String =
+    if (lat == null || lon == null) "{\"type\":\"FeatureCollection\",\"features\":[]}"
+    else String.format(Locale.ROOT, "{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[%.6f,%.6f]},\"properties\":{}}", lon, lat)
 
 /** GeoJSON de los spots. Se queda en el motor de mapas local: nunca se envía a la red. */
 private fun spotsGeoJson(spots: List<Spot>): String = spots.joinToString(",", "{\"type\":\"FeatureCollection\",\"features\":[", "]}") { s ->
@@ -103,8 +115,11 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
     val ctx = LocalContext.current
     val vm = appViewModel { SpotsViewModel(it) }
     val spots by vm.spots.collectAsStateWithLifecycle()
-    val counts by vm.catchCounts.collectAsStateWithLifecycle()
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    // Último punto conocido de "Dónde estoy". Solo vive en la pantalla y en el mapa local.
+    var meLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var meLon by rememberSaveable { mutableStateOf<Double?>(null) }
+    val message = LocalMessage.current
+    val noFix = stringResource(R.string.map_sin_ubicacion)
     val zones by c.offlineMaps.zones.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -163,6 +178,25 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
         }
     }
 
+    fun addMe(style: Style) {
+        style.addSource(GeoJsonSource(YO_SRC, meGeoJson(meLat, meLon)))
+        style.addLayer(
+            CircleLayer(YO_HALO, YO_SRC).withProperties(
+                PropertyFactory.circleRadius(18f),
+                PropertyFactory.circleColor(YO_COLOR),
+                PropertyFactory.circleOpacity(0.18f),
+            ),
+        )
+        style.addLayer(
+            CircleLayer(YO_PUNTO, YO_SRC).withProperties(
+                PropertyFactory.circleRadius(7f),
+                PropertyFactory.circleColor(YO_COLOR),
+                PropertyFactory.circleStrokeWidth(3f),
+                PropertyFactory.circleStrokeColor("#FFFFFF"),
+            ),
+        )
+    }
+
     fun addSpots(style: Style) {
         style.addSource(GeoJsonSource(SRC, spotsGeoJson(spots)))
         style.addLayer(
@@ -186,18 +220,41 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
             if (holder[0] == null) {
                 holder[0] = map
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(-41.47, -72.94), 7.0))
-                map.addOnMapClickListener { p ->
+                fun spotAt(p: LatLng): String? {
                     val pt: PointF = map.projection.toScreenLocation(p)
-                    val id = map.queryRenderedFeatures(pt, LAYER).firstOrNull()?.getStringProperty("id")
-                    if (id != null) { picked = id; true } else false
+                    // Un poco de margen alrededor del dedo para que el pin sea fácil de tocar.
+                    val box = android.graphics.RectF(pt.x - 24f, pt.y - 24f, pt.x + 24f, pt.y + 24f)
+                    return map.queryRenderedFeatures(box, LAYER).firstOrNull()?.getStringProperty("id")
+                }
+                // Tocar un spot abre su vista; mantener presionado en un punto vacío abre "Nuevo spot" ahí.
+                map.addOnMapClickListener { p ->
+                    val id = spotAt(p)
+                    if (id != null) { nav.navigate("spot/$id"); true } else false
                 }
                 map.addOnMapLongClickListener { p ->
-                    nav.navigate(String.format(Locale.ROOT, "spot-editar?lat=%.6f&lon=%.6f", p.latitude, p.longitude)); true
+                    val id = spotAt(p)
+                    if (id != null) nav.navigate("spot/$id")
+                    else nav.navigate(String.format(Locale.ROOT, "spot-editar?lat=%.6f&lon=%.6f", p.latitude, p.longitude))
+                    true
                 }
             }
             val builder = if (useFallback) Style.Builder().fromJson(fallbackJson) else Style.Builder().fromUri(OnlineMap.STYLE_URL)
-            map.setStyle(builder) { style -> addSpots(style) }
+            map.setStyle(builder) { style -> addSpots(style); addMe(style) }
         }
+    }
+
+    LaunchedEffect(meLat, meLon) {
+        holder[0]?.getStyle { style -> style.getSourceAs<GeoJsonSource>(YO_SRC)?.setGeoJson(meGeoJson(meLat, meLon)) }
+    }
+
+    fun locate() = scope.launch {
+        val f = vm.currentLocation()
+        if (f == null) { message(noFix); return@launch }
+        meLat = f.lat; meLon = f.lon
+        holder[0]?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(f.lat, f.lon), 13.0))
+    }
+    val locPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.any { it }) locate() else message(noFix)
     }
 
     LaunchedEffect(spots) {
@@ -242,9 +299,8 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
             }
             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End) {
                 SmallFloatingActionButton(onClick = {
-                    scope.launch {
-                        vm.currentLocation()?.let { f -> holder[0]?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(f.lat, f.lon), 13.0)) }
-                    }
+                    if (vm.hasLocationPermission()) locate()
+                    else locPermission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
                 }) { Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.map_mi_ubicacion)) }
                 SmallFloatingActionButton(onClick = { nav.navigate("spot-editar") }, modifier = Modifier.padding(top = 12.dp)) {
                     Icon(Icons.Filled.AddLocationAlt, contentDescription = stringResource(R.string.spots_nuevo))
@@ -255,23 +311,6 @@ fun MapScreen(nav: NavController, settings: UiSettings) {
                     text = { Text(stringResource(R.string.capturas_nueva)) },
                     modifier = Modifier.padding(top = 12.dp),
                 )
-            }
-        }
-    }
-
-    picked?.let { pid ->
-        val sp = spots.firstOrNull { it.id == pid }
-        if (sp != null) ModalBottomSheet(onDismissRequest = { picked = null }) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(sp.name, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    listOfNotNull(waterLabel(sp.waterType), sp.waterBodyName, stringResource(R.string.map_capturas_n, counts[pid] ?: 0)).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { picked = null; nav.navigate("spot/$pid") }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.map_ver_spot)) }
-                    OutlinedButton(onClick = { picked = null; nav.navigate("captura-nueva?spotId=$pid") }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.capturas_nueva)) }
-                }
             }
         }
     }

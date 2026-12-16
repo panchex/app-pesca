@@ -22,6 +22,8 @@ data class BaseSpot(
     val source: String,
     val validatedOn: String,
     val accessNote: String? = null,
+    /** mar_playa, mar_roca, mar_bote, rio, lago_playa, lago_roca; null si no está clasificado */
+    val fishingType: cl.apppesca.core.model.FishingType? = null,
 )
 
 @Serializable
@@ -34,7 +36,7 @@ data class BaseSpotsFile(
 ) {
     companion object {
         const val SCHEMA = "app-pesca/spots-base"
-        private val json = Json { ignoreUnknownKeys = true }
+        private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
         fun parse(text: String): BaseSpotsFile {
             val f = json.decodeFromString(serializer(), text)
             require(f.schema == SCHEMA) { "schema inesperado: ${f.schema}" }

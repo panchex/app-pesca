@@ -29,6 +29,7 @@ class SpotsViewModel(private val c: AppContainer) : ViewModel() {
     suspend fun load(id: String): Spot? = c.repo.getSpot(id)
 
     suspend fun currentLocation() = c.location.current()
+    fun hasLocationPermission() = c.location.hasPermission()
 
     fun suggestions(q: String, type: WaterType, region: String?): List<WaterBodySuggestion> =
         WaterBodies.suggest(q, type, region, c.bundled.waterBodies.second)

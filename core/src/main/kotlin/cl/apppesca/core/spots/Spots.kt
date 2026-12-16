@@ -21,6 +21,7 @@ data class SpotInput(
     val commune: String? = null,
     val notes: String? = null,
     val province: String? = null,
+    val fishingType: cl.apppesca.core.model.FishingType? = null,
 )
 
 object SpotRules {
@@ -37,6 +38,8 @@ object SpotRules {
             waterBodyName = if (sea) null else s.waterBodyName?.trim()?.ifEmpty { null },
             notes = s.notes?.trim()?.ifEmpty { null },
             province = s.province?.trim()?.ifEmpty { null },
+            // Un tipo de pesca que no corresponde al agua (p. ej. "mar roca" en un lago) se descarta.
+            fishingType = s.fishingType?.takeIf { it.water == s.waterType },
         )
     }
 
@@ -45,7 +48,7 @@ object SpotRules {
         return Spot(
             id = id, name = v.name, lat = v.lat, lon = v.lon, waterType = v.waterType,
             waterBodyId = v.waterBodyId, waterBodyName = v.waterBodyName, regionCode = v.regionCode,
-            commune = v.commune, notes = v.notes, province = v.province, createdAt = now, updatedAt = now,
+            commune = v.commune, notes = v.notes, province = v.province, fishingType = v.fishingType, createdAt = now, updatedAt = now,
         )
     }
 
@@ -54,7 +57,7 @@ object SpotRules {
         return cur.copy(
             name = v.name, lat = v.lat, lon = v.lon, waterType = v.waterType, waterBodyId = v.waterBodyId,
             waterBodyName = v.waterBodyName, regionCode = v.regionCode, commune = v.commune, notes = v.notes,
-            province = v.province, updatedAt = now,
+            province = v.province, fishingType = v.fishingType, updatedAt = now,
         )
     }
 }
