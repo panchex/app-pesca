@@ -273,7 +273,7 @@ def norm_licencia(corta):
 
 def commons_candidatos(titulo_cat, nombre_comun=""):
     url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtype=file&gcmlimit=60"
-           f"&gcmtitle={q('Category:' + titulo_cat)}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&format=json")
+           f"&gcmtitle={q('Category:' + titulo_cat)}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&iiurlheight=1600&format=json")
     st, body = http(url, pause=0.3)
     if st != 200:
         return []

@@ -96,3 +96,10 @@ Proxy de Open-Meteo. Parámetros: `lat`, `lon` (obligatorios, solo Chile), `desd
 3. `/api/clima` se llama dos veces, como el adaptador actual: `fuente=viento` y `fuente=marino`, con `desde` y `hasta`.
 4. Open-Meteo: el plan gratuito es solo para uso no comercial y la app tiene planes de pago (`config.plans`). Antes de lanzar hay que contratar su plan comercial; el servidor tomará la clave de una variable de entorno cuando exista.
 5. Los avisos por issue necesitan `GITHUB_TOKEN` con permiso de issues; hoy el token previsto es de solo lectura.
+
+## Cambios de 2026-12-16 (fotos, status y spots)
+
+- **Fotos de especies**: se sirven desde `/datos/especies/fotos/<id>.jpg` (copia propia, no enlaces a Commons). El crédito va en el JSON de cada especie: `photo = {url, license, author, sourceUrl, licenseDetail, licenseUrl, title, origin}`. Sin foto con licencia libre: `photo: null`.
+- **Tamaño**: el lado mayor de toda imagen publicada con `datos-cli imagen` no puede pasar de **1600 px** (el servidor la rechaza si pasa; no redimensiona). `infra/especies/verificar.py` pide a Commons miniaturas que ya caben en 1200x1600.
+- **Status**: la fuente de verdad es el `status` de la versión en `index.json` (`borrador` o `real`). `aprobar` lo pasa a `real` y fija `vigente`. Los archivos de versión son inmutables (su sha256 está en el índice), por eso su contenido no se reescribe al aprobar: una versión que se va a aprobar se publica ya con el `status` del documento en `real`.
+- **spots-base, campo `fishingType`**: obligatorio en cada item de `items[]`. Valores: `mar_playa`, `mar_roca`, `mar_bote`, `rio`, `lago_playa`, `lago_roca`, o `null` si no se puede clasificar. Si el item trae `waterType`, debe corresponder (`mar_*` con `mar`, `rio` con `rio`, `lago_*` con `lago`). El validador rechaza otros valores, la ausencia del campo e ids duplicados. Ejemplo: `{"id":"...","name":"...","lat":0,"lon":0,"waterType":"mar","fishingType":"mar_roca"}`.

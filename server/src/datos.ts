@@ -14,6 +14,36 @@ export const TIPOS = [
   'mareas-puntos',
   'config',
 ] as const;
+
+/** Tipo de pesca de un spot base (la app lo usa para prellenar el equipo de la captura). null = sin clasificar. */
+export const TIPOS_PESCA = ['mar_playa', 'mar_roca', 'mar_bote', 'rio', 'lago_playa', 'lago_roca'];
+export const LADO_MAX_IMAGEN = 1600;
+
+/** Lee el ancho y alto de un JPEG, PNG o WebP sin librerías. null si no se puede. */
+export function dimensionesImagen(b: Buffer): { w: number; h: number } | null {
+  try {
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m === 0xff) { i++; continue; }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+        if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) { i += 2; continue; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+      return null;
+    }
+    if (b[0] === 0x89 && b[1] === 0x50) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (b.subarray(8, 12).toString() === 'WEBP') {
+      const t = b.subarray(12, 16).toString();
+      if (t === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+      if (t === 'VP8L') return { w: 1 + (((b[22] & 0x3f) << 8) | b[21]), h: 1 + (((b[24] & 0xf) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6)) };
+      if (t === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    }
+  } catch { /* cabecera truncada */ }
+  return null;
+}
 export type Tipo = (typeof TIPOS)[number];
 
 export interface Version {
@@ -141,6 +171,19 @@ export function validar(tipo: Tipo, doc: unknown): string[] {
     case 'spots-base':
       if (doc.schema !== 'app-pesca/spots-base') p.push('schema debe ser app-pesca/spots-base');
       if (!Array.isArray(doc.items)) p.push('falta items[]');
+      else {
+        const ids = new Set<string>();
+        for (const it of doc.items as any[]) {
+          if (!it?.id || typeof it.id !== 'string') { p.push('spot sin id'); continue; }
+          if (ids.has(it.id)) p.push(`spot ${it.id}: id duplicado`);
+          ids.add(it.id);
+          if (!('fishingType' in it)) p.push(`spot ${it.id}: falta fishingType (usa null si no se puede clasificar)`);
+          else if (it.fishingType !== null) {
+            if (!TIPOS_PESCA.includes(it.fishingType)) p.push(`spot ${it.id}: fishingType '${it.fishingType}' inválido (${TIPOS_PESCA.join(', ')} o null)`);
+            else if (it.waterType && !String(it.fishingType).startsWith(it.waterType === 'rio' ? 'rio' : it.waterType === 'mar' ? 'mar_' : 'lago_')) p.push(`spot ${it.id}: fishingType ${it.fishingType} no corresponde a waterType ${it.waterType}`);
+          }
+        }
+      }
       break;
     case 'mareas-estaciones':
       if (doc.schema !== 'app-pesca/tide-stations') p.push('schema debe ser app-pesca/tide-stations');
@@ -210,6 +253,9 @@ export async function publicarImagen(donde: 'especies' | 'guias', nombre: string
   const okMagic = (buf[0] === 0xff && buf[1] === 0xd8) || (buf[0] === 0x89 && buf[1] === 0x50) || buf.subarray(8, 12).toString() === 'WEBP';
   if (!okMagic) throw new Error('el archivo no parece una imagen jpg/png/webp');
   if (buf.length > 5_000_000) throw new Error('imagen de más de 5 MB');
+  const dim = dimensionesImagen(buf);
+  if (!dim) throw new Error('no se pudo leer el tamaño de la imagen');
+  if (Math.max(dim.w, dim.h) > LADO_MAX_IMAGEN) throw new Error(`imagen de ${dim.w}x${dim.h}: el lado mayor no puede pasar de ${LADO_MAX_IMAGEN} px`);
   const dir = join(datosRoot(), donde, donde === 'especies' ? 'fotos' : 'img');
   await mkdir(dir, { recursive: true });
   const destino = join(dir, nombre);
