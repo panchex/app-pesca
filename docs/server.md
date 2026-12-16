@@ -68,3 +68,7 @@ Cloudflare: hay una regla de caché que omite la caché para `/updates/*`.
 - Cada respaldo se restaura en una base temporal (`app_pesca_restore_test`) y se comparan las tablas con la original; si no coinciden, el servicio falla y queda en `systemctl status app-pesca-backup`. La base temporal se borra siempre.
 - Restaurar a mano: `pg_restore --clean --if-exists --no-owner -d app_pesca <archivo>.dump` como `postgres`.
 - Los respaldos están en el mismo disco que la base: protegen contra borrados o errores, no contra perder el contenedor. Falta una copia fuera del LXC: decisión del dueño, queda para el lanzamiento de la versión final, con almacenamiento en la nube (se mencionó Backblaze B2, a confirmar). Hasta entonces solo existe el respaldo local.
+
+## Datos, clima y mareas
+
+Ver `docs/server-datos.md`: `/datos/<tipo>/`, `/api/clima`, `/api/mareas`, trabajos programados y validación de mareas.
