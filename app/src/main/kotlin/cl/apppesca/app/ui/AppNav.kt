@@ -53,6 +53,7 @@ import cl.apppesca.app.ui.screens.ProfileScreen
 import cl.apppesca.app.ui.screens.RegulationsScreen
 import cl.apppesca.app.ui.screens.SettingsScreen
 import cl.apppesca.app.ui.screens.SpeciesScreen
+import cl.apppesca.app.ui.screens.SpeciesDetailScreen
 import cl.apppesca.app.ui.screens.SpotDetailScreen
 import cl.apppesca.app.ui.screens.SpotEditScreen
 import cl.apppesca.app.ui.screens.SpotListScreen
@@ -82,6 +83,9 @@ fun AppNav(settings: UiSettings) {
     val message: (String) -> Unit = { text -> scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text) } }
 
     if (!settings.noticesAccepted) NoticesDialog() else UpdatePrompt()
+    // Catálogo de especies: revisa si el servidor tiene una versión vigente (si no, sigue el embebido).
+    val container = cl.apppesca.app.ui.LocalContainer.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { container.species.refresh() }
 
     // Cada pantalla trae su propia barra superior (AppScaffold); aquí solo va la barra de pestañas.
     Scaffold(
@@ -137,6 +141,7 @@ fun AppNav(settings: UiSettings) {
             composable("mas") { MoreScreen(nav) }
             composable("equipo") { GearScreen(nav) }
             composable("especies") { SpeciesScreen(nav) }
+            composable("especie/{id}") { e -> SpeciesDetailScreen(nav, e.arguments?.getString("id").orEmpty()) }
             composable("normativa") { RegulationsScreen(nav) }
             composable("alertas") { AlertsScreen(nav) }
             composable("perfil") { ProfileScreen(nav) }

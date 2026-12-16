@@ -1,0 +1,45 @@
+{
+ "status": "borrador-verificado",
+ "label": "EJEMPLO, NO REAL: muestra del formato 2026-12-16.2 para pruebas",
+ "generatedAt": "2026-12-16",
+ "note": "Valores inventados solo para probar el parseo.",
+ "sources": ["https://example.org/fuente"],
+ "species": [
+  {
+   "id": "con-foto", "scientificName": "Ejemplo foto", "commonName": "Pez con foto", "aliases": ["foto"], "englishName": "",
+   "family": "Ejemplidae", "waters": ["mar", "estuario"], "latMin": -45.2, "latMax": -18.4, "estimated": false,
+   "gbifRecords": 812, "gbifRecordsCL": 812, "distributionSource": "GBIF (ejemplo)",
+   "photo": {"url": "/datos/especies/fotos/con-foto.jpg", "license": "CC BY-SA", "author": "Autor Ejemplo",
+             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ejemplo.jpg", "licenseDetail": "CC BY-SA 4.0",
+             "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/", "title": "File:Ejemplo.jpg", "origin": "commons"},
+   "conservation": {"texto": "Sin categoría RCE vigente en la nómina del MMA. UICN: Preocupación menor.",
+                    "iucn": {"categoria": "LC", "nombre": "Preocupación menor", "fuente": "IUCN Red List vía GBIF"}, "rce": null, "veda": null},
+   "recreational": true, "confidence": "alta", "notes": "",
+   "status": "por-validar",
+   "verification": {"name": "verificada", "nameSources": ["worms", "gbif"], "reasons": [], "checkedAt": "2026-12-16", "gbifKey": 1, "rceRegistered": false, "inDecree": false}
+  },
+  {
+   "id": "con-veda", "scientificName": "Ejemplo veda", "commonName": "Pez en veda", "aliases": [], "family": "Ejemplidae",
+   "waters": ["rio", "lago"], "latMin": -39.0, "latMax": -33.0, "estimated": true, "gbifRecords": 7, "gbifRecordsCL": 7,
+   "photo": null,
+   "conservation": {"texto": "Veda extractiva vigente: captura y tenencia prohibidas.",
+                    "iucn": null,
+                    "rce": {"categoria": "EN", "nombre": "En Peligro", "proceso": "3", "decreto": "DS 0/0000", "criterio": "B1", "endemica": true,
+                            "distribucion": "Ejemplo", "fuente": "Nómina MMA", "fuenteUrl": "https://example.org/rce"},
+                    "veda": {"norma": "D.Ex. 202600181/2026 (renueva el D.Ex. 878/2011)", "desde": "2026-10-06", "hasta": "2046-10-05", "vigente": true,
+                             "alcance": "Prohibida la captura y tenencia", "fuenteUrl": "https://example.org/decreto.pdf"}},
+   "recreational": true, "confidence": "media", "status": "por-validar"
+  },
+  {
+   "id": "sin-rango", "scientificName": "Ejemplo sinrango", "commonName": "Pez sin rango", "waters": ["rio", "estuario", "pantano"],
+   "latMin": null, "latMax": null, "estimated": true, "gbifRecords": null, "gbifRecordsCL": 0,
+   "photo": null, "conservation": {"texto": "Sin categoría RCE vigente.", "iucn": null, "rce": null, "veda": null},
+   "confidence": "baja", "status": "revision", "verification": {"name": "revision", "reasons": ["sin registros en Chile"]},
+   "campoFuturo": {"x": 1}
+  },
+  {
+   "id": "formato-antiguo", "scientificName": "Ejemplo antiguo", "commonName": "Pez antiguo", "waters": ["lago"],
+   "conservation": "Texto suelto del borrador antiguo."
+  }
+ ]
+}

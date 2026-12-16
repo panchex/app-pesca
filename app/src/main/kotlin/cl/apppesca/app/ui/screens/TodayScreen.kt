@@ -97,7 +97,7 @@ fun TodayScreen(nav: NavController) {
             }
 
             if (recent.isNotEmpty()) {
-                val catalog = LocalContainer.current.bundled.species
+                val catalog = LocalContainer.current.species.current
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { SectionHeaderInline(stringResource(R.string.hoy_ultimas)) }
                     TextButton(onClick = { nav.navigate("capturas") }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hoy_ver_todas)) }

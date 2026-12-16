@@ -352,4 +352,26 @@
     <string name="zonas_confirmar_texto">Ocupa %1$s MB en el teléfono. Conviene hacerlo con wifi.</string>
     <string name="zonas_reemplaza">La región completa reemplaza las %1$d provincia(s) que ya bajaste de esta región; se borran al terminar.</string>
     <string name="zonas_error_verificacion">El archivo llegó incompleto o dañado. Toca para reintentar.</string>
+    <string name="agua_estuario">Estuario</string>
+    <string name="especie_tag_veda">En veda</string>
+    <string name="especie_tag_revision">Nombre en revisión</string>
+    <string name="especie_no_encontrada">No encontré esta especie en el catálogo.</string>
+    <string name="especie_en_revision">Nombre en revisión: las fuentes no coinciden. No está verificada.</string>
+    <string name="especie_foto_fuente">Ver fuente de la foto</string>
+    <string name="especie_foto_licencia">Ver licencia</string>
+    <string name="especie_familia">Familia: %1$s</string>
+    <string name="especie_otros_nombres">Otros nombres: %1$s</string>
+    <string name="especie_ingles">En inglés: %1$s</string>
+    <string name="especie_ambientes">Ambientes: %1$s</string>
+    <string name="especie_distribucion">Distribución en Chile</string>
+    <string name="especie_rango">De %1$s a %2$s.</string>
+    <string name="especie_rango_aprox">Rango aproximado: hay pocos registros.</string>
+    <string name="especie_sin_rango">Sin rango conocido: no se filtra por tu ubicación.</string>
+    <string name="especie_conservacion">Conservación</string>
+    <string name="especie_rce_fuente">Ver clasificación del MMA</string>
+    <string name="especie_notas">Notas</string>
+    <string name="especie_veda_titulo">Veda: captura y tenencia prohibidas</string>
+    <string name="especie_veda_hasta">Vigente hasta el %1$s.</string>
+    <string name="especie_veda_norma">Ver la norma</string>
+    <string name="capturas_veda_devolver">Si la sacaste, devuélvela al agua. Igual puedes registrarla con foto.</string>
 </resources>

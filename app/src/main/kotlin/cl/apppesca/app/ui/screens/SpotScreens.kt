@@ -263,7 +263,7 @@ fun SpotDetailScreen(nav: NavController, id: String) {
     val moon by vm.moon.collectAsStateWithLifecycle()
     val rules by vm.rules.collectAsStateWithLifecycle()
     val catches by vm.catches.collectAsStateWithLifecycle()
-    val catalog = LocalContainer.current.bundled.species
+    val catalog = LocalContainer.current.species.current
     val ctx = LocalContext.current
     val t = vm.time
 
