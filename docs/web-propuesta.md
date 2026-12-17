@@ -45,15 +45,17 @@ Así la web sale en el mismo dominio que el MCP sin CORS y, cuando haya dominio 
 |---|---|---|---|
 | Datos versionados | `/datos/<tipo>/index.json` → `vigente` | Tipos: config, especies, guias, mareas-estaciones, mareas-puntos, normativa, spots-base | — |
 | Especies | `/datos/especies` | Versión vigente con estado real | Lista de especies del formulario de capturas; si no responde, `data/species/catalog.json` del repo. |
-| Spots base | `/datos/spots-base` | Sin versión vigente | Mapa público; mientras no haya, usa `public/ejemplos/spots-publicos.json` (EJEMPLO, NO REAL). |
+| Spots web | `/datos/spots-web` (**nuevo tipo propuesto**) | No existe | Mapa público; mientras no haya, usa `public/ejemplos/spots-publicos.json` (EJEMPLO, NO REAL). |
 | Avisos públicos | `/datos/avisos-publicos` (**nuevo tipo propuesto**) | No existe | Campanita; mientras no exista, `public/ejemplos/avisos.json` (EJEMPLO). |
 | Clima y mareas | `/api/clima`, `/api/mareas` | Funcionan | Aún no se usan en la web. |
 | Cuentas | `/api/v1/auth/*` | Solo propuesta (`docs/server-cuentas.md`) | El panel queda en modo demostración. |
 
 ### Campos nuevos propuestos
 
-- En cada spot de `spots-base`: `publico: boolean` y `nombreWeb: string`. La web muestra solo los que tengan
-  `publico === true` y `nombreWeb`. El nombre de la app nunca se muestra en la web.
+- En cada spot de `spots-base`: `publico: boolean` y `nombreWeb: string`. Del base se genera el tipo `spots-web`
+  solo con los públicos y solo con `id, nombreWeb, publico, lat, lon, waterType, fishingType, region` (sin el nombre de la app).
+  La web lee únicamente `spots-web`: así no depende de bajar el archivo completo. Ojo: `spots-base` ya es público para la app,
+  así que los nombres de la app se pueden leer desde ahí igual.
 - Tipo `avisos-publicos`: `{ items: [{ id, tipo: "premio"|"aviso", titulo, texto?, fecha }] }`.
   Es la réplica de las notificaciones de la app marcadas como públicas. Un premio lleva solo la especie.
 
@@ -116,3 +118,26 @@ La v1 no decide: el panel es demostración local.
 5. **Privacidad de spots sincronizados** (sección 5).
 6. **Botón de descarga de la app** en la portada (hoy no hay, porque el APK es de prueba).
 7. **Qué spots base son públicos** y sus nombres web.
+
+## 7. Seguridad (auditoría 2026-12-17)
+
+Ya en la web:
+- Nada del servidor se pinta como HTML: todo va como texto (JSX o `textContent`). Probado con `<script>` e `<img onerror>` en avisos y nombres: se ven como texto.
+- Los datos de `/datos` se validan antes de usarlos (tipos, largos, rangos, fechas); lo inválido se descarta.
+- CSP en el HTML construido: solo scripts y estilos propios, sin `unsafe-inline` ni `unsafe-eval`; mapa desde `tiles.openfreemap.org`; workers `blob:` para MapLibre.
+- Sin secretos en el código ni en el bundle; `npm audit`: 0 vulnerabilidades (2026-12-17).
+- El panel demo no guarda contraseñas: solo el correo y los datos de ejemplo en `localStorage`.
+
+Al publicar (servidor de archivos o Caddy), mandar estas cabeceras en la web:
+```
+Content-Security-Policy: <la misma de web/vite.config.ts>; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Strict-Transport-Security: max-age=31536000
+Cache-Control: no-cache            (index.html; assets/ con hash: max-age=31536000, immutable)
+```
+- Sin CORS abierto en `/api`: la web va en el mismo dominio y no lo necesita.
+- Cuentas reales: el token de refresco de la web va en cookie `HttpOnly; Secure; SameSite=Strict` con ruta `/api/v1/auth`, no en `localStorage`;
+  el de acceso solo en memoria. Con cookie hace falta defensa CSRF en `/refrescar` y `/salir` (SameSite=Strict más revisar `Origin`).
+- No probado acá: el estilo en línea de OpenFreeMap bajo la CSP (la red de pruebas no llega a ese dominio). Si el mapa sale en blanco al publicar, revisar la consola.
