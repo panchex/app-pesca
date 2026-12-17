@@ -10,6 +10,7 @@ import cl.apppesca.app.data.SettingsStore
 import cl.apppesca.core.config.AppConfig
 import cl.apppesca.core.update.UpdateChannel
 import cl.apppesca.core.update.GithubRepo
+import cl.apppesca.core.update.HttpsBase
 import cl.apppesca.core.update.Sha256
 import cl.apppesca.core.update.UpdateDecision
 import cl.apppesca.core.update.UpdateManifest
@@ -64,6 +65,8 @@ class AppUpdater(
     val origins: List<UpdateOrigin> = UpdateOrigins.of(BuildConfig.UPDATE_BASE_URL, repo, BuildConfig.UPDATE_CHANNEL)
     /** ¿Esta compilación busca versiones en el servidor propio? (sin eso, volver privado el repo la deja sin actualizar) */
     val usesServer: Boolean get() = UpdateOrigins.hasServer(origins)
+    /** Dominio del servidor de actualizaciones (para mostrarlo en Ajustes), o null si no hay. */
+    val serverHost: String? get() = if (usesServer) HttpsBase.host(BuildConfig.UPDATE_BASE_URL) else null
     val enabled: Boolean get() = config.enabled && BuildConfig.UPDATES_ENABLED && origins.isNotEmpty()
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
