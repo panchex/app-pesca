@@ -11,7 +11,7 @@ Las cuentas reales y la sincronización con la app todavía no existen: el panel
 - **Campanita** arriba a la derecha, visible sin cuenta, titila si hay avisos nuevos. Muestra solo avisos públicos
   (por ejemplo "Premio mejor pesca del mes: trucha café"): el pez y nada más, ni pescador ni spot.
 - **Mapa de spots públicos** (solo lectura) más abajo, con filtros Mar/Lago/Río y una nota clara:
-  los nombres son referenciales y distintos a los de la app; los spots privados de cada usuario nunca salen.
+  los spots van sin nombre, solo con tipo de pesca y zona, y se pueden elegir; los spots privados de cada usuario nunca salen.
 - **Ingresar** arriba a la izquierda: Google o correo y contraseña (por ahora es una demostración, no crea cuentas).
 - **Panel** con las secciones de la app: Resumen, Mapa (tocar para crear, tocar para editar, arrastrar para mover),
   Spots, Capturas, Equipos, Sorteos ("Próximamente") y Cuenta (con el flujo de vincular Google explicado).
@@ -52,8 +52,8 @@ Así la web sale en el mismo dominio que el MCP sin CORS y, cuando haya dominio 
 
 ### Campos nuevos propuestos
 
-- En cada spot de `spots-base`: `publico: boolean` y `nombreWeb: string`. Del base se genera el tipo `spots-web`
-  solo con los públicos y solo con `id, nombreWeb, publico, lat, lon, waterType, fishingType, region` (sin el nombre de la app).
+- En cada spot de `spots-base`: `publico: boolean`. Del base se genera el tipo `spots-web` solo con los públicos y
+  solo con `id, publico, lat, lon, waterType, fishingType, region`, **sin nombre** (decisión del dueño 2026-12-17: la portada es descriptiva).
   La web lee únicamente `spots-web`: así no depende de bajar el archivo completo. Ojo: `spots-base` ya es público para la app,
   así que los nombres de la app se pueden leer desde ahí igual.
 - Tipo `avisos-publicos`: `{ items: [{ id, tipo: "premio"|"aviso", titulo, texto?, fecha }] }`.

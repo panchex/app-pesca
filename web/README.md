@@ -17,7 +17,7 @@ npm run preview
 
 ## Datos
 
-- Spots públicos: `/datos/spots-web` (solo los públicos, con `nombreWeb`; se valida todo). Sin versión vigente, usa `public/ejemplos/spots-publicos.json` (EJEMPLO, NO REAL).
+- Spots públicos: `/datos/spots-web` (solo los públicos, sin nombres; se valida todo). Sin versión vigente, usa `public/ejemplos/spots-publicos.json` (EJEMPLO, NO REAL).
 - Avisos: `/datos/avisos-publicos`. Sin datos, usa `public/ejemplos/avisos.json` (EJEMPLO).
 - Especies: `/datos/especies` o, si no responde, `data/species/catalog.json`.
 - Mapa base de respaldo: `npm run zonas -- <chile-zonas.json>` regenera `public/base/chile-regiones.geojson`.

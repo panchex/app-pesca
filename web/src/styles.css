@@ -162,6 +162,7 @@ legend { font-weight: 700; padding: 0 .3em; }
 .aviso-referencial { font-size: 15px; color: var(--tenue); max-width: 80ch; }
 .pin { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .35); cursor: pointer; padding: 0; }
 .pin-mar { background: var(--mar); } .pin-lago { background: var(--lago); } .pin-rio { background: var(--rio); }
+.pin.elegido { width: 30px; height: 30px; outline: 3px solid var(--acento); outline-offset: 2px; }
 .pin-borrador { background: var(--acento); width: 30px; height: 30px; animation: salto 1s ease-in-out infinite; }
 @keyframes salto { 50% { translate: 0 -4px; } }
 .pop { display: grid; gap: .2em; font: 15px/1.4 'Figtree Variable', system-ui, sans-serif; color: #10262e; }

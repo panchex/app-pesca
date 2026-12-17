@@ -56,10 +56,9 @@ export interface Species {
   waters?: WaterType[];
 }
 
-/** Spot público para la portada: nombre referencial, nunca el de la app ni el de un usuario. */
+/** Spot público para la portada: sin nombre, solo descriptivo (tipo de pesca y zona). */
 export interface PublicSpot {
   id: string;
-  nombreReferencial: string;
   lat: number;
   lon: number;
   waterType: WaterType;

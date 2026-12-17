@@ -1,19 +1,103 @@
 {
   "status": "ejemplo",
   "label": "EJEMPLO, NO REAL",
-  "nota": "Puntos de muestra para maquetar la portada mientras no exista una versión vigente de /datos/spots-base. Coordenadas aproximadas de lugares públicos conocidos, sin validar. Nombres referenciales inventados.",
+  "nota": "Puntos de muestra para maquetar la portada mientras no exista una versión vigente de /datos/spots-web. Coordenadas aproximadas de lugares públicos conocidos, sin validar. Sin nombres: la portada muestra solo tipo de pesca y zona.",
   "items": [
-    { "id": "ej-01", "nombreReferencial": "La orilla de los volcanes", "lat": -41.318, "lon": -72.982, "waterType": "lago", "fishingType": "lago_playa", "region": "Los Lagos" },
-    { "id": "ej-02", "nombreReferencial": "Nacimiento del río lento", "lat": -41.257, "lon": -73.006, "waterType": "rio", "fishingType": "rio", "region": "Los Lagos" },
-    { "id": "ej-03", "nombreReferencial": "El muelle de los botes", "lat": -41.486, "lon": -72.961, "waterType": "mar", "fishingType": "mar_roca", "region": "Los Lagos" },
-    { "id": "ej-04", "nombreReferencial": "Correntada verde", "lat": -41.140, "lon": -72.405, "waterType": "rio", "fishingType": "rio", "region": "Los Lagos" },
-    { "id": "ej-05", "nombreReferencial": "Bahía de las islas", "lat": -40.205, "lon": -72.405, "waterType": "lago", "fishingType": "lago_roca", "region": "Los Ríos" },
-    { "id": "ej-06", "nombreReferencial": "Caleta escondida", "lat": -33.193, "lon": -71.700, "waterType": "mar", "fishingType": "mar_roca", "region": "Valparaíso" },
-    { "id": "ej-07", "nombreReferencial": "Playa larga de las dunas", "lat": -32.830, "lon": -71.520, "waterType": "mar", "fishingType": "mar_playa", "region": "Valparaíso" },
-    { "id": "ej-08", "nombreReferencial": "La laguna de los domingos", "lat": -33.850, "lon": -70.920, "waterType": "lago", "fishingType": "lago_playa", "region": "Metropolitana" },
-    { "id": "ej-09", "nombreReferencial": "Río turquesa", "lat": -43.185, "lon": -71.870, "waterType": "rio", "fishingType": "rio", "region": "Los Lagos" },
-    { "id": "ej-10", "nombreReferencial": "El lago de dos países", "lat": -46.550, "lon": -72.000, "waterType": "lago", "fishingType": "lago_roca", "region": "Aysén" },
-    { "id": "ej-11", "nombreReferencial": "Roquerío del faro", "lat": -36.700, "lon": -73.120, "waterType": "mar", "fishingType": "mar_roca", "region": "Biobío" },
-    { "id": "ej-12", "nombreReferencial": "Desembocadura grande", "lat": -39.850, "lon": -73.400, "waterType": "rio", "fishingType": "rio", "region": "Los Ríos" }
+    {
+      "id": "ej-01",
+      "lat": -41.318,
+      "lon": -72.982,
+      "waterType": "lago",
+      "fishingType": "lago_playa",
+      "region": "Los Lagos"
+    },
+    {
+      "id": "ej-02",
+      "lat": -41.257,
+      "lon": -73.006,
+      "waterType": "rio",
+      "fishingType": "rio",
+      "region": "Los Lagos"
+    },
+    {
+      "id": "ej-03",
+      "lat": -41.486,
+      "lon": -72.961,
+      "waterType": "mar",
+      "fishingType": "mar_roca",
+      "region": "Los Lagos"
+    },
+    {
+      "id": "ej-04",
+      "lat": -41.14,
+      "lon": -72.405,
+      "waterType": "rio",
+      "fishingType": "rio",
+      "region": "Los Lagos"
+    },
+    {
+      "id": "ej-05",
+      "lat": -40.205,
+      "lon": -72.405,
+      "waterType": "lago",
+      "fishingType": "lago_roca",
+      "region": "Los Ríos"
+    },
+    {
+      "id": "ej-06",
+      "lat": -33.193,
+      "lon": -71.7,
+      "waterType": "mar",
+      "fishingType": "mar_roca",
+      "region": "Valparaíso"
+    },
+    {
+      "id": "ej-07",
+      "lat": -32.83,
+      "lon": -71.52,
+      "waterType": "mar",
+      "fishingType": "mar_playa",
+      "region": "Valparaíso"
+    },
+    {
+      "id": "ej-08",
+      "lat": -33.85,
+      "lon": -70.92,
+      "waterType": "lago",
+      "fishingType": "lago_playa",
+      "region": "Metropolitana"
+    },
+    {
+      "id": "ej-09",
+      "lat": -43.185,
+      "lon": -71.87,
+      "waterType": "rio",
+      "fishingType": "rio",
+      "region": "Los Lagos"
+    },
+    {
+      "id": "ej-10",
+      "lat": -46.55,
+      "lon": -72.0,
+      "waterType": "lago",
+      "fishingType": "lago_roca",
+      "region": "Aysén"
+    },
+    {
+      "id": "ej-11",
+      "lat": -36.7,
+      "lon": -73.12,
+      "waterType": "mar",
+      "fishingType": "mar_roca",
+      "region": "Biobío"
+    },
+    {
+      "id": "ej-12",
+      "lat": -39.85,
+      "lon": -73.4,
+      "waterType": "rio",
+      "fishingType": "rio",
+      "region": "Los Ríos"
+    }
   ]
 }
