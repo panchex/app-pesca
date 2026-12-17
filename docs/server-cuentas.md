@@ -9,28 +9,37 @@ Estado: **PROPUESTA, nada de esto está implementado**. Es el contrato para que 
 - **La cuota de 15 la hace cumplir la app** (todo es local). El servidor garantiza otra cosa: **no guarda nada de nadie sin un derecho activo** (sección 5).
 - Principio de privacidad: las capturas incluyen coordenadas de puntos de pesca, que son datos sensibles para el usuario. Nunca se comparten, no hay analítica sobre ellas y no se leen más que para sincronizar y exportar.
 
-## 2. Identidad
+## 2. Identidad (una cuenta para la app y la web)
 
-Solo **inicio de sesión con Google** (un ID anónimo se perdería al cambiar de teléfono, y eso es justo lo que vende el respaldo).
+Una persona tiene **una cuenta**; cada forma de entrar es una *identidad* de esa cuenta: **correo y contraseña**, **Google**, o ambas. La app y la web usan la misma API. Esqueleto en `server/src/auth/` (apagado salvo `AUTH_ENABLED=1`).
 
-1. La app obtiene un ID token de Google (Credential Manager).
-2. `POST /auth/google` con `{ "idToken": "..." }`.
-3. El servidor valida la firma con las claves públicas de Google, que `aud` sea el client ID de la app (valor público en la configuración, no es secreto) y que no haya expirado. Crea la cuenta si no existe, identificada por `sub` de Google.
-4. Responde `{ "accessToken", "expiraEn", "refreshToken" }`.
-   - `accessToken`: opaco, vida de 15 minutos. En BD se guarda solo su hash.
-   - `refreshToken`: opaco, 90 días, **rotativo** (cada uso entrega uno nuevo y anula el anterior; si se reusa uno viejo, se cierran todas las sesiones de ese dispositivo).
-5. `POST /auth/refresh` con `{ "refreshToken" }` y `POST /auth/salir` (revoca la sesión).
-6. Todas las demás llamadas de este documento llevan `Authorization: Bearer <accessToken>`.
+| Ruta (`/api/v1/auth`) | Qué hace |
+|---|---|
+| `POST /registro` `{correo, clave}` | Crea la cuenta sin verificar y manda un código de 6 dígitos (30 min, 5 intentos). Responde 202 igual si el correo ya existe (no revela cuentas). |
+| `POST /verificar` `{correo, codigo}` | Marca el correo verificado y entrega sesión. |
+| `POST /entrar` `{correo, clave}` | Sesión. 403 `correo_sin_verificar` si falta verificar. |
+| `POST /google` `{idToken}` | Sesión con Google. Si el correo de Google ya tiene cuenta con contraseña, 409 `correo_existente`: no se une sola. |
+| `POST /vincular/google` `{idToken}` + `Bearer` | Agrega Google a la cuenta actual. Exige las dos sesiones: la de la cuenta (Bearer) y una de Google recién hecha (idToken). 409 si ese Google está en otra cuenta. |
+| `POST /refrescar`, `/salir` | Refresco rotativo y cierre de sesión. |
+| `POST /olvide`, `/restablecer` | Código por correo para cambiar la contraseña (cierra todas las sesiones). |
 
-La app guarda los tokens en almacenamiento cifrado de Android (Keystore). Del correo de Google el servidor guarda solo lo necesario para soporte (opcional, ver decisiones abiertas).
+- Contraseñas con scrypt (`node:crypto`), mínimo 8 caracteres. Tokens opacos: acceso 15 min, refresco 90 días rotativo; en la base solo su HMAC con `SESSION_PEPPER`.
+- Google: la web usa Google Identity Services y la app Credential Manager; el servidor valida firma, `iss`, `exp` y que `aud` esté en `GOOGLE_CLIENT_IDS` (client ID de Android y de web).
+- Correo transaccional detrás de un adaptador (`CORREO_PROVEEDOR`): `consola` en desarrollo, `resend` para partir (ver `docs/web-propuesta.md`).
+- La app guarda los tokens en almacenamiento cifrado de Android (Keystore).
+- Todas las demás llamadas llevan `Authorization: Bearer <accessToken>`.
 
-## 3. Modelo de datos (migración `003_cuentas.sql`)
+## 3. Modelo de datos (migración `003_cuentas.sql`; en el esqueleto están cuentas, identidades, sesiones y verificaciones)
 
 ```sql
-cuentas      (id uuid pk, google_sub text unique not null, email text null,
+cuentas      (id uuid pk, correo text unique, correo_verificado bool, nombre text,
               creada_en timestamptz, borrada_en timestamptz null)
-sesiones     (id uuid pk, cuenta_id fk, refresh_hash text unique, dispositivo text,
-              creada_en, expira_en, revocada_en null)
+identidades  (cuenta_id fk, proveedor 'correo'|'google', sujeto text, clave_hash text null,
+              pk (proveedor, sujeto))
+sesiones     (id uuid pk, cuenta_id fk, acceso_hash, acceso_expira_en, refresco_hash text unique,
+              dispositivo text, creada_en, expira_en, revocada_en null)
+verificaciones (id, cuenta_id fk, motivo 'verificar'|'restablecer'|'vincular', codigo_hash,
+              intentos, expira_en, usada_en)
 derechos     (cuenta_id pk fk, plan text,              -- 'nube'
               estado text,                              -- 'activo' | 'gracia' | 'vencido' | 'cancelado'
               vence_en timestamptz, producto text, orden_id text,
@@ -57,7 +66,7 @@ Formato de error común: `{ "error": { "codigo": "texto_estable", "mensaje": "le
 
 | Método y ruta | Qué hace |
 |---|---|
-| `POST /auth/google`, `/auth/refresh`, `/auth/salir` | Sesión (sección 2) |
+| `POST /auth/*` | Cuentas y sesión (sección 2) |
 | `GET /cuenta` | Estado: plan, estado, `venceEn`, uso (`capturas`, `fotos`, `bytes`) y límites |
 | `POST /compras/google` | Registra una compra (sección 5) |
 | `GET /sync/capturas?desde=<rev>&limite=200` | Cambios desde esa revisión (incluye tombstones). Devuelve `{ items, revActual, hayMas }` |
@@ -115,7 +124,7 @@ Límites por cuenta con derecho activo (valores propuestos, ajustables en `confi
 ## 8. Secretos y configuración
 
 Todo fuera del repo, en `~/.config/app-pesca/.env` (chmod 600):
-- `GOOGLE_CLIENT_ID` (público, pero va en config), `GOOGLE_PLAY_PACKAGE`, `GOOGLE_PLAY_SA_FILE` (ruta al JSON de la cuenta de servicio, **nunca en el repo**), `SESSION_PEPPER` (clave para hashear tokens).
+- `GOOGLE_CLIENT_IDS` (públicos, separados por coma: Android y web), `AUTH_ENABLED`, `CORREO_PROVEEDOR`, `CORREO_API_KEY`, `CORREO_REMITENTE`, `GOOGLE_PLAY_PACKAGE`, `GOOGLE_PLAY_SA_FILE` (ruta al JSON de la cuenta de servicio, **nunca en el repo**), `SESSION_PEPPER` (clave para hashear tokens).
 - La cuenta de servicio y el acceso a la API de Google Play los crea el dueño en Google Play Console y Google Cloud; yo guardo el archivo donde indique y no lo imprimo.
 - Los límites (capturas, fotos, bytes, días de plazo) viven en el tipo de datos `config` ya existente, para cambiarlos sin redeploy.
 

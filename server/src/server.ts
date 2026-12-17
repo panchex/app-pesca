@@ -6,6 +6,7 @@ import { registrarClima } from './clima.js';
 import { resumen } from './datos.js';
 import { avisosPendientes, leerTodos } from './jobs.js';
 import { registrarMareas } from './mareas.js';
+import { registrarAuth } from './auth/rutas.js';
 
 const app = Fastify({ logger: true, trustProxy: true });
 
@@ -43,6 +44,8 @@ app.register(
     });
     registrarClima(api);
     registrarMareas(api);
+    // Cuentas (propuesta): apagadas salvo AUTH_ENABLED=1.
+    if (process.env.AUTH_ENABLED === '1') registrarAuth(api);
   },
   { prefix: '/api' },
 );
