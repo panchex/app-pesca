@@ -1,10 +1,11 @@
 """Regiones y provincias de Chile con su rectángulo (bbox), desde OpenStreetMap vía Overpass.
 
 Genera data/maps/zones/chile-zonas.json, que la app usa para la lista desplegable
-"región > provincias" de la descarga de mapas sin conexión. No se escribe a mano: si Overpass no
-responde, no se genera nada y la app muestra que la lista no está disponible.
+"región > provincias" de la descarga de mapas sin conexión. No se escribe a mano. Si Overpass no
+responde, se usa el último archivo bueno (--previo); sin él, no se genera nada y la app muestra que la
+lista no está disponible.
 
-Uso:  python3 tools/maps/build_zones.py [salida.json]
+Uso:  python3 tools/maps/build_zones.py [salida.json] [--previo anterior.json] [--sin-contornos]
 Datos © colaboradores de OpenStreetMap (ODbL).
 """
 from __future__ import annotations
@@ -178,17 +179,37 @@ def shape_of(rel_el: dict, tol: float = SHAPE_TOLERANCE) -> list[list[list[float
     return out
 
 
-def add_shapes(data: dict, fetch=None) -> int:
-    """Agrega "rings" a cada región y provincia. Una consulta por región. Devuelve cuántas zonas quedaron con contorno."""
+def add_shapes(data: dict, fetch=None, max_failures: int = 6, deadline_s: float = 720, clock=None,
+               sleep=None, tries_per_region: int = 3) -> int:
+    """
+    Agrega "rings" a cada región y provincia. Una consulta por región. Devuelve cuántas zonas quedaron con contorno.
+    Overpass a veces limita por exceso de consultas: una región que falla se reintenta al final de la cola (hasta
+    [tries_per_region] veces) con una pausa creciente. Se detiene tras [max_failures] fallas seguidas o al pasar
+    [deadline_s]; lo que falte sale del archivo anterior (ver fill_from_previous) o queda con su rectángulo.
+    """
     import time
-    fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=300, attempts=2))
+    fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=120, attempts=1))
+    clock = clock or time.monotonic
+    sleep = sleep or time.sleep
+    start = clock()
     n = 0
-    for r in data["regions"]:
+    failures = 0
+    queue = [(r, 0) for r in data["regions"]]
+    while queue:
+        if failures >= max_failures or clock() - start > deadline_s:
+            print("Overpass no responde: se dejan sin contorno las regiones que faltan", file=sys.stderr)
+            break
+        r, tries = queue.pop(0)
         ids = [r["id"][1:]] + [p["id"][1:] for p in r["provinces"]]
         try:
             res = fetch("[out:json][timeout:240];rel(id:" + ",".join(ids) + ");out geom;")
-        except Exception as e:  # sin contorno: la app usa el rectángulo
-            print(f"Sin contornos para {r['name']}: {e}", file=sys.stderr)
+            failures = 0
+        except Exception as e:  # se reintenta al final; si no, la app usa el rectángulo
+            failures += 1
+            print(f"Sin contornos para {r['name']} (intento {tries + 1}): {e}", file=sys.stderr)
+            if tries + 1 < tries_per_region:
+                queue.append((r, tries + 1))
+            sleep(min(60, 10 * failures))
             continue
         by_id = {f"r{el['id']}": el for el in res.get("elements", []) if el.get("type") == "relation"}
         for z in [r, *r["provinces"]]:
@@ -197,26 +218,115 @@ def add_shapes(data: dict, fetch=None) -> int:
             if rings:
                 z["rings"] = rings
                 n += 1
-        time.sleep(2)
+        sleep(2)
     return n
 
 
-def main(argv: list[str]) -> int:
-    args = [a for a in argv[1:] if not a.startswith("--")]
-    out = Path(args[0]) if args else Path("data/maps/zones/chile-zonas.json")
-    data = build(overpass.run_query_any(QUERY, timeout=660))
+# --- Archivo anterior (el último bueno): respaldo cuando Overpass falla ---
+
+def _zones(data: dict):
+    for r in data.get("regions", []):
+        yield r
+        yield from r.get("provinces", [])
+
+
+def count_rings(data: dict) -> int:
+    return sum(1 for z in _zones(data) if z.get("rings"))
+
+
+def load_previous(path: Path | None) -> dict | None:
+    """Lee el archivo anterior si existe y es válido (esquema correcto y las 16 regiones)."""
+    if not path or not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if data.get("schema") != SCHEMA or len(data.get("regions", [])) < MIN_REGIONS:
+        return None
+    return data
+
+
+def fill_from_previous(data: dict, prev: dict | None) -> int:
+    """Copia el contorno del archivo anterior a cada zona que quedó sin él (mismo id de OSM). Devuelve cuántas."""
+    if not prev:
+        return 0
+    old = {z["id"]: z["rings"] for z in _zones(prev) if z.get("rings")}
+    n = 0
+    for z in _zones(data):
+        if not z.get("rings") and z["id"] in old:
+            z["rings"] = old[z["id"]]
+            n += 1
+    return n
+
+
+def _write(out: Path, data: dict) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def _option(argv: list[str], name: str) -> str | None:
+    for i, a in enumerate(argv):
+        if a == name and i + 1 < len(argv):
+            return argv[i + 1]
+        if a.startswith(name + "="):
+            return a.split("=", 1)[1]
+    return None
+
+
+BUDGET_S = 900  # todo el script cabe en ~15 min, dentro del paso de 20 min del workflow
+
+
+def main(argv: list[str], query=None, fetch=None, clock=None) -> int:
+    """
+    --previo ARCHIVO: el último chile-zonas.json bueno. Si Overpass no entrega la lista, se usa la de ese
+    archivo; los contornos que no lleguen también salen de él.
+    """
+    import time
+    clock = clock or time.monotonic
+    start = clock()
+    # Un intento por servidor (4 servidores, 3 min cada uno): si ninguno responde, se usa el anterior.
+    query = query or (lambda q: overpass.run_query_any(q, timeout=180, attempts=1))
+    prev_arg = _option(argv, "--previo")
+    rest, skip = [], False
+    for a in argv[1:]:
+        if skip:
+            skip = False
+            continue
+        if a == "--previo":
+            skip = True
+            continue
+        if not a.startswith("--"):
+            rest.append(a)
+    out = Path(rest[0]) if rest else Path("data/maps/zones/chile-zonas.json")
+    prev = load_previous(Path(prev_arg)) if prev_arg else None
+
+    try:
+        data = build(query(QUERY))
+    except Exception as e:
+        print(f"Overpass no entregó la lista: {e}", file=sys.stderr)
+        data = None
+    if data is None or len(data["regions"]) < MIN_REGIONS:
+        if not prev:
+            print("Sin lista de regiones y sin archivo anterior: no se escribe nada", file=sys.stderr)
+            return 1
+        # La lista de regiones y provincias casi no cambia: se usa la anterior y se intentan igual los contornos.
+        print("Se usa la lista del archivo anterior", file=sys.stderr)
+        data = json.loads(json.dumps(prev))
     n_reg = len(data["regions"])
     n_prov = sum(len(r["provinces"]) for r in data["regions"])
-    if n_reg < MIN_REGIONS:
-        print(f"Solo {n_reg} regiones: no se escribe el archivo", file=sys.stderr)
-        return 1
-    out.parent.mkdir(parents=True, exist_ok=True)
     # Primero la lista con rectángulos (si los contornos fallan o se cortan, la lista ya quedó escrita).
-    out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    fill_from_previous(data, prev)
+    _write(out, data)
     if "--sin-contornos" not in argv:
-        print(f"{add_shapes(data)} zonas con contorno", file=sys.stderr)
-        out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{n_reg} regiones, {n_prov} provincias -> {out}")
+        for z in _zones(data):  # se piden de nuevo; lo que no llegue vuelve a salir del anterior
+            z.pop("rings", None)
+        restante = max(0.0, BUDGET_S - (clock() - start))
+        nuevos = add_shapes(data, fetch=fetch, deadline_s=min(720.0, restante), clock=clock)
+        viejos = fill_from_previous(data, prev)
+        print(f"{nuevos} zonas con contorno nuevo, {viejos} del archivo anterior", file=sys.stderr)
+        _write(out, data)
+    print(f"{n_reg} regiones, {n_prov} provincias, {count_rings(data)} con contorno -> {out}")
     return 0
 
 

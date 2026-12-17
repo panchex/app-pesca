@@ -107,5 +107,113 @@ def test_add_shapes_con_respuesta_sintetica():
     data = {"regions": [{"id": "r1", "name": "R", "bbox": {}, "provinces": [{"id": "r11", "name": "P", "bbox": {}}]}]}
     sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
     resp = {"elements": [{"type": "relation", "id": 1, "members": sq}, {"type": "relation", "id": 11, "members": sq}]}
-    assert bz.add_shapes(data, fetch=lambda q: resp) == 2
+    assert bz.add_shapes(data, fetch=lambda q: resp, sleep=lambda s: None) == 2
     assert data["regions"][0]["rings"] and data["regions"][0]["provinces"][0]["rings"]
+
+
+# --- Archivo anterior como respaldo (datos sintéticos, EJEMPLO, NO REAL) ---
+
+def _lista(n=2):
+    els = []
+    for i in range(1, n + 1):
+        els.append({"type": "relation", "id": i, "tags": {"admin_level": "4", "name": f"R{i}", "ISO3166-2": f"CL-X{i}"},
+                    "bounds": {"minlat": -i - 1, "minlon": -72, "maxlat": -i, "maxlon": -70}})
+        els.append({"type": "relation", "id": i * 10, "tags": {"admin_level": "6", "name": f"P{i}"},
+                    "bounds": {"minlat": -i - 1, "minlon": -72, "maxlat": -i, "maxlon": -71}})
+    return {"elements": els}
+
+
+def _previo(tmp_path, n=2):
+    data = bz.build(_lista(n))
+    for z in bz._zones(data):
+        z["rings"] = [[[0, 0], [1, 0], [1, 1], [0, 0]]]
+    p = tmp_path / "previo.json"
+    p.write_text(__import__("json").dumps(data), encoding="utf-8")
+    return p
+
+
+def _falla(q):
+    raise RuntimeError("Overpass caído")
+
+
+def test_sin_lista_usa_el_archivo_anterior(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(bz, "MIN_REGIONS", 2)
+    prev = _previo(tmp_path)
+    out = tmp_path / "out.json"
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    assert bz.main(["x", str(out), "--previo", str(prev)], query=_falla, fetch=_falla) == 0
+    assert bz.count_rings(json.loads(out.read_text())) == 4
+
+
+def test_sin_lista_igual_pide_contornos_con_la_lista_anterior(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(bz, "MIN_REGIONS", 2)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    data = bz.build(_lista(2))  # anterior sin contornos
+    prev = tmp_path / "previo.json"
+    prev.write_text(json.dumps(data), encoding="utf-8")
+    sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
+
+    def fetch(q):
+        ids = q.split("rel(id:")[1].split(")")[0].split(",")
+        return {"elements": [{"type": "relation", "id": int(i), "members": sq} for i in ids]}
+    out = tmp_path / "out.json"
+    assert bz.main(["x", str(out), "--previo", str(prev)], query=_falla, fetch=fetch) == 0
+    assert bz.count_rings(json.loads(out.read_text())) == 4
+
+
+def test_sin_lista_ni_anterior_no_escribe(tmp_path):
+    out = tmp_path / "out.json"
+    assert bz.main(["x", str(out)], query=_falla) == 1
+    assert not out.exists()
+
+
+def test_contornos_que_fallan_salen_del_anterior(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(bz, "MIN_REGIONS", 2)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    prev = _previo(tmp_path)
+    out = tmp_path / "out.json"
+    assert bz.main(["x", str(out), "--previo", str(prev)], query=lambda q: _lista(), fetch=_falla) == 0
+    assert bz.count_rings(json.loads(out.read_text())) == 4
+
+
+def test_anterior_invalido_se_ignora(tmp_path):
+    p = tmp_path / "malo.json"
+    p.write_text("{no es json", encoding="utf-8")
+    assert bz.load_previous(p) is None
+    p.write_text('{"schema": "otro", "regions": []}', encoding="utf-8")
+    assert bz.load_previous(p) is None
+
+
+def test_add_shapes_se_detiene_si_overpass_no_responde():
+    data = bz.build(_lista(5))
+    llamadas = []
+
+    def fetch(q):
+        llamadas.append(q)
+        raise RuntimeError("caído")
+    assert bz.add_shapes(data, fetch=fetch, max_failures=2, sleep=lambda s: None) == 0
+    assert len(llamadas) == 2
+
+
+def test_add_shapes_reintenta_la_region_que_fallo():
+    data = bz.build(_lista(2))
+    sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
+    veces = {"n": 0}
+
+    def fetch(q):
+        veces["n"] += 1
+        if veces["n"] == 1:
+            raise RuntimeError("429")
+        ids = q.split("rel(id:")[1].split(")")[0].split(",")
+        return {"elements": [{"type": "relation", "id": int(i), "members": sq} for i in ids]}
+    assert bz.add_shapes(data, fetch=fetch, sleep=lambda s: None) == 4
+
+
+def test_add_shapes_respeta_el_plazo():
+    data = bz.build(_lista(3))
+    t = iter([0, 0, 1000, 1000])
+    assert bz.add_shapes(data, fetch=lambda q: {"elements": []}, deadline_s=10, clock=lambda: next(t),
+                         sleep=lambda s: None) == 0
