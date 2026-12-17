@@ -44,12 +44,17 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/pmtiles/*.tar.gz -C "$RUNNER_TEMP/pmtiles"
           PATH="$RUNNER_TEMP/pmtiles:$PATH" tools/maps/build_chile_base.sh 6
           echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      # Si Overpass falla, se usa el último chile-zonas.json publicado (o sus contornos para las zonas que falten).
       - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
         continue-on-error: true
         timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json \
-            && echo "::notice title=Zonas de mapa::$(python3 -c "import json;d=json.load(open('data/maps/zones/chile-zonas.json'));print(len(d['regions']),'regiones,',sum(len(r['provinces']) for r in d['regions']),'provincias')")" \
+          PREVIO="$RUNNER_TEMP/zonas-previo.json"
+          gh release download debug-latest -p chile-zonas.json -O "$PREVIO" 2>/dev/null || rm -f "$PREVIO"
+          python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json --previo "$PREVIO" \
+            && echo "::notice title=Zonas de mapa::$(python3 -c "import json;d=json.load(open('data/maps/zones/chile-zonas.json'));print(len(d['regions']),'regiones,',sum(len(r['provinces']) for r in d['regions']),'provincias,',sum(1 for r in d['regions'] for z in [r,*r['provinces']] if z.get('rings')),'con contorno')")" \
             || echo "::warning title=Zonas de mapa::No se pudo generar la lista de regiones y provincias"
       # Versión de prueba: sube con cada build para que la app instalada la detecte.
       - name: Versión de prueba
@@ -139,7 +144,12 @@ jobs:
       - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
         continue-on-error: true
         timeout-minutes: 20
-        run: python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json || echo "::warning::Sin lista de zonas"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREVIO="$RUNNER_TEMP/zonas-previo.json"
+          gh release download debug-latest -p chile-zonas.json -O "$PREVIO" 2>/dev/null || rm -f "$PREVIO"
+          python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json --previo "$PREVIO" || echo "::warning::Sin lista de zonas"
       - name: Recuperar keystore desde Secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
