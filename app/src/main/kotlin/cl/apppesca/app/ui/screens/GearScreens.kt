@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -76,7 +77,14 @@ fun gearSummary(l: Lure, all: List<Lure>): String {
             listOfNotNull(l.type, l.subtype).joinToString(" · ").ifEmpty { null },
             l.color, l.weightG?.let { "${fmt(it, 0)} g" }, l.quantity?.let { "x$it" },
         )
-        GearKind.CONJUNTO -> listOfNotNull(l.rodId?.let { byId[it]?.name }, l.reelId?.let { byId[it]?.name }, l.lineId?.let { byId[it]?.name })
+        GearKind.CONJUNTO -> {
+            val fav = if (l.favorite) stringResource(R.string.gear_favorito_corto) else null
+            val types = l.fishingTypes.map { fishingLabel(it) }
+            listOfNotNull(
+                fav, types.joinToString(", ").ifEmpty { null },
+                l.rodId?.let { byId[it]?.name }, l.reelId?.let { byId[it]?.name }, l.lineId?.let { byId[it]?.name }, l.lureId?.let { byId[it]?.name },
+            )
+        }
         else -> listOfNotNull(l.brand, l.spec)
     }.joinToString(" · ")
 }
@@ -167,6 +175,7 @@ fun GearScreen(nav: NavController) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun GearDialog(vm: CatchesViewModel, kind: GearKind, existing: Lure?, all: List<Lure>, close: () -> Unit) {
     val error by vm.error.collectAsStateWithLifecycle()
@@ -183,6 +192,9 @@ private fun GearDialog(vm: CatchesViewModel, kind: GearKind, existing: Lure?, al
     var rodId by remember { mutableStateOf(existing?.rodId) }
     var reelId by remember { mutableStateOf(existing?.reelId) }
     var lineId by remember { mutableStateOf(existing?.lineId) }
+    var lureId by remember { mutableStateOf(existing?.lureId) }
+    var favorite by remember { mutableStateOf(existing?.favorite ?: false) }
+    var fishingTypes by remember { mutableStateOf(existing?.fishingTypes.orEmpty()) }
 
     AlertDialog(
         onDismissRequest = close,
@@ -194,7 +206,25 @@ private fun GearDialog(vm: CatchesViewModel, kind: GearKind, existing: Lure?, al
                         Picker(stringResource(R.string.capturas_cana), GearRules.ofKind(all, GearKind.CANA).map { it.id to it.name }, rodId, allowNone = false) { rodId = it }
                         Picker(stringResource(R.string.capturas_carrete), GearRules.ofKind(all, GearKind.CARRETE).map { it.id to it.name }, reelId, allowNone = false) { reelId = it }
                         Picker(stringResource(R.string.gear_linea_opcional), GearRules.ofKind(all, GearKind.LINEA).map { it.id to it.name }, lineId) { lineId = it }
+                        Picker(stringResource(R.string.gear_senuelo_opcional), GearRules.ofKind(all, GearKind.SENUELO).map { it.id to it.name }, lureId) { lureId = it }
                         TextInput(name, { name = it }, stringResource(R.string.gear_nombre_opcional))
+                        // Equipo favorito: se propone solo al registrar una captura en un spot de ese tipo de pesca.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.gear_favorito), Modifier.weight(1f))
+                            androidx.compose.material3.Switch(checked = favorite, onCheckedChange = { favorite = it })
+                        }
+                        if (favorite) {
+                            Text(stringResource(R.string.gear_favorito_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                cl.apppesca.core.model.FishingType.entries.forEach { f ->
+                                    androidx.compose.material3.FilterChip(
+                                        selected = f in fishingTypes,
+                                        onClick = { fishingTypes = if (f in fishingTypes) fishingTypes - f else fishingTypes + f },
+                                        label = { Text(fishingLabel(f)) },
+                                    )
+                                }
+                            }
+                        }
                     }
                     GearKind.SENUELO -> {
                         TextInput(name, { name = it }, stringResource(R.string.gear_nombre))
@@ -230,6 +260,7 @@ private fun GearDialog(vm: CatchesViewModel, kind: GearKind, existing: Lure?, al
                     GearInput(
                         kind, name, type, subtype, color, weight.replace(',', '.').toDoubleOrNull(), qty.toIntOrNull(),
                         brand, spec, rodId, reelId, lineId,
+                        lureId = lureId, favorite = favorite, fishingTypes = fishingTypes,
                     ),
                     existing,
                 ) { close(); message(savedText) }

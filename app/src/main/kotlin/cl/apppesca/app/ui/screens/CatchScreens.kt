@@ -212,11 +212,29 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
     var speciesSheet by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        vm.lastUsed()?.let { lu ->
-            lureId = lu.lureId; rod = lu.rod.orEmpty(); reel = lu.reel.orEmpty()
-            setId = lu.setId; rodId = lu.rodId; reelId = lu.reelId; lineId = lu.lineId
-            useSet = lu.setId != null || (lu.rodId == null && lu.reelId == null)
+    // Equipo propuesto: el favorito para el tipo de pesca del spot; si no hay, lo último usado.
+    // Si cambias el equipo a mano, ya no se toca.
+    var gearAuto by rememberSaveable { mutableStateOf(true) }
+    var lastApplied by rememberSaveable { mutableStateOf(false) }
+    var favName by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(spotId, spots, lures) {
+        if (!gearAuto) return@LaunchedEffect
+        val sp = spots.firstOrNull { it.id == spotId }
+        val fav = cl.apppesca.core.gear.GearRules.favoriteFor(lures, sp?.fishingType, sp?.waterType)
+        if (fav != null) {
+            useSet = true; setId = fav.id; rodId = null; reelId = null; lineId = fav.lineId
+            fav.lureId?.let { lureId = it }
+            favName = fav.name
+        } else {
+            favName = null
+            if (!lastApplied) {
+                lastApplied = true
+                vm.lastUsed()?.let { lu ->
+                    lureId = lu.lureId; rod = lu.rod.orEmpty(); reel = lu.reel.orEmpty()
+                    setId = lu.setId; rodId = lu.rodId; reelId = lu.reelId; lineId = lu.lineId
+                    useSet = lu.setId != null || (lu.rodId == null && lu.reelId == null)
+                }
+            }
         }
     }
     // Spot automático: por la foto, tu ubicación o un viaje en curso, mientras no lo elijas a mano.
@@ -254,6 +272,7 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
             speciesId = speciesId, speciesOtherText = other,
             lengthCm = length.replace(',', '.').toDoubleOrNull(), weightKg = weight.replace(',', '.').toDoubleOrNull(),
             lureId = lureId, rod = rod, reel = reel, notes = notes,
+            lure = lures.firstOrNull { it.id == lureId }?.name,
         ).let { inp ->
             // Equipo registrado: los nombres salen de las piezas; si no hay piezas, queda el texto escrito.
             val g = cl.apppesca.core.gear.GearRules.choose(lures, if (useSet) setId else null, if (useSet) null else rodId, if (useSet) null else reelId, lineId)
@@ -375,11 +394,16 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
             // 4. Equipo: un conjunto (caña + carrete) o piezas sueltas, más línea y señuelo.
             GearChooser(
                 lures, useSet, setId, rodId, reelId, lineId, lureId, rod, reel,
-                onUseSet = { useSet = it },
-                onSet = { setId = it }, onRod = { rodId = it }, onReel = { reelId = it }, onLine = { lineId = it }, onLure = { lureId = it },
-                onRodText = { rod = it }, onReelText = { reel = it },
+                onUseSet = { useSet = it; gearAuto = false; favName = null },
+                onSet = { setId = it; gearAuto = false; favName = null }, onRod = { rodId = it; gearAuto = false; favName = null },
+                onReel = { reelId = it; gearAuto = false; favName = null }, onLine = { lineId = it; gearAuto = false; favName = null },
+                onLure = { lureId = it; gearAuto = false; favName = null },
+                onRodText = { rod = it; gearAuto = false }, onReelText = { reel = it; gearAuto = false },
                 onManage = { nav.navigate("equipo") },
             )
+            favName?.let {
+                Text(stringResource(R.string.capturas_equipo_favorito, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
             // 5. Más detalles, plegado.
             Surface(
@@ -435,7 +459,7 @@ fun CatchEditScreen(nav: NavController, spotId0: String?, handle: SavedStateHand
         onDismissRequest = { confirmDiscard = false },
         title = { Text(stringResource(R.string.descartar_titulo)) },
         text = { Text(stringResource(R.string.descartar_texto)) },
-        confirmButton = { TextButton(onClick = { confirmDiscard = false; nav.navigateUp() }) { Text(stringResource(R.string.descartar), color = MaterialTheme.colorScheme.error) } },
+        confirmButton = { TextButton(onClick = { confirmDiscard = false; vm.discardPhoto(); nav.navigateUp() }) { Text(stringResource(R.string.descartar), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.seguir_editando)) } },
     )
 }
@@ -501,7 +525,7 @@ fun CatchDetailScreen(nav: NavController, id: String) {
                 LabelValue(stringResource(R.string.capturas_spot), spot?.name ?: stringResource(R.string.ninguno))
                 k.lengthCm?.let { LabelValue(stringResource(R.string.capturas_largo), "${fmt(it, 0)} cm") }
                 k.weightKg?.let { LabelValue(stringResource(R.string.capturas_peso), "${fmt(it)} kg") }
-                lures.firstOrNull { it.id == k.lureId }?.let { LabelValue(stringResource(R.string.capturas_senuelo), it.name) }
+                (lures.firstOrNull { it.id == k.lureId }?.name ?: k.lure)?.let { LabelValue(stringResource(R.string.capturas_senuelo), it) }
                 k.setId?.let { sid -> lures.firstOrNull { it.id == sid }?.let { LabelValue(stringResource(R.string.gear_conjunto), it.name) } }
                 k.rod?.let { LabelValue(stringResource(R.string.capturas_cana), it) }
                 k.reel?.let { LabelValue(stringResource(R.string.capturas_carrete), it) }

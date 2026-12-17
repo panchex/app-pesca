@@ -47,6 +47,7 @@ data class CatchInput(
     val reelId: String? = null,
     val lineId: String? = null,
     val line: String? = null,
+    val lure: String? = null,
 )
 
 data class LureInput(val name: String, val type: String? = null, val color: String? = null, val weightG: Double? = null, val quantity: Int? = null)
@@ -80,6 +81,7 @@ object CatchRules {
         reelId = input.reelId,
         lineId = input.lineId,
         line = clean(input.line),
+        lure = clean(input.lure),
     )
 
     /** La app propone lo último usado (RF-4.3). */

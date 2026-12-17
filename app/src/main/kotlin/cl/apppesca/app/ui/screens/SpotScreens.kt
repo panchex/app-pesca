@@ -108,6 +108,30 @@ fun waterLabel(t: WaterType) = stringResource(
     when (t) { WaterType.MAR -> R.string.agua_mar; WaterType.LAGO -> R.string.agua_lago; WaterType.RIO -> R.string.agua_rio },
 )
 
+/** Nombre corto del tipo de pesca, para elegirlo debajo del tipo de agua (playa, roca, bote). */
+@Composable
+fun fishingShort(t: cl.apppesca.core.model.FishingType) = stringResource(
+    when (t) {
+        cl.apppesca.core.model.FishingType.MAR_PLAYA, cl.apppesca.core.model.FishingType.LAGO_PLAYA -> R.string.pesca_playa
+        cl.apppesca.core.model.FishingType.MAR_ROCA, cl.apppesca.core.model.FishingType.LAGO_ROCA -> R.string.pesca_roca
+        cl.apppesca.core.model.FishingType.MAR_BOTE -> R.string.pesca_bote
+        cl.apppesca.core.model.FishingType.RIO -> R.string.pesca_orilla
+    },
+)
+
+/** Nombre completo del tipo de pesca (mar, roca), para el equipo y la ficha del spot. */
+@Composable
+fun fishingLabel(t: cl.apppesca.core.model.FishingType) = stringResource(
+    when (t) {
+        cl.apppesca.core.model.FishingType.MAR_PLAYA -> R.string.pesca_mar_playa
+        cl.apppesca.core.model.FishingType.MAR_ROCA -> R.string.pesca_mar_roca
+        cl.apppesca.core.model.FishingType.MAR_BOTE -> R.string.pesca_mar_bote
+        cl.apppesca.core.model.FishingType.RIO -> R.string.pesca_rio
+        cl.apppesca.core.model.FishingType.LAGO_PLAYA -> R.string.pesca_lago_playa
+        cl.apppesca.core.model.FishingType.LAGO_ROCA -> R.string.pesca_lago_roca
+    },
+)
+
 fun fmt(x: Double, d: Int = 2): String = String.format(Locale.forLanguageTag("es-CL"), "%.${d}f", x)
 
 @Composable
@@ -156,6 +180,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
     var lat by remember { mutableStateOf(lat0?.let { String.format(Locale.ROOT, "%.6f", it) } ?: "") }
     var lon by remember { mutableStateOf(lon0?.let { String.format(Locale.ROOT, "%.6f", it) } ?: "") }
     var type by remember { mutableStateOf(WaterType.MAR) }
+    var fishing by remember { mutableStateOf<cl.apppesca.core.model.FishingType?>(null) }
     var body by remember { mutableStateOf("") }
     var bodyId by remember { mutableStateOf<String?>(null) }
     var region by remember { mutableStateOf<String?>(null) }
@@ -177,7 +202,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
 
     LaunchedEffect(id) {
         if (id != null) vm.load(id)?.let { s ->
-            existing = s; name = s.name; lat = s.lat.toString(); lon = s.lon.toString(); type = s.waterType
+            existing = s; name = s.name; lat = s.lat.toString(); lon = s.lon.toString(); type = s.waterType; fishing = s.fishingType
             body = s.waterBodyName.orEmpty(); bodyId = s.waterBodyId; region = s.regionCode; province = s.province; notes = s.notes.orEmpty()
             offMin = s.tideManualOffset?.timeMinutes?.toString().orEmpty(); offM = s.tideManualOffset?.heightOffsetM?.toString().orEmpty()
         } else if (lat0 == null) vm.currentLocation()?.let { f -> lat = String.format(Locale.ROOT, "%.6f", f.lat); lon = String.format(Locale.ROOT, "%.6f", f.lon) }
@@ -203,6 +228,7 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
         val input = SpotInput(
             name, lat.replace(',', '.').toDoubleOrNull() ?: Double.NaN, lon.replace(',', '.').toDoubleOrNull() ?: Double.NaN, type,
             waterBodyId = bodyId, waterBodyName = body, regionCode = region, notes = notes, province = province,
+            fishingType = cl.apppesca.core.gear.FishingTypes.fit(fishing, type),
         )
         val off = TideOffset(offMin.replace(',', '.').toDoubleOrNull() ?: 0.0, 1.0, offM.replace(',', '.').toDoubleOrNull() ?: 0.0)
         val isNew = existing == null
@@ -228,6 +254,17 @@ fun SpotEditScreen(nav: NavController, id: String?, lat0: Double?, lon0: Double?
                 WaterType.entries.forEach { t -> FilterChip(selected = type == t, onClick = { type = t; typeAuto = false; typeSuggested = false }, label = { Text(waterLabel(t)) }) }
             }
             if (typeSuggested) Text(stringResource(R.string.spots_tipo_sugerido), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Tipo de pesca: playa, roca o bote en mar; playa o roca en lago. En río no hay que elegir.
+            val fishOptions = cl.apppesca.core.gear.FishingTypes.forWater(type)
+            if (fishOptions.size > 1) {
+                Text(stringResource(R.string.spots_tipo_pesca), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fishOptions.forEach { f ->
+                        FilterChip(selected = fishing == f, onClick = { fishing = if (fishing == f) null else f }, label = { Text(fishingShort(f)) })
+                    }
+                }
+                Text(stringResource(R.string.spots_tipo_pesca_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (type != WaterType.MAR) {
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                     OutlinedTextField(
@@ -328,7 +365,7 @@ fun SpotDetailScreen(nav: NavController, id: String) {
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                InfoPill(if (s.waterType == WaterType.MAR) Icons.Filled.Waves else Icons.Filled.Water, waterLabel(s.waterType))
+                InfoPill(if (s.waterType == WaterType.MAR) Icons.Filled.Waves else Icons.Filled.Water, s.fishingType?.let { fishingLabel(it) } ?: waterLabel(s.waterType))
                 s.waterBodyName?.takeIf { it.isNotBlank() }?.let { InfoPill(Icons.Filled.Place, it) }
                 s.commune?.takeIf { it.isNotBlank() && it != s.waterBodyName }?.let { InfoPill(Icons.Filled.LocationCity, it) }
                 s.province?.takeIf { it.isNotBlank() }?.let { InfoPill(Icons.Filled.LocationCity, it.removePrefix("Provincia de ").removePrefix("Provincia del ")) }

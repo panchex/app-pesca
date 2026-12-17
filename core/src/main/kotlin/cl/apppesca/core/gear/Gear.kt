@@ -1,7 +1,9 @@
 package cl.apppesca.core.gear
 
+import cl.apppesca.core.model.FishingType
 import cl.apppesca.core.model.GearKind
 import cl.apppesca.core.model.Lure
+import cl.apppesca.core.model.WaterType
 import cl.apppesca.core.spots.ValidationException
 
 /**
@@ -36,7 +38,22 @@ data class GearInput(
     val rodId: String? = null,
     val reelId: String? = null,
     val lineId: String? = null,
+    /** solo en un conjunto */
+    val lureId: String? = null,
+    val favorite: Boolean = false,
+    val fishingTypes: List<FishingType> = emptyList(),
 )
+
+/** Tipos de pesca según el agua del spot. */
+object FishingTypes {
+    fun forWater(w: WaterType): List<FishingType> = FishingType.entries.filter { it.water == w }
+
+    /** Propuesta al crear un spot: en río hay una sola opción; en mar y lago lo eliges tú. */
+    fun suggest(w: WaterType): FishingType? = forWater(w).singleOrNull()
+
+    /** Si cambias el tipo de agua, el tipo de pesca que ya no corresponde se borra (o se propone el único). */
+    fun fit(current: FishingType?, w: WaterType): FishingType? = current?.takeIf { it.water == w } ?: suggest(w)
+}
 
 /** Lo que una captura guarda del equipo elegido. */
 data class GearChoice(
@@ -66,6 +83,7 @@ object GearRules {
             val reel = input.reelId?.let { byId[it] }?.takeIf { it.kind == GearKind.CARRETE }
                 ?: throw ValidationException("reelId", "gear_error_carrete")
             if (input.lineId != null && byId[input.lineId]?.kind != GearKind.LINEA) throw ValidationException("lineId", "gear_error_linea")
+            if (input.lureId != null && byId[input.lureId]?.kind != GearKind.SENUELO) throw ValidationException("lureId", "gear_error_senuelo")
             if (name.isEmpty()) name = "${rod.name} + ${reel.name}"
         }
         if (name.isEmpty()) throw ValidationException("name", "gear_error_nombre")
@@ -84,6 +102,9 @@ object GearRules {
             rodId = if (input.kind == GearKind.CONJUNTO) input.rodId else null,
             reelId = if (input.kind == GearKind.CONJUNTO) input.reelId else null,
             lineId = if (input.kind == GearKind.CONJUNTO) input.lineId else null,
+            lureId = if (input.kind == GearKind.CONJUNTO) input.lureId else null,
+            favorite = input.kind == GearKind.CONJUNTO && input.favorite,
+            fishingTypes = if (input.kind == GearKind.CONJUNTO) input.fishingTypes.distinct() else emptyList(),
             createdAt = existing?.createdAt ?: now,
         )
     }
@@ -104,6 +125,17 @@ object GearRules {
         return GearChoice(set?.id, rod?.id, reel?.id, line?.id, rod?.name, reel?.name, line?.name)
     }
 
+    /**
+     * Equipo favorito para un spot: primero uno marcado para ese tipo de pesca exacto, después uno
+     * para el mismo tipo de agua, y al final uno favorito sin tipos (sirve para todo). Sin favorito, null.
+     */
+    fun favoriteFor(all: List<Lure>, type: FishingType?, water: WaterType?): Lure? {
+        val favs = all.filter { it.kind == GearKind.CONJUNTO && it.favorite }.sortedBy { it.name.lowercase() }
+        return type?.let { t -> favs.firstOrNull { t in it.fishingTypes } }
+            ?: water?.let { w -> favs.firstOrNull { f -> f.fishingTypes.any { it.water == w } } }
+            ?: favs.firstOrNull { it.fishingTypes.isEmpty() }
+    }
+
     /** Al borrar una pieza, los conjuntos que la usan quedan sin ella (o se borran si era caña o carrete). */
     fun afterDelete(all: List<Lure>, deletedId: String): Pair<List<Lure>, List<String>> {
         val update = mutableListOf<Lure>()
@@ -112,6 +144,7 @@ object GearRules {
             when (deletedId) {
                 s.rodId, s.reelId -> remove += s.id
                 s.lineId -> update += s.copy(lineId = null)
+                s.lureId -> update += s.copy(lureId = null)
             }
         }
         return update to remove

@@ -73,7 +73,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         message.value = try {
             withContext(Dispatchers.IO) {
                 val data = c.repo.snapshot(c.now())
-                c.app.contentResolver.openOutputStream(uri)?.use { out ->
+                c.app.contentResolver.openOutputStream(uri, "wt")?.use { out ->
                     BackupCodec.writeZip(data, out) { name -> c.photos.file(name).takeIf { it.exists() }?.inputStream() }
                 } ?: error("sin acceso")
             }

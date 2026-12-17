@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import cl.apppesca.core.catches.DiskFile
+import cl.apppesca.core.catches.PhotoSweep
 import java.io.File
 import java.io.InputStream
 import java.text.SimpleDateFormat
@@ -39,10 +41,19 @@ class PhotoStore(private val context: Context, private val maxPx: Int, private v
         return StoredPhoto(save(rotate(bmp, orientation)), takenAt, loc?.getOrNull(0), loc?.getOrNull(1))
     }
 
-    fun importFile(f: File): StoredPhoto {
-        val r = importUri(Uri.fromFile(f))
-        f.delete()
-        return r
+    /** Importa la foto de la cámara y borra el archivo temporal, salga bien o mal. */
+    fun importFile(f: File): StoredPhoto = try { importUri(Uri.fromFile(f)) } finally { f.delete() }
+
+    /**
+     * Borra fotos que ninguna fila usa (más de un día) y restos de la cámara (más de una hora).
+     * [known]: nombres de archivo que sí están en la base. Devuelve cuántos archivos borró.
+     */
+    fun sweep(known: Set<String>, now: Long): Int {
+        fun list(d: File) = d.listFiles()?.filter { it.isFile }?.map { DiskFile(it.name, it.lastModified()) }.orEmpty()
+        val camera = File(context.cacheDir, "camara")
+        val gone = PhotoSweep.orphans(list(dir), known, now).count { file(it).delete() } +
+            PhotoSweep.stale(list(camera), now).count { File(camera, it).delete() }
+        return gone
     }
 
     private fun decodeScaled(input: InputStream, uri: Uri): Bitmap? {
