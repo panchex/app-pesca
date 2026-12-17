@@ -141,7 +141,25 @@ def test_sin_lista_usa_el_archivo_anterior(tmp_path, monkeypatch):
     monkeypatch.setattr(bz, "MIN_REGIONS", 2)
     prev = _previo(tmp_path)
     out = tmp_path / "out.json"
-    assert bz.main(["x", str(out), "--previo", str(prev)], query=_falla) == 0
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    assert bz.main(["x", str(out), "--previo", str(prev)], query=_falla, fetch=_falla) == 0
+    assert bz.count_rings(json.loads(out.read_text())) == 4
+
+
+def test_sin_lista_igual_pide_contornos_con_la_lista_anterior(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(bz, "MIN_REGIONS", 2)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    data = bz.build(_lista(2))  # anterior sin contornos
+    prev = tmp_path / "previo.json"
+    prev.write_text(json.dumps(data), encoding="utf-8")
+    sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
+
+    def fetch(q):
+        ids = q.split("rel(id:")[1].split(")")[0].split(",")
+        return {"elements": [{"type": "relation", "id": int(i), "members": sq} for i in ids]}
+    out = tmp_path / "out.json"
+    assert bz.main(["x", str(out), "--previo", str(prev)], query=_falla, fetch=fetch) == 0
     assert bz.count_rings(json.loads(out.read_text())) == 4
 
 

@@ -279,8 +279,8 @@ BUDGET_S = 900  # todo el script cabe en ~15 min, dentro del paso de 20 min del 
 
 def main(argv: list[str], query=None, fetch=None, clock=None) -> int:
     """
-    --previo ARCHIVO: el último chile-zonas.json bueno. Si Overpass no entrega la lista, se publica ese
-    archivo tal cual; si entrega la lista pero no todos los contornos, los que falten salen de él.
+    --previo ARCHIVO: el último chile-zonas.json bueno. Si Overpass no entrega la lista, se usa la de ese
+    archivo; los contornos que no lleguen también salen de él.
     """
     import time
     clock = clock or time.monotonic
@@ -307,12 +307,12 @@ def main(argv: list[str], query=None, fetch=None, clock=None) -> int:
         print(f"Overpass no entregó la lista: {e}", file=sys.stderr)
         data = None
     if data is None or len(data["regions"]) < MIN_REGIONS:
-        if prev:
-            _write(out, prev)
-            print(f"Se usa el archivo anterior ({count_rings(prev)} zonas con contorno) -> {out}")
-            return 0
-        print("Sin lista de regiones y sin archivo anterior: no se escribe nada", file=sys.stderr)
-        return 1
+        if not prev:
+            print("Sin lista de regiones y sin archivo anterior: no se escribe nada", file=sys.stderr)
+            return 1
+        # La lista de regiones y provincias casi no cambia: se usa la anterior y se intentan igual los contornos.
+        print("Se usa la lista del archivo anterior", file=sys.stderr)
+        data = json.loads(json.dumps(prev))
     n_reg = len(data["regions"])
     n_prov = sum(len(r["provinces"]) for r in data["regions"])
     # Primero la lista con rectángulos (si los contornos fallan o se cortan, la lista ya quedó escrita).
