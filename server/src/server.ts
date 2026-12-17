@@ -6,6 +6,7 @@ import { registrarClima } from './clima.js';
 import { resumen } from './datos.js';
 import { avisosPendientes, leerTodos } from './jobs.js';
 import { registrarMareas } from './mareas.js';
+import { registrarWeb } from './web.js';
 
 const app = Fastify({ logger: true, trustProxy: true });
 
@@ -46,6 +47,9 @@ app.register(
   },
   { prefix: '/api' },
 );
+
+// La web en la raíz (si está construida). Va después de /api para no taparla.
+await registrarWeb(app);
 
 const port = Number(process.env.API_PORT ?? 8080);
 const host = process.env.API_HOST || '127.0.0.1';

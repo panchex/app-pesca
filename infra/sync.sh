@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sincroniza el clon de despliegue con GitHub. Lo corre app-pesca-sync.timer (cada 2 min) como root;
-# git y npm corren como el usuario del servicio. Solo redespliega si cambió server/ o infra/.
+# git y npm corren como el usuario del servicio. Solo redespliega si cambió server/, infra/ o web/.
 # Si el despliegue falla (build, migración o servicios que no levantan), vuelve al commit anterior
 # y recuerda el commit malo para no reintentarlo cada 2 minutos. Las migraciones NO se revierten:
 # deben ser compatibles hacia atrás.
@@ -44,10 +44,19 @@ healthy() {
   return 1
 }
 
+# La web (web/dist) la sirve la API en la raíz. Si su build falla, la API sigue con la web anterior:
+# no se revierte el despliegue por la web.
+build_web() {
+  [ -f "$REPO/web/package.json" ] || return 0
+  ( cd "$REPO/web" && as npm ci --no-audit --no-fund && as npm run build ) ||
+    echo "AVISO: falló el build de web/; queda la versión anterior si había" >&2
+}
+
 build_and_restart() {
   cd "$REPO/server"
   as npm ci --no-audit --no-fund
   as npm run build
+  build_web
   install_units
   systemctl restart app-pesca-api.service app-pesca-files.service
   systemctl try-restart app-pesca-mcp.service app-pesca-mcp-shell.service || true   # solo si están en marcha
@@ -61,6 +70,7 @@ deploy_new() {
   set -a; . "$ENV_FILE"; set +a
   as env "DATABASE_URL=$DATABASE_URL" npm run migrate
   as env "FILES_ROOT=$FILES_ROOT" node dist/datos-cli.js init
+  build_web
   install_units
   systemctl restart app-pesca-api.service app-pesca-files.service
   systemctl try-restart app-pesca-mcp.service app-pesca-mcp-shell.service || true   # solo si están en marcha
@@ -83,14 +93,14 @@ if [ -f "$BAD_FILE" ] && [ "$(cat "$BAD_FILE")" = "$new" ]; then
   exit 0
 fi
 
-cambios=$(as git diff --name-only "$old" "$new" -- server infra)
+cambios=$(as git diff --name-only "$old" "$new" -- server infra web)
 
 if ! as git merge -q --ff-only origin/main; then
   echo "ERROR: el clon de despliegue no avanza en fast-forward; no toco nada" >&2
   exit 1
 fi
-[ -z "$cambios" ] && { echo "main avanzó sin cambios en server/ ni infra/"; exit 0; }
-echo "cambios en server/ o infra/, redespliego:"; echo "$cambios"
+[ -z "$cambios" ] && { echo "main avanzó sin cambios en server/, infra/ ni web/"; exit 0; }
+echo "cambios en server/, infra/ o web/, redespliego:"; echo "$cambios"
 
 if "$0" _deploy; then
   rm -f "$BAD_FILE"
