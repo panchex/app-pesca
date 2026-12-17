@@ -1,9 +1,9 @@
 [Unit]
-Description=Espeja las Releases en /updates cada 10 minutos
+Description=Espeja las Releases en /updates cada 2 minutos
 
 [Timer]
 OnBootSec=3min
-OnUnitActiveSec=10min
+OnUnitActiveSec=2min
 AccuracySec=30s
 
 [Install]

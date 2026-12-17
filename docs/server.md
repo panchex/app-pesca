@@ -11,7 +11,7 @@ Mantiene el agente del LXC. Sin IPs, hosts ni dominios: esos van en el `.env` de
 | `app-pesca-files` | Archivos estáticos con rangos HTTP: `/mapas/*` y `/updates/*` | `FILES_PORT` (8081) |
 | PostgreSQL 17 + PostGIS 3.5 | Base `app_pesca`, solo en localhost. Migraciones numeradas en `server/migrations` | 5432 (local) |
 | `app-pesca-sync.timer` | Cada 2 min: `git fetch`; si cambió `server/` o `infra/`, redespliega con rollback | |
-| `app-pesca-updates.timer` | Cada 10 min: copia `update.json` y el APK de las Releases a `/updates/<canal>/` | |
+| `app-pesca-updates.timer` | Cada 2 min: copia `update.json` y el APK de las Releases a `/updates/<canal>/` | |
 
 Los servicios escuchan solo en la interfaz de servicio y el firewall solo deja entrar desde el borde. No hay runner de GitHub.
 

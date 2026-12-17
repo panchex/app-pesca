@@ -44,7 +44,7 @@ Además de `ok` y `db`: `datos` (vigente y cantidad de versiones por tipo), `sin
 | `mareas-validacion` | 04:10 | Predicho vs observado (IOC) por estación real; escribe `/mareas/validacion.json`. |
 | `datos-verificar` | 04:40 | Comprueba el sha256 de cada archivo de `/datos`. |
 | `avisos` | cada hora | Reintenta abrir los issues que no se pudieron abrir. |
-| `updates-mirror` | cada 10 min | Espejo de las Releases (ver `docs/server.md`). |
+| `updates-mirror` | cada 2 min | Espejo de las Releases (ver `docs/server.md`). |
 
 Cada ejecución guarda su estado en `state/jobs/<nombre>.json` y el log queda en el journal (`journalctl -u 'app-pesca-job@*'`). Con 3 fallas seguidas se abre un issue en el repo **si el `.env` tiene `GITHUB_TOKEN` con permiso de issues**; sin token, el aviso queda en `state/avisos/` y se ve en `/api/health` (`avisosPendientes`, `alertas`).
 
