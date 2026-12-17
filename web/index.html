@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App de pesca</title>
+    <meta name="description" content="Mareas, viento, luna, tus spots y capturas. App de pesca para Chile, gratis y sin anuncios." />
+    <meta name="theme-color" content="#0f4c5c" />
+    <script>
+      // Tema antes de pintar para que no parpadee: lo elegido por la persona, o el del sistema.
+      try {
+        var t = localStorage.getItem('pesca.tema');
+        if (t === 'dia' || t === 'noche') document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Esta página necesita JavaScript.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

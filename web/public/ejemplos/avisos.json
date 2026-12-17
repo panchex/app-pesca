@@ -1,0 +1,10 @@
+{
+  "status": "ejemplo",
+  "label": "EJEMPLO, NO REAL",
+  "nota": "Avisos de muestra para maquetar la campanita. La fuente real sería un tipo /datos/avisos-publicos con las notificaciones de la app marcadas como públicas.",
+  "items": [
+    { "id": "av-3", "fecha": "2026-12-15", "tipo": "premio", "titulo": "Premio mejor pesca del mes: trucha café", "detalle": "Hubo premio por este pez." },
+    { "id": "av-2", "fecha": "2026-12-01", "tipo": "temporada", "titulo": "Empieza la temporada de pejerrey", "detalle": "Revisa la normativa de tu región en la app." },
+    { "id": "av-1", "fecha": "2026-11-15", "tipo": "premio", "titulo": "Premio mejor pesca del mes: róbalo", "detalle": "Hubo premio por este pez." }
+  ]
+}
