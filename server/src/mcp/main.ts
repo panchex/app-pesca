@@ -12,6 +12,7 @@ import { createOAuthMetadata } from '@modelcontextprotocol/sdk/server/auth/route
 import { cargarConfig } from './config.js';
 import { log, Proveedor, SCOPE } from './provider.js';
 import { registrarHerramientas } from './tools.js';
+import { registrarShell } from './shell.js';
 
 const cfg = cargarConfig();
 const pub = cfg.publicUrl;
@@ -49,7 +50,7 @@ metadata.authorization_endpoint = new URL('/mcp/oauth/authorize', pub).href;
 metadata.token_endpoint = new URL('/mcp/oauth/token', pub).href;
 metadata.registration_endpoint = new URL('/mcp/oauth/register', pub).href;
 metadata.revocation_endpoint = new URL('/mcp/oauth/revoke', pub).href;
-const prm = { resource: recurso.href, authorization_servers: [pub.href.replace(/\/$/, '')], scopes_supported: [SCOPE], bearer_methods_supported: ['header'], resource_name: 'APK-pesca (solo lectura)' };
+const prm = { resource: recurso.href, authorization_servers: [pub.href.replace(/\/$/, '')], scopes_supported: [SCOPE], bearer_methods_supported: ['header'], resource_name: 'APK-pesca (administración)' };
 const publico = (res: Response) => res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' });
 app.get('/.well-known/oauth-authorization-server', limite(60), (_req, res) => void publico(res).json(metadata));
 app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], limite(60), (_req, res) => void publico(res).json(prm));
@@ -79,11 +80,15 @@ const exigirToken = (req: Request, res: Response, next: NextFunction) => {
 
 app.post('/mcp', limite(120), exigirToken, express.json({ limit: '100kb' }), async (req, res) => {
   const clientId = String((req as any).authInfo?.clientId ?? '').slice(0, 40);
-  const server = new McpServer({ name: 'apk-pesca-lectura', version: '1.0.0' });
+  const server = new McpServer({ name: 'apk-pesca-admin', version: '2.0.0' });
   registrarHerramientas(server, cfg, (tool, datos, ms, ok) => {
     // Solo se registran parámetros cortos y no sensibles (servicio, lineas, ruta, desde, bytes).
-    const { servicio, lineas, ruta, desde, bytes } = datos as Record<string, unknown>;
-    log('tool', { tool, clientId, servicio, lineas, ruta: typeof ruta === 'string' ? ruta.slice(0, 120) : undefined, desde, bytes, ms, ok });
+    const { servicio, lineas, ruta, desde, bytes, comando, codigo } = datos as Record<string, unknown>;
+    log('tool', { tool, clientId, servicio, lineas, ruta: typeof ruta === 'string' ? ruta.slice(0, 120) : undefined, desde, bytes, comando: typeof comando === 'string' ? comando.slice(0, 300) : undefined, codigo, ms, ok });
+  });
+  registrarShell(server, cfg.shellSocket, clientId, (tool, datos, ms, ok) => {
+    const { comando, codigo } = datos as Record<string, unknown>;
+    log('tool', { tool, clientId, comando, codigo, ms, ok });
   });
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on('close', () => {

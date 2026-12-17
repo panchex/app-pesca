@@ -1,0 +1,22 @@
+[Unit]
+Description=app-pesca MCP: ayudante root para la herramienta shell (socket Unix local)
+After=network-online.target
+
+[Service]
+# Corre como root a propósito: ejecuta los comandos que el dueño pide desde claude.ai. Solo escucha en un socket
+# Unix (grupo app-pesca-mcp, 0660); no abre puertos de red.
+User=root
+Group=app-pesca-mcp
+WorkingDirectory=/srv/app-pesca/deploy/server
+ExecStart=/usr/local/bin/node dist/mcp/rootd.js
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=app-pesca-shell
+RuntimeDirectoryMode=0750
+UMask=0077
+KillMode=control-group
+MemoryMax=400M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

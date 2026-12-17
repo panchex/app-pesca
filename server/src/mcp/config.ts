@@ -7,6 +7,7 @@ export interface McpConfig {
   stateDir: string;
   filesRoot: string;
   stateRoot: string;
+  shellSocket: string;
   redirectAllow: string[];
   hostsAllow: string[];
   accessTtl: number; // s
@@ -29,6 +30,7 @@ export function cargarConfig(): McpConfig {
     publicUrl,
     stateDir: process.env.MCP_STATE_DIR ?? '/var/lib/app-pesca-mcp',
     filesRoot: process.env.FILES_ROOT ?? '/srv/app-pesca/files',
+    shellSocket: process.env.MCP_SHELL_SOCKET ?? '/run/app-pesca-shell/shell.sock',
     stateRoot: process.env.APP_STATE_DIR ?? '/srv/app-pesca/state',
     redirectAllow: csv(process.env.MCP_REDIRECT_ALLOW, ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback']),
     hostsAllow: [publicUrl.host, ...csv(process.env.MCP_EXTRA_HOSTS, [])],

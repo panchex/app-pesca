@@ -1,5 +1,5 @@
 [Unit]
-Description=app-pesca MCP de solo lectura (auditoría desde claude.ai)
+Description=app-pesca MCP (administración desde claude.ai)
 After=network-online.target
 Wants=network-online.target
 
