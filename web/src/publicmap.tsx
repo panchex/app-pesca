@@ -17,7 +17,16 @@ export function MapaPublico() {
     crearMapa(div.current!).then((m) => {
       if (!vivo) return m.remove();
       mapa.current = m;
-      spotsPublicos().then((f) => vivo && setFuente(f));
+      spotsPublicos().then((f) => {
+        if (!vivo) return;
+        // Encuadra los spots (Chile completo se ve muy chico en pantallas anchas).
+        if (f.datos.length) {
+          const b = new ml.LngLatBounds();
+          f.datos.forEach((s) => b.extend([s.lon, s.lat]));
+          m.fitBounds(b, { padding: 50, maxZoom: 9, duration: 0 });
+        }
+        setFuente(f);
+      });
     });
     return () => {
       vivo = false;
