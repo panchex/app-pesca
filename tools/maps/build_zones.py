@@ -186,7 +186,7 @@ def add_shapes(data: dict, fetch=None, max_failures: int = 2, deadline_s: float 
     archivo anterior (ver fill_from_previous) o queda con su rectángulo.
     """
     import time
-    fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=300, attempts=2))
+    fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=120, attempts=1))
     clock = clock or time.monotonic
     start = clock()
     n = 0
@@ -266,12 +266,19 @@ def _option(argv: list[str], name: str) -> str | None:
     return None
 
 
-def main(argv: list[str], query=None, fetch=None) -> int:
+BUDGET_S = 900  # todo el script cabe en ~15 min, dentro del paso de 20 min del workflow
+
+
+def main(argv: list[str], query=None, fetch=None, clock=None) -> int:
     """
     --previo ARCHIVO: el último chile-zonas.json bueno. Si Overpass no entrega la lista, se publica ese
     archivo tal cual; si entrega la lista pero no todos los contornos, los que falten salen de él.
     """
-    query = query or (lambda q: overpass.run_query_any(q, timeout=660))
+    import time
+    clock = clock or time.monotonic
+    start = clock()
+    # Un intento por servidor (4 servidores, 3 min cada uno): si ninguno responde, se usa el anterior.
+    query = query or (lambda q: overpass.run_query_any(q, timeout=180, attempts=1))
     prev_arg = _option(argv, "--previo")
     rest, skip = [], False
     for a in argv[1:]:
@@ -306,7 +313,8 @@ def main(argv: list[str], query=None, fetch=None) -> int:
     if "--sin-contornos" not in argv:
         for z in _zones(data):  # se piden de nuevo; lo que no llegue vuelve a salir del anterior
             z.pop("rings", None)
-        nuevos = add_shapes(data, fetch=fetch)
+        restante = max(0.0, BUDGET_S - (clock() - start))
+        nuevos = add_shapes(data, fetch=fetch, deadline_s=min(720.0, restante), clock=clock)
         viejos = fill_from_previous(data, prev)
         print(f"{nuevos} zonas con contorno nuevo, {viejos} del archivo anterior", file=sys.stderr)
         _write(out, data)

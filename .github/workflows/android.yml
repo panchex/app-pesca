@@ -47,12 +47,14 @@ jobs:
       # Si Overpass falla, se usa el último chile-zonas.json publicado (o sus contornos para las zonas que falten).
       - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           PREVIO="$RUNNER_TEMP/zonas-previo.json"
           gh release download debug-latest -p chile-zonas.json -O "$PREVIO" 2>/dev/null || rm -f "$PREVIO"
+          # Si el paso se corta por tiempo, queda al menos el archivo anterior.
+          [ -f "$PREVIO" ] && mkdir -p data/maps/zones && cp "$PREVIO" data/maps/zones/chile-zonas.json
           python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json --previo "$PREVIO" \
             && echo "::notice title=Zonas de mapa::$(python3 -c "import json;d=json.load(open('data/maps/zones/chile-zonas.json'));print(len(d['regions']),'regiones,',sum(len(r['provinces']) for r in d['regions']),'provincias,',sum(1 for r in d['regions'] for z in [r,*r['provinces']] if z.get('rings')),'con contorno')")" \
             || echo "::warning title=Zonas de mapa::No se pudo generar la lista de regiones y provincias"
@@ -143,12 +145,14 @@ jobs:
           echo "### Mapa base: $(du -h data/maps/base/chile-base.pmtiles | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Regiones y provincias para descargar mapas (OpenStreetMap vía Overpass)
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           PREVIO="$RUNNER_TEMP/zonas-previo.json"
           gh release download debug-latest -p chile-zonas.json -O "$PREVIO" 2>/dev/null || rm -f "$PREVIO"
+          # Si el paso se corta por tiempo, queda al menos el archivo anterior.
+          [ -f "$PREVIO" ] && mkdir -p data/maps/zones && cp "$PREVIO" data/maps/zones/chile-zonas.json
           python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json --previo "$PREVIO" || echo "::warning::Sin lista de zonas"
       - name: Recuperar keystore desde Secrets
         env:
