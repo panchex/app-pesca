@@ -213,7 +213,7 @@
     <string name="notif_trip_title">Mañana: viaje a %1$s</string>
     <string name="notif_trip_body">Salida %1$s. Revisa el pronóstico.</string>
     <string name="update_titulo">Versión y actualizaciones</string>
-    <string name="update_auto_texto">Hay una versión nueva y se está bajando sola desde GitHub. Al terminar se abre el instalador: solo toca Instalar. Tus datos se mantienen.</string>
+    <string name="update_auto_texto">Hay una versión nueva y se está bajando sola. Al terminar se abre el instalador: solo toca Instalar. Tus datos se mantienen.</string>
     <string name="update_segundo_plano">Seguir usando la app</string>
     <string name="update_lista_titulo">Versión nueva lista</string>
     <string name="update_lista_texto">La versión nueva ya está descargada. Toca Instalar para terminar.</string>
@@ -227,7 +227,9 @@
     <string name="update_buscar">Buscar actualización</string>
     <string name="update_buscando">Buscando…</string>
     <string name="update_al_dia">Tienes la última versión.</string>
-    <string name="update_error_red">No se pudo revisar GitHub. Revisa tu conexión.</string>
+    <string name="update_error_red">No se pudo revisar si hay versión nueva. Revisa tu conexión.</string>
+    <string name="update_origen_servidor">Busca versiones nuevas en tu servidor y, de respaldo, en GitHub.</string>
+    <string name="update_origen_github">Busca versiones nuevas solo en GitHub.</string>
     <string name="update_error_descarga">La descarga falló o el archivo no coincide. No se instaló nada.</string>
     <string name="update_error_rechazada">La versión publicada no es válida para esta app. No se instaló nada.</string>
     <string name="aceptar">Aceptar</string>

@@ -154,6 +154,10 @@ fun UpdateSection() {
             Text(stringResource(R.string.update_apagado), style = MaterialTheme.typography.bodySmall)
             return@Column
         }
+        Text(
+            stringResource(if (updater.usesServer) R.string.update_origen_servidor else R.string.update_origen_github),
+            style = MaterialTheme.typography.bodySmall,
+        )
         OutlinedButton(onClick = { scope.launch { updater.check() } }, enabled = state == UpdateState.Idle || state == UpdateState.UpToDate || state is UpdateState.Failed) {
             Text(stringResource(R.string.update_buscar))
         }

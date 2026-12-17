@@ -138,4 +138,13 @@ class SpeciesV2Test {
         assertIs<DataFetch.Unavailable>(client(index("2026-12-16.2", "real", badSha), body = bad).fetchCurrent(base, "especies") { SpeciesCatalog.parseChecked(it) })
         assertNotNull(DataIndex.parse("""{"vigente":null}"""))
     }
+
+    @Test fun `endemica como texto de la planilla no bota el catalogo`() {
+        val conTexto = text.replace("\"endemica\": true", "\"endemica\": \"Sí\"")
+        check(conTexto != text)
+        val c = SpeciesCatalog.parseChecked(conTexto)
+        assertEquals(true, c.get("con-veda")!!.conservation?.rce?.endemica)
+        val vacio = SpeciesCatalog.parseChecked(text.replace("\"endemica\": true", "\"endemica\": \"\""))
+        assertEquals(null, vacio.get("con-veda")!!.conservation?.rce?.endemica)
+    }
 }
