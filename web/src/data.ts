@@ -35,7 +35,6 @@ export async function vigente<T>(tipo: string): Promise<T | null> {
 /** Ítem de /datos/spots-web (propuesto en docs/web-propuesta.md). */
 interface SpotBase {
   id: string;
-  nombreWeb?: string;
   publico?: boolean;
   lat: number;
   lon: number;
@@ -55,16 +54,15 @@ const num = (v: unknown, min: number, max: number): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
 
 function spotPublico(s: SpotBase): PublicSpot | null {
-  // Solo los marcados públicos y con nombre referencial: nunca se muestra el nombre de la app.
+  // Solo los marcados públicos. Sin nombre: la portada los muestra solo por tipo de pesca y zona.
   if (s?.publico !== true) return null;
-  const nombre = texto(s.nombreWeb, 80);
   const id = texto(s.id, 64);
   const lat = num(s.lat, -90, 90);
   const lon = num(s.lon, -180, 180);
-  if (!nombre || !id || lat === null || lon === null) return null;
+  if (!id || lat === null || lon === null) return null;
   const fishingType = PESCAS.includes(s.fishingType as string) ? s.fishingType : null;
   const waterType = AGUAS.includes(s.waterType as WaterType) ? s.waterType! : aguaDe(fishingType);
-  return { id, nombreReferencial: nombre, lat, lon, waterType, fishingType, region: texto(s.region, 60) ?? undefined };
+  return { id, lat, lon, waterType, fishingType, region: texto(s.region, 60) ?? undefined };
 }
 
 function avisoPublico(a: PublicNotice): PublicNotice | null {
