@@ -107,7 +107,7 @@ def test_add_shapes_con_respuesta_sintetica():
     data = {"regions": [{"id": "r1", "name": "R", "bbox": {}, "provinces": [{"id": "r11", "name": "P", "bbox": {}}]}]}
     sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
     resp = {"elements": [{"type": "relation", "id": 1, "members": sq}, {"type": "relation", "id": 11, "members": sq}]}
-    assert bz.add_shapes(data, fetch=lambda q: resp) == 2
+    assert bz.add_shapes(data, fetch=lambda q: resp, sleep=lambda s: None) == 2
     assert data["regions"][0]["rings"] and data["regions"][0]["provinces"][0]["rings"]
 
 
@@ -176,11 +176,26 @@ def test_add_shapes_se_detiene_si_overpass_no_responde():
     def fetch(q):
         llamadas.append(q)
         raise RuntimeError("caído")
-    assert bz.add_shapes(data, fetch=fetch, max_failures=2) == 0
+    assert bz.add_shapes(data, fetch=fetch, max_failures=2, sleep=lambda s: None) == 0
     assert len(llamadas) == 2
+
+
+def test_add_shapes_reintenta_la_region_que_fallo():
+    data = bz.build(_lista(2))
+    sq = [way((0, 0), (1, 0), (1, 1), (0, 1), (0, 0))]
+    veces = {"n": 0}
+
+    def fetch(q):
+        veces["n"] += 1
+        if veces["n"] == 1:
+            raise RuntimeError("429")
+        ids = q.split("rel(id:")[1].split(")")[0].split(",")
+        return {"elements": [{"type": "relation", "id": int(i), "members": sq} for i in ids]}
+    assert bz.add_shapes(data, fetch=fetch, sleep=lambda s: None) == 4
 
 
 def test_add_shapes_respeta_el_plazo():
     data = bz.build(_lista(3))
     t = iter([0, 0, 1000, 1000])
-    assert bz.add_shapes(data, fetch=lambda q: {"elements": []}, deadline_s=10, clock=lambda: next(t)) == 0
+    assert bz.add_shapes(data, fetch=lambda q: {"elements": []}, deadline_s=10, clock=lambda: next(t),
+                         sleep=lambda s: None) == 0

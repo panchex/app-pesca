@@ -179,29 +179,37 @@ def shape_of(rel_el: dict, tol: float = SHAPE_TOLERANCE) -> list[list[list[float
     return out
 
 
-def add_shapes(data: dict, fetch=None, max_failures: int = 2, deadline_s: float = 720, clock=None) -> int:
+def add_shapes(data: dict, fetch=None, max_failures: int = 6, deadline_s: float = 720, clock=None,
+               sleep=None, tries_per_region: int = 3) -> int:
     """
     Agrega "rings" a cada región y provincia. Una consulta por región. Devuelve cuántas zonas quedaron con contorno.
-    Si Overpass falla [max_failures] veces seguidas o se pasa [deadline_s], se detiene: lo que falte sale del
-    archivo anterior (ver fill_from_previous) o queda con su rectángulo.
+    Overpass a veces limita por exceso de consultas: una región que falla se reintenta al final de la cola (hasta
+    [tries_per_region] veces) con una pausa creciente. Se detiene tras [max_failures] fallas seguidas o al pasar
+    [deadline_s]; lo que falte sale del archivo anterior (ver fill_from_previous) o queda con su rectángulo.
     """
     import time
     fetch = fetch or (lambda q: overpass.run_query_any(q, timeout=120, attempts=1))
     clock = clock or time.monotonic
+    sleep = sleep or time.sleep
     start = clock()
     n = 0
     failures = 0
-    for r in data["regions"]:
+    queue = [(r, 0) for r in data["regions"]]
+    while queue:
         if failures >= max_failures or clock() - start > deadline_s:
             print("Overpass no responde: se dejan sin contorno las regiones que faltan", file=sys.stderr)
             break
+        r, tries = queue.pop(0)
         ids = [r["id"][1:]] + [p["id"][1:] for p in r["provinces"]]
         try:
             res = fetch("[out:json][timeout:240];rel(id:" + ",".join(ids) + ");out geom;")
             failures = 0
-        except Exception as e:  # sin contorno: la app usa el rectángulo
+        except Exception as e:  # se reintenta al final; si no, la app usa el rectángulo
             failures += 1
-            print(f"Sin contornos para {r['name']}: {e}", file=sys.stderr)
+            print(f"Sin contornos para {r['name']} (intento {tries + 1}): {e}", file=sys.stderr)
+            if tries + 1 < tries_per_region:
+                queue.append((r, tries + 1))
+            sleep(min(60, 10 * failures))
             continue
         by_id = {f"r{el['id']}": el for el in res.get("elements", []) if el.get("type") == "relation"}
         for z in [r, *r["provinces"]]:
@@ -210,7 +218,7 @@ def add_shapes(data: dict, fetch=None, max_failures: int = 2, deadline_s: float 
             if rings:
                 z["rings"] = rings
                 n += 1
-        time.sleep(2)
+        sleep(2)
     return n
 
 
