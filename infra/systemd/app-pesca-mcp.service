@@ -1,0 +1,37 @@
+[Unit]
+Description=app-pesca MCP de solo lectura (auditoría desde claude.ai)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=app-pesca-mcp
+Group=app-pesca-mcp
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/srv/app-pesca/deploy/server
+# Secretos y configuración fuera del repo; lo lee systemd (root), el proceso no necesita leer el archivo.
+EnvironmentFile=/etc/app-pesca-mcp/mcp.env
+Environment=MCP_STATE_DIR=/var/lib/app-pesca-mcp
+ExecStart=/usr/local/bin/node dist/mcp/main.js
+Restart=on-failure
+RestartSec=3
+StateDirectory=app-pesca-mcp
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+MemoryMax=300M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

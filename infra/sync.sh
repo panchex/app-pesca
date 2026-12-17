@@ -50,6 +50,7 @@ build_and_restart() {
   as npm run build
   install_units
   systemctl restart app-pesca-api.service app-pesca-files.service
+  systemctl try-restart app-pesca-mcp.service || true   # solo si está en marcha
   healthy
 }
 
@@ -62,6 +63,7 @@ deploy_new() {
   as env "FILES_ROOT=$FILES_ROOT" node dist/datos-cli.js init
   install_units
   systemctl restart app-pesca-api.service app-pesca-files.service
+  systemctl try-restart app-pesca-mcp.service || true   # solo si está en marcha
   healthy
 }
 
