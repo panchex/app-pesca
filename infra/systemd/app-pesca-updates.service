@@ -12,4 +12,6 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
 ReadWritePaths=/srv/app-pesca/files
+# Estado para /api/health (state/jobs/updates-mirror.json). "-": no falla si la carpeta aún no existe.
+ReadWritePaths=-/srv/app-pesca/state/jobs
 PrivateTmp=true
