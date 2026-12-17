@@ -9,6 +9,7 @@ import cl.apppesca.core.datos.DataFetch
 import cl.apppesca.core.species.Species
 import cl.apppesca.core.species.SpeciesCatalog
 import cl.apppesca.core.update.HttpsBase
+import cl.apppesca.core.update.Sha256
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -77,7 +78,11 @@ class ServerSpecies(private val context: Context, private val http: HttpClient, 
     suspend fun photo(s: Species): Bitmap? = withContext(Dispatchers.IO) {
         val p = s.photo ?: return@withContext null
         val url = p.resolve(base) ?: return@withContext null
-        val f = File(photoDir, s.id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".jpg")
+        // El nombre lleva un resumen de la URL: si el catálogo cambia la foto (y su crédito), se baja la nueva.
+        val safeId = s.id.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val f = File(photoDir, safeId + "-" + Sha256.hex(url.byteInputStream()).take(12) + ".jpg")
+        val old = Regex("^" + Regex.escape(safeId) + "(-[0-9a-f]{12})?\\.jpg$")
+        photoDir.listFiles()?.filter { it != f && old.matches(it.name) }?.forEach { it.delete() }
         if (!f.exists() || f.length() == 0L) {
             val ok = runCatching {
                 val r = http.get(url) { header("User-Agent", OnlineMap.userAgent) }

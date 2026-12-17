@@ -83,7 +83,10 @@ jobs:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
           # Servidor propio (https://dominio). Variable o Secret UPDATE_BASE_URL del repo; vacío = solo GitHub.
           UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: |
+          # Sin servidor, la app solo se actualiza desde GitHub: volver privado el repo la dejaría sin actualizar.
+          [ -n "$UPDATE_BASE_URL" ] || echo "::warning title=Autoactualización::UPDATE_BASE_URL vacío: este APK solo busca versiones en GitHub"
+          ./gradlew :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: app-pesca-debug
@@ -92,7 +95,8 @@ jobs:
       # Link directo al último APK de prueba (pre-release "debug-latest", que la estable ignora). La app de
       # prueba (.debug) lee su update.json al abrirse y ofrece instalar la versión nueva.
       - name: Publicar APK de prueba como pre-release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # También a mano (Actions › android › Run workflow en main), p. ej. tras crear UPDATE_BASE_URL.
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

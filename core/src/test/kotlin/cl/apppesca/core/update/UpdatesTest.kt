@@ -191,7 +191,15 @@ class UpdatesTest {
         val none = HttpClient(MockEngine { respond("", HttpStatusCode.NotFound) })
         assertNull(UpdateChecker(none).check(origins, "cl.apppesca.app.debug", 100_014))
 
+        // El User-Agent con la versión llega al servidor (lo registra para saber quién preguntó).
+        val agents = mutableListOf<String?>()
+        val ua = HttpClient(MockEngine { r -> agents += r.headers["User-Agent"]; respond(body(debugManifest(100_030))) })
+        UpdateChecker(ua, "AppPesca/0.1.50-prueba").check(origins, "cl.apppesca.app.debug", 100_014)
+        assertEquals(listOf<String?>("AppPesca/0.1.50-prueba", "AppPesca/0.1.50-prueba"), agents)
+        assertTrue(UpdateOrigins.hasServer(origins))
+
         // Sin servidor configurado: solo GitHub.
         assertEquals(1, UpdateOrigins.of("", repo, UpdateChannel.DEBUG).size)
+        assertFalse(UpdateOrigins.hasServer(UpdateOrigins.of("", repo, UpdateChannel.DEBUG)))
     }
 }

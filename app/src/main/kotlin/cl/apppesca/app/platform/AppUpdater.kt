@@ -18,6 +18,7 @@ import cl.apppesca.core.update.UpdateOrigin
 import cl.apppesca.core.update.UpdateOrigins
 import cl.apppesca.core.update.UpdatePolicy
 import io.ktor.client.HttpClient
+import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
@@ -61,6 +62,8 @@ class AppUpdater(
 
     /** Primero el servidor propio (UPDATE_BASE_URL de la compilación), después GitHub Releases de respaldo. */
     val origins: List<UpdateOrigin> = UpdateOrigins.of(BuildConfig.UPDATE_BASE_URL, repo, BuildConfig.UPDATE_CHANNEL)
+    /** ¿Esta compilación busca versiones en el servidor propio? (sin eso, volver privado el repo la deja sin actualizar) */
+    val usesServer: Boolean get() = UpdateOrigins.hasServer(origins)
     val enabled: Boolean get() = config.enabled && BuildConfig.UPDATES_ENABLED && origins.isNotEmpty()
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
@@ -89,7 +92,7 @@ class AppUpdater(
         if (!enabled) { _state.value = UpdateState.Failed("off"); return }
         if (busy) return
         _state.value = UpdateState.Checking
-        val decision = UpdateChecker(http).check(origins, BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE.toLong())
+        val decision = UpdateChecker(http, OnlineMap.userAgent).check(origins, BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE.toLong())
         settings.setLastUpdateCheck(System.currentTimeMillis())
         // Ningún origen respondió: la app sigue igual y se reintenta en la próxima apertura.
         if (decision == null) { _state.value = UpdateState.Failed("network"); return }
@@ -123,7 +126,7 @@ class AppUpdater(
         val ok = withContext(Dispatchers.IO) {
             dir.listFiles()?.forEach { it.delete() }
             runCatching {
-                http.prepareGet(available.apkUrl).execute { resp ->
+                http.prepareGet(available.apkUrl) { header("User-Agent", OnlineMap.userAgent) }.execute { resp ->
                     if (!resp.status.isSuccess()) return@execute false
                     val total = m.sizeBytes.takeIf { it > 0 }
                     resp.bodyAsChannel().toInputStream().use { input ->

@@ -7,8 +7,15 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.nullable
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -55,6 +62,31 @@ data class SpeciesPhoto(
     companion object { val FREE_LICENSES = setOf("CC0", "CC BY", "CC BY-SA") }
 }
 
+/**
+ * Sí/no que tolera texto: el catálogo del servidor trae `endemica` como texto de la planilla del MMA
+ * ("Sí", "No", ""). true/false, "sí"/"si"/"s"/"yes", "no"/"n"; cualquier otra cosa queda en null en vez de
+ * botar el catálogo entero.
+ */
+object LenientBoolean : KSerializer<Boolean?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("cl.apppesca.LenientBoolean", PrimitiveKind.BOOLEAN).nullable
+
+    fun of(raw: String?): Boolean? = when (raw?.let { TextNorm.norm(it) }) {
+        "true", "si", "s", "yes", "1" -> true
+        "false", "no", "n", "0" -> false
+        else -> null
+    }
+
+    override fun deserialize(decoder: Decoder): Boolean? {
+        val jd = decoder as? JsonDecoder ?: return decoder.decodeBoolean()
+        val e = jd.decodeJsonElement()
+        return (e as? JsonPrimitive)?.contentOrNull?.let(::of)
+    }
+
+    override fun serialize(encoder: Encoder, value: Boolean?) {
+        if (value == null) encoder.encodeNull() else encoder.encodeBoolean(value)
+    }
+}
+
 @Serializable
 data class IucnStatus(val categoria: String? = null, val nombre: String? = null, val fuente: String? = null)
 
@@ -65,7 +97,7 @@ data class RceStatus(
     val proceso: String? = null,
     val decreto: String? = null,
     val criterio: String? = null,
-    val endemica: Boolean? = null,
+    @Serializable(with = LenientBoolean::class) val endemica: Boolean? = null,
     val distribucion: String? = null,
     val fuente: String? = null,
     val fuenteUrl: String? = null,
@@ -112,8 +144,8 @@ enum class SpeciesWater { mar, lago, rio, estuario }
 /** Ignora ambientes desconocidos en vez de romper todo el catálogo. */
 object SpeciesWatersSerializer : KSerializer<List<SpeciesWater>> by ListSerializer(SpeciesWater.serializer()) {
     private val inner = ListSerializer(SpeciesWater.serializer())
-    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): List<SpeciesWater> {
-        val jd = decoder as? kotlinx.serialization.json.JsonDecoder ?: return inner.deserialize(decoder)
+    override fun deserialize(decoder: Decoder): List<SpeciesWater> {
+        val jd = decoder as? JsonDecoder ?: return inner.deserialize(decoder)
         val arr = jd.decodeJsonElement() as? JsonArray ?: return emptyList()
         return arr.mapNotNull { e -> (e as? JsonPrimitive)?.contentOrNull?.let { s -> SpeciesWater.entries.firstOrNull { it.name == s } } }
     }

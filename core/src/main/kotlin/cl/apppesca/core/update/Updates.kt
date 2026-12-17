@@ -2,6 +2,7 @@ package cl.apppesca.core.update
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
@@ -253,6 +254,9 @@ object HttpsBase {
 
 /** Orígenes en orden: primero el servidor propio, después GitHub como respaldo. */
 object UpdateOrigins {
+    /** true si la lista incluye el servidor propio (lo que hay que confirmar antes de volver privado el repo). */
+    fun hasServer(origins: List<UpdateOrigin>): Boolean = origins.any { it is ServerOrigin }
+
     fun of(serverBase: String?, repo: GithubRepo?, channel: String): List<UpdateOrigin> =
         listOfNotNull(ServerOrigin.parse(serverBase, channel), repo?.let { GithubOrigin(it, channel) })
 }
@@ -262,9 +266,10 @@ object UpdateOrigins {
  * lista, o sea el servidor). Si ningún origen responde, devuelve null: la app sigue igual y reintenta
  * en la próxima apertura.
  */
-class UpdateChecker(private val http: HttpClient) {
+class UpdateChecker(private val http: HttpClient, private val userAgent: String? = null) {
     suspend fun fetch(origin: UpdateOrigin): UpdateManifest? = runCatching {
-        val r = http.get(origin.manifestUrl)
+        // El User-Agent lleva la versión instalada: el servidor lo registra para saber quién preguntó.
+        val r = http.get(origin.manifestUrl) { userAgent?.let { header("User-Agent", it) } }
         if (!r.status.isSuccess()) null else UpdateManifest.parse(r.bodyAsText())
     }.getOrNull()
 
