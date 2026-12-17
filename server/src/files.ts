@@ -12,11 +12,24 @@ if (!root) {
 
 const app = Fastify({ logger: true, trustProxy: true });
 
-// Registro de las consultas a /updates con el User-Agent: sirve para confirmar qué versión de la app preguntó.
+const primero = (v: string | string[] | undefined): string | undefined =>
+  (Array.isArray(v) ? v[0] : v)?.split(',')[0]?.trim() || undefined;
+
+// Registro de las consultas a /updates: quién (ip real detrás de Cloudflare), con qué versión de la app (ua),
+// qué archivo, cuántos bytes y con qué rango (las descargas del APK pueden ir por partes o reanudarse).
+// Lo lee /usr/local/sbin/app-pesca-descargas en el LXC: no cambiar los nombres de los campos ni el msg.
 app.addHook('onResponse', async (req, reply) => {
   if (req.url.startsWith('/updates/')) {
+    const largo = Number(reply.getHeader('content-length'));
     req.log.info(
-      { ua: req.headers['user-agent'], status: reply.statusCode, url: req.url.split('?')[0] },
+      {
+        ip: primero(req.headers['cf-connecting-ip']) ?? primero(req.headers['x-forwarded-for']) ?? req.ip,
+        ua: req.headers['user-agent'],
+        status: reply.statusCode,
+        url: req.url.split('?')[0],
+        bytes: Number.isFinite(largo) ? largo : null,
+        range: req.headers.range ?? null,
+      },
       'updates',
     );
   }

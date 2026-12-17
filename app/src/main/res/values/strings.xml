@@ -228,7 +228,7 @@
     <string name="update_buscando">Buscando…</string>
     <string name="update_al_dia">Tienes la última versión.</string>
     <string name="update_error_red">No se pudo revisar si hay versión nueva. Revisa tu conexión.</string>
-    <string name="update_origen_servidor">Busca versiones nuevas en tu servidor y, de respaldo, en GitHub.</string>
+    <string name="update_origen_servidor">Busca versiones nuevas en tu servidor (%1$s) y, de respaldo, en GitHub.</string>
     <string name="update_origen_github">Busca versiones nuevas solo en GitHub.</string>
     <string name="update_error_descarga">La descarga falló o el archivo no coincide. No se instaló nada.</string>
     <string name="update_error_rechazada">La versión publicada no es válida para esta app. No se instaló nada.</string>
