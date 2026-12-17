@@ -32,10 +32,9 @@ export async function vigente<T>(tipo: string): Promise<T | null> {
   }
 }
 
-/** Ítem de /datos/spots-base. `nombreWeb` y `publico` son campos propuestos (docs/web-propuesta.md). */
+/** Ítem de /datos/spots-web (propuesto en docs/web-propuesta.md). */
 interface SpotBase {
   id: string;
-  name: string;
   nombreWeb?: string;
   publico?: boolean;
   lat: number;
@@ -45,37 +44,60 @@ interface SpotBase {
   region?: string;
 }
 
+// Lo que llega del servidor se valida antes de usarlo: tipos, largos y rangos.
+// Todo se pinta como texto (JSX o textContent), nunca como HTML.
+const AGUAS: WaterType[] = ['mar', 'lago', 'rio'];
+const PESCAS = ['mar_playa', 'mar_roca', 'mar_bote', 'rio', 'lago_playa', 'lago_roca'];
+const TIPOS_AVISO = ['premio', 'novedad', 'temporada'];
+const texto = (v: unknown, max: number): string | null =>
+  typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null;
+const num = (v: unknown, min: number, max: number): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
+
+function spotPublico(s: SpotBase): PublicSpot | null {
+  // Solo los marcados públicos y con nombre referencial: nunca se muestra el nombre de la app.
+  if (s?.publico !== true) return null;
+  const nombre = texto(s.nombreWeb, 80);
+  const id = texto(s.id, 64);
+  const lat = num(s.lat, -90, 90);
+  const lon = num(s.lon, -180, 180);
+  if (!nombre || !id || lat === null || lon === null) return null;
+  const fishingType = PESCAS.includes(s.fishingType as string) ? s.fishingType : null;
+  const waterType = AGUAS.includes(s.waterType as WaterType) ? s.waterType! : aguaDe(fishingType);
+  return { id, nombreReferencial: nombre, lat, lon, waterType, fishingType, region: texto(s.region, 60) ?? undefined };
+}
+
+function avisoPublico(a: PublicNotice): PublicNotice | null {
+  const id = texto(a?.id, 64);
+  const titulo = texto(a?.titulo, 140);
+  const fecha = typeof a?.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.fecha) ? a.fecha : null;
+  if (!id || !titulo || !fecha || !TIPOS_AVISO.includes(a.tipo)) return null;
+  return { id, titulo, fecha, tipo: a.tipo, detalle: texto(a.detalle, 280) ?? undefined };
+}
+
+const validos = <A, B>(xs: unknown, f: (x: A) => B | null): B[] =>
+  Array.isArray(xs) ? xs.map((x) => f(x as A)).filter((x): x is B => x !== null).slice(0, 2000) : [];
+
+/** Spots públicos: el tipo `spots-web` trae SOLO los públicos con su nombre web (docs/web-propuesta.md §3). */
 export async function spotsPublicos(): Promise<Fuente<PublicSpot[]>> {
-  const doc = await vigente<{ items: SpotBase[] }>('spots-base');
-  if (doc?.items?.length) {
-    // Solo los marcados públicos y con nombre referencial: nunca se muestra el nombre de la app.
-    const datos = doc.items
-      .filter((s) => s.publico === true && s.nombreWeb)
-      .map((s) => ({
-        id: s.id,
-        nombreReferencial: s.nombreWeb!,
-        lat: s.lat,
-        lon: s.lon,
-        waterType: s.waterType ?? aguaDe(s.fishingType),
-        fishingType: s.fishingType,
-        region: s.region,
-      }));
-    if (datos.length) return { datos, origen: 'servidor' };
-  }
+  const doc = await vigente<{ items: SpotBase[] }>('spots-web');
+  const datos = validos(doc?.items, spotPublico);
+  if (datos.length) return { datos, origen: 'servidor' };
   const ej = await json<{ items: PublicSpot[] }>('ejemplos/spots-publicos.json').catch(() => ({ items: [] }));
   return { datos: ej.items, origen: 'ejemplo' };
 }
 
 export async function avisosPublicos(): Promise<Fuente<PublicNotice[]>> {
   const doc = await vigente<{ items: PublicNotice[] }>('avisos-publicos');
-  if (doc?.items) return { datos: ordenar(doc.items), origen: 'servidor' };
+  if (doc && Array.isArray(doc.items)) return { datos: ordenar(validos(doc.items, avisoPublico).slice(0, 50)), origen: 'servidor' };
   const ej = await json<{ items: PublicNotice[] }>('ejemplos/avisos.json').catch(() => ({ items: [] }));
   return { datos: ordenar(ej.items), origen: 'ejemplo' };
 }
 
 export async function especies(): Promise<Fuente<Species[]>> {
   const doc = await vigente<{ species: Species[] }>('especies');
-  if (doc?.species?.length) return { datos: porNombre(doc.species), origen: 'servidor' };
+  const sp = Array.isArray(doc?.species) ? doc.species.filter((x) => texto(x?.id, 80) && texto(x?.commonName, 120)) : [];
+  if (sp.length) return { datos: porNombre(sp), origen: 'servidor' };
   return { datos: porNombre((catalogoApp as { species: Species[] }).species), origen: 'catalogo-app' };
 }
 

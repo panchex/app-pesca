@@ -6,13 +6,8 @@
     <title>App de pesca</title>
     <meta name="description" content="Mareas, viento, luna, tus spots y capturas. App de pesca para Chile, gratis y sin anuncios." />
     <meta name="theme-color" content="#0f4c5c" />
-    <script>
-      // Tema antes de pintar para que no parpadee: lo elegido por la persona, o el del sistema.
-      try {
-        var t = localStorage.getItem('pesca.tema');
-        if (t === 'dia' || t === 'noche') document.documentElement.dataset.tema = t;
-      } catch (e) {}
-    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script src="./tema.js"></script>
   </head>
   <body>
     <div id="app"></div>
