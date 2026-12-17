@@ -9,14 +9,16 @@ Servidor MCP (Streamable HTTP) que permite a Claude en claude.ai **leer** el est
 ## Cómo funciona la seguridad
 
 1. **OAuth 2.1** con el SDK oficial del MCP (`@modelcontextprotocol/sdk`): descubrimiento en `/.well-known/oauth-authorization-server` y `/.well-known/oauth-protected-resource`, registro dinámico de clientes y PKCE (S256). Los endpoints están bajo `/mcp/oauth/`.
-2. **La pantalla de autorización pide una clave larga** (32 caracteres aleatorios, 192 bits) generada en el servidor con `infra/mcp-config.sh clave`. En el servidor solo queda su hash **scrypt** (N=32768, r=8, p=1, sal aleatoria) en `/etc/app-pesca-mcp/mcp.env`; la comparación es en tiempo constante. No hay cuentas ni login de terceros.
-   - **Intentos fallidos:** 5 por solicitud (después hay que reiniciar la conexión desde Claude); 5 por IP en 15 minutos bloquean esa IP (429); 20 en total en una hora bloquean el login para todos (frena ataques repartidos). Si te bloqueas tú, espera el tiempo indicado.
-   - La pantalla lleva CSP estricta, sin caché y sin marcos. Sin clave configurada, nadie entra (503).
+2. **Sin clave: aprobación por comando.** Al conectar, la pantalla de autorización muestra un **código corto** (6 caracteres, p. ej. `K7M-4QP`) y queda esperando; no hay ningún campo que escribir. El dueño, en una terminal del servidor, corre `infra/mcp-config.sh aprobar`, ve las solicitudes pendientes (código, cliente, IP, hora) y escribe el código que ve en pantalla. Solo entonces el servidor emite el código OAuth y la pantalla continúa sola hacia claude.ai. No existe contraseña que filtrar, adivinar ni rotar: aprobar exige una sesión de administración en el servidor.
+   - **Solicitudes:** vencen a los 10 minutos, se aprueban una sola vez y no puede haber más de 3 pendientes (al llegar una cuarta se descarta la más antigua). Máximo 5 solicitudes por IP cada 10 minutos (429).
+   - **El código solo identifica la solicitud**: no autentica a nadie. Quien pide acceso desde Internet obtiene su propio código y queda esperando; sin aprobación en el servidor no pasa nada. Antes de aprobar, verifica que el código coincide con el de **tu** pantalla.
+   - `aprobar` se niega a correr sin terminal interactiva (así la aprobación la da una persona, no un script ni una herramienta automática). El nombre del cliente que se lista viene de quien pide acceso: se sanea (sin secuencias de escape) y no se debe usar para decidir.
+   - La pantalla lleva CSP estricta (un único script autorizado por hash, que solo consulta si ya se aprobó), sin caché y sin marcos.
 3. El registro dinámico solo acepta `redirect_uri` de `claude.ai` y `claude.com`.
-4. Tokens de acceso de 1 hora y de renovación de 30 días con rotación. En disco solo se guarda su hash SHA-256. El código de autorización es de un solo uso y se quema si la verificación PKCE falla.
+4. Tokens de acceso de 1 hora y de renovación de 30 días con rotación. En disco solo se guarda su hash SHA-256. El código de autorización es de un solo uso y se quema si la verificación PKCE falla. Las solicitudes pendientes guardan en disco solo metadatos (código, nombre del cliente, IP, hora; permisos 0600); lo sensible (PKCE, redirect) vive en memoria.
 5. Sin token válido, `/mcp` responde **401 sin cuerpo** (solo la cabecera `WWW-Authenticate` que el protocolo exige para descubrir el OAuth).
 6. Límites de tasa por IP: `/mcp` 120/min, OAuth entre 10/hora (registro) y 30/min. Validación de la cabecera `Host`.
-7. Cada llamada a una herramienta y cada petición HTTP se registra en el journal (método, ruta sin query, estado, tiempo, herramienta y parámetros cortos; en los login, la IP y el resultado). Nunca se registran claves, tokens, códigos ni cabeceras.
+7. Cada llamada a una herramienta y cada petición HTTP se registra en el journal (método, ruta sin query, estado, tiempo, herramienta y parámetros cortos; en las solicitudes de acceso, la IP y el resultado). Nunca se registran tokens, códigos ni cabeceras.
 8. El servicio corre con sandbox de systemd (sistema de archivos de solo lectura, sin capacidades, sin privilegios nuevos). Solo es miembro del grupo `systemd-journal` para leer logs.
 
 ## Herramientas (todas de solo lectura)
@@ -34,13 +36,7 @@ Salvaguardas: `logs` redacta tokens, contraseñas, JWT, URLs con contraseña y d
 ## Puesta en marcha
 
 1. **Servidor** (una vez): `sudo bash infra/install-mcp.sh` crea el usuario y `/etc/app-pesca-mcp/mcp.env` con marcadores. Completar en ese archivo `MCP_HOST` (IP de servicios) y `MCP_PUBLIC_URL` (`https://<dominio>`), y arrancar con `sudo systemctl enable --now app-pesca-mcp`.
-2. **Generar la clave de acceso**, en una terminal interactiva (el comando se niega a correr sin terminal, para que la clave no pase por logs ni por herramientas automáticas):
-
-   ```powershell
-   ssh -t apk-pesca "sudo bash /srv/app-pesca/deploy/infra/mcp-config.sh clave"
-   ```
-
-   La clave se muestra **una sola vez** en esa terminal: guárdala en tu gestor de contraseñas. En el servidor solo queda su hash.
+2. **No hay clave que generar.** La autorización se aprueba por comando al conectar (paso 4).
 3. **Borde (Caddy)**: rutear al puerto 8082 del LXC, antes de las otras rutas del dominio:
 
    ```caddyfile
@@ -51,26 +47,28 @@ Salvaguardas: `logs` redacta tokens, contraseñas, JWT, URLs con contraseña y d
    ```
 
    El túnel de Cloudflare ya apunta al Caddy del borde: no hace falta tocarlo. Desactivar la caché para estas rutas si hubiera una regla general.
-4. **Agregar el conector en claude.ai**: *Ajustes → Conectores → Agregar conector personalizado*, URL `https://<dominio>/mcp`, sin ID ni secreto de cliente (el registro es dinámico). Al conectar se abre la pantalla de autorización: ingresar la clave.
+4. **Agregar el conector en claude.ai**: *Ajustes → Conectores → Agregar conector personalizado*, URL `https://<dominio>/mcp`, sin ID ni secreto de cliente (el registro es dinámico). Al conectar se abre una pantalla con un **código corto**. Sin cerrarla, en tu terminal:
 
-## Rotar credenciales
+   ```powershell
+   ssh -t apk-pesca "sudo bash /srv/app-pesca/deploy/infra/mcp-config.sh aprobar"
+   ```
 
-| Qué | Cómo |
-|---|---|
-| Clave de acceso | Volver a correr `ssh -t apk-pesca "sudo bash /srv/app-pesca/deploy/infra/mcp-config.sh clave"`: genera una clave nueva, reemplaza el hash, reinicia el servicio y **revoca todos los tokens** (claude.ai tendrá que volver a autorizar con la clave nueva). Rotarla si sospechas que se filtró, o cada cierto tiempo |
-| Tokens del conector (sin cambiar la clave) | `sudo -u app-pesca-mcp env MCP_STATE_DIR=/var/lib/app-pesca-mcp node /srv/app-pesca/deploy/server/dist/mcp/cli.js revocar-todo` (efecto inmediato) |
+   El comando lista las solicitudes pendientes; escribe el código que ves en la pantalla. La pantalla continúa sola y el conector queda conectado. Con un conector ya autorizado no se vuelve a pedir hasta que se revoque o venza la renovación (30 días con uso).
+
+## Credenciales
+
+No hay contraseña: el acceso son los tokens del conector (1 h de acceso, 30 días de renovación con rotación). Para invalidarlos: `sudo bash /srv/app-pesca/deploy/infra/mcp-config.sh revocar` (efecto inmediato; el conector tendrá que pedir aprobación de nuevo). Rechazar solicitudes pendientes: `mcp-config.sh rechazar [CODIGO]` (sin código, todas).
 
 ## Revocar el acceso (de más suave a más duro)
 
-1. Quitar el conector en claude.ai (Ajustes → Conectores). Luego `cli.js revocar-todo` para invalidar los tokens que hayan quedado en el servidor.
+1. Quitar el conector en claude.ai (Ajustes → Conectores). Luego `mcp-config.sh revocar` para invalidar los tokens que hayan quedado en el servidor.
 2. `cli.js olvidar-clientes`: revoca los tokens y borra los clientes registrados; claude.ai tendría que registrarse de nuevo.
 3. Quitar del Caddy del borde el bloque `@mcp` (el servicio deja de ser alcanzable desde Internet).
 4. `sudo systemctl disable --now app-pesca-mcp`.
-5. Para cerrar del todo: además de lo anterior, rotar la clave (`mcp-config.sh clave`) para que la anterior deje de valer.
 
 ## Operación
 
-- Estado: `systemctl status app-pesca-mcp`; logs: `journalctl -u app-pesca-mcp`. Cada línea es JSON (`evt`: `inicio`, `http`, `tool`, `login_ok`, `login_fallido`, `login_bloqueado`, `cliente_registrado`).
+- Estado: `systemctl status app-pesca-mcp`; logs: `journalctl -u app-pesca-mcp`. Cada línea es JSON (`evt`: `inicio`, `http`, `tool`, `solicitud_creada`, `solicitud_aprobada`, `solicitud_limitada`, `cliente_registrado`).
 - Se redespliega solo con el resto de `server/` (la sincronización hace `try-restart` si el servicio está en marcha).
-- CLI: `node dist/mcp/cli.js estado | revocar-todo | revocar-cliente <client_id> | olvidar-clientes`.
+- Administración: `sudo bash infra/mcp-config.sh aprobar | rechazar [CODIGO] | revocar | estado`. CLI de bajo nivel (usuario del servicio): `node dist/mcp/cli.js estado | pendientes | aprobar <cod> | rechazar [cod] | revocar-todo | revocar-cliente <client_id> | olvidar-clientes`.
 - Límite conocido: el servidor MCP es sin estado (sin sesiones ni stream GET); alcanza para las herramientas de consulta.

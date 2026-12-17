@@ -16,8 +16,7 @@ if [ ! -e /etc/app-pesca-mcp/mcp.env ]; then
 MCP_HOST=CAMBIAR
 MCP_PORT=8082
 MCP_PUBLIC_URL=https://CAMBIAR
-# hash de la clave de acceso: lo escribe 'sudo bash infra/mcp-config.sh clave' (en una terminal interactiva)
-MCP_PASSWORD_HASH=
+# sin clave: el acceso se aprueba por comando ('sudo bash infra/mcp-config.sh aprobar')
 FILES_ROOT=/srv/app-pesca/files
 APP_STATE_DIR=/srv/app-pesca/state
 EOF

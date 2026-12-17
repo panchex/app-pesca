@@ -25,7 +25,6 @@ app.set('etag', false);
 
 // IP real: el borde (Cloudflare + Caddy) la deja en cf-connecting-ip; el origen solo es alcanzable desde el borde.
 const claveIp = (req: Request) => ipKeyGenerator(String(req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress ?? 'x'));
-const claveIpTexto = (req: Request) => String(req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress ?? 'x').slice(0, 64);
 const limite = (porMinuto: number) =>
   rateLimit({ windowMs: 60_000, limit: porMinuto, standardHeaders: 'draft-7', legacyHeaders: false, keyGenerator: claveIp, validate: false, message: { error: 'too_many_requests' } });
 
@@ -61,7 +60,7 @@ oauth.use('/authorize', authorizationHandler({ provider: proveedor, rateLimit: {
 oauth.use('/token', tokenHandler({ provider: proveedor, rateLimit: { windowMs: 60_000, limit: 30, keyGenerator: claveIp, validate: false } }));
 oauth.use('/register', clientRegistrationHandler({ clientsStore: proveedor.clientsStore, clientSecretExpirySeconds: 0, rateLimit: { windowMs: 3600_000, limit: 10, keyGenerator: claveIp, validate: false } }));
 oauth.use('/revoke', revocationHandler({ provider: proveedor, rateLimit: { windowMs: 60_000, limit: 30, keyGenerator: claveIp, validate: false } }));
-oauth.post('/login', limite(30), express.urlencoded({ extended: false, limit: '2kb' }), (req, res) => void proveedor.login(req, res, claveIpTexto(req)));
+oauth.post('/espera', limite(90), express.urlencoded({ extended: false, limit: '2kb' }), (req, res) => void proveedor.esperar(req, res));
 app.use('/mcp/oauth', oauth);
 
 // ---- /mcp: exige token; sin token válido, 401 sin cuerpo ni detalle (solo la cabecera que pide el protocolo para descubrir)
@@ -108,4 +107,4 @@ app.use((e: Error, _req: Request, res: Response, _next: NextFunction) => {
   if (!res.headersSent) res.status(500).end();
 });
 
-app.listen(cfg.port, cfg.host, () => log('inicio', { host: cfg.host, port: cfg.port, publico: pub.host, claveConfigurada: Boolean(cfg.passwordHash) }));
+app.listen(cfg.port, cfg.host, () => log('inicio', { host: cfg.host, port: cfg.port, publico: pub.host }));
