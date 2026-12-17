@@ -1,11 +1,8 @@
 // Servidor de autorización OAuth 2.1 para el conector MCP. El protocolo (PKCE, registro dinámico,
-// validación de redirect_uri, límites de tasa) lo hace el SDK oficial; aquí solo está el "provider":
-// el inicio de sesión se delega en Google (google-auth-library) y solo entra la cuenta fijada en la config.
-import { randomBytes } from 'node:crypto';
-import { chmodSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// validación de redirect_uri, límites de tasa) lo hace el SDK oficial; aquí solo está el "provider".
+// La pantalla de autorización pide UNA clave larga generada en el servidor (se guarda solo su hash scrypt).
+import { scryptSync, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
 import type { OAuthRegisteredClientsStore } from '@modelcontextprotocol/sdk/server/auth/clients.js';
 import type { AuthorizationParams, OAuthServerProvider } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
@@ -16,6 +13,12 @@ import { Almacen, nuevoToken } from './store.js';
 
 export const SCOPE = 'mcp:read';
 
+const VENTANA_IP_MS = 15 * 60_000;
+const MAX_FALLOS_IP = 5; // por IP en 15 min
+const VENTANA_GLOBAL_MS = 60 * 60_000;
+const MAX_FALLOS_GLOBAL = 20; // en total en 1 h (frena ataques repartidos entre muchas IP)
+const MAX_INTENTOS_POR_SOLICITUD = 5;
+
 interface Pendiente {
   clientId: string;
   redirectUri: string;
@@ -23,8 +26,7 @@ interface Pendiente {
   state?: string;
   resource?: string;
   scopes: string[];
-  nonce: string;
-  googleVerifier: string;
+  intentos: number;
   expira: number;
 }
 interface Codigo {
@@ -37,23 +39,46 @@ interface Codigo {
 }
 
 export function log(evt: string, datos: Record<string, unknown> = {}) {
-  // Nunca recibe tokens, códigos ni cabeceras: solo metadatos.
+  // Nunca recibe tokens, claves, códigos ni cabeceras: solo metadatos.
   console.log(JSON.stringify({ t: new Date().toISOString(), evt, ...datos }));
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+function pagina(id: string, mensaje = ''): string {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APK-pesca: acceso de solo lectura</title>
+<style>body{font:16px system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 1rem;color:#111}input,button{font:inherit;width:100%;box-sizing:border-box;padding:.6rem;margin-top:.6rem}.m{color:#b00020}</style></head>
+<body><h1>APK-pesca</h1><p>Un conector de Claude pide acceso de <b>solo lectura</b> a este servidor. Ingresa la clave de acceso.</p>
+${mensaje ? `<p class="m">${esc(mensaje)}</p>` : ''}
+<form method="post" action="/mcp/oauth/login" autocomplete="off"><input type="hidden" name="id" value="${esc(id)}">
+<input type="password" name="clave" placeholder="Clave de acceso" autocomplete="off" autofocus required maxlength="200"><button type="submit">Autorizar</button></form></body></html>`;
+}
+
+/** Formato: scrypt:N:r:p:saltBase64url:hashBase64url (lo genera infra/mcp-config.sh clave). */
+export function verificarClave(clave: string, guardado: string): boolean {
+  const [alg, n, r, p, salt, hash] = guardado.split(':');
+  if (alg !== 'scrypt' || !salt || !hash) return false;
+  try {
+    const esperado = Buffer.from(hash, 'base64url');
+    const N = Number(n), R = Number(r), P = Number(p);
+    const obtenido = scryptSync(clave, Buffer.from(salt, 'base64url'), esperado.length, { N, r: R, p: P, maxmem: 128 * N * R * 2 });
+    return obtenido.length === esperado.length && timingSafeEqual(obtenido, esperado);
+  } catch {
+    return false;
+  }
 }
 
 export class Proveedor implements OAuthServerProvider {
   private pendientes = new Map<string, Pendiente>();
   private codigos = new Map<string, Codigo>();
-  private google: OAuth2Client;
+  private enCanje = new Map<string, Codigo>(); // códigos cuya verificación PKCE está en curso: si falla, quedan quemados
+  private fallosIp = new Map<string, number[]>();
+  private fallosGlobal: number[] = [];
   readonly almacen: Almacen;
 
   constructor(private cfg: McpConfig) {
     this.almacen = new Almacen(cfg.stateDir);
-    this.google = new OAuth2Client({
-      clientId: cfg.googleClientId,
-      clientSecret: cfg.googleClientSecret,
-      redirectUri: new URL('/mcp/oauth/google/callback', cfg.publicUrl).href,
-    });
   }
 
   get clientsStore(): OAuthRegisteredClientsStore {
@@ -77,14 +102,33 @@ export class Proveedor implements OAuthServerProvider {
     const ahora = Date.now();
     for (const [k, v] of this.pendientes) if (v.expira < ahora) this.pendientes.delete(k);
     for (const [k, v] of this.codigos) if (v.expira < ahora) this.codigos.delete(k);
+    for (const [k, v] of this.enCanje) if (v.expira < ahora) this.enCanje.delete(k);
+    this.fallosGlobal = this.fallosGlobal.filter((t) => t > ahora - VENTANA_GLOBAL_MS);
+    for (const [k, v] of this.fallosIp) {
+      const vivos = v.filter((t) => t > ahora - VENTANA_IP_MS);
+      if (vivos.length) this.fallosIp.set(k, vivos);
+      else this.fallosIp.delete(k);
+    }
+  }
+
+  /** Segundos de bloqueo que quedan para esta IP (0 = libre). */
+  private bloqueo(ip: string): number {
+    const ahora = Date.now();
+    const f = this.fallosIp.get(ip) ?? [];
+    if (f.length >= MAX_FALLOS_IP) return Math.ceil((f[f.length - MAX_FALLOS_IP] + VENTANA_IP_MS - ahora) / 1000);
+    if (this.fallosGlobal.length >= MAX_FALLOS_GLOBAL) return Math.ceil((this.fallosGlobal[this.fallosGlobal.length - MAX_FALLOS_GLOBAL] + VENTANA_GLOBAL_MS - ahora) / 1000);
+    return 0;
+  }
+  private fallo(ip: string) {
+    const t = Date.now();
+    this.fallosIp.set(ip, [...(this.fallosIp.get(ip) ?? []), t]);
+    this.fallosGlobal.push(t);
   }
 
   async authorize(client: OAuthClientInformationFull, params: AuthorizationParams, res: Response): Promise<void> {
     this.limpiar();
     if (this.pendientes.size >= 200) throw new InvalidRequestError('demasiadas solicitudes en curso');
     const id = nuevoToken(24);
-    const nonce = nuevoToken(16);
-    const { codeVerifier, codeChallenge } = await this.google.generateCodeVerifierAsync();
     this.pendientes.set(id, {
       clientId: client.client_id,
       redirectUri: params.redirectUri,
@@ -92,73 +136,79 @@ export class Proveedor implements OAuthServerProvider {
       state: params.state,
       resource: params.resource?.href,
       scopes: params.scopes?.length ? params.scopes : [SCOPE],
-      nonce,
-      googleVerifier: codeVerifier,
+      intentos: 0,
       expira: Date.now() + 10 * 60_000,
     });
-    const url = new URL(
-      this.google.generateAuthUrl({
-        scope: ['openid', 'email'],
-        state: id,
-        code_challenge: codeChallenge,
-        code_challenge_method: CodeChallengeMethod.S256,
-        prompt: 'select_account',
-        login_hint: this.cfg.allowedEmail,
-      }),
-    );
-    url.searchParams.set('nonce', nonce);
-    res.redirect(302, url.href);
+    this.cabecerasPagina(res);
+    res.status(200).type('html').send(pagina(id));
   }
 
-  /** Vuelta desde Google: valida el ID token y que sea exactamente la cuenta autorizada. */
-  async callbackGoogle(req: Request, res: Response): Promise<void> {
-    res.set('Cache-Control', 'no-store');
-    const denegar = (motivo: string, extra: Record<string, unknown> = {}) => {
-      log('login_denegado', { motivo, ...extra });
-      res.status(403).type('text/plain').send('No autorizado');
-    };
+  private cabecerasPagina(res: Response) {
+    res.set({
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai https://claude.com; frame-ancestors 'none'; base-uri 'none'",
+      'X-Frame-Options': 'DENY',
+    });
+  }
+
+  /** POST de la pantalla de autorización: comprueba la clave y, si es correcta, devuelve el código al cliente. */
+  async login(req: Request, res: Response, ip: string): Promise<void> {
+    this.cabecerasPagina(res);
     this.limpiar();
-    const state = typeof req.query.state === 'string' ? req.query.state : '';
-    const code = typeof req.query.code === 'string' ? req.query.code : '';
-    const p = this.pendientes.get(state);
-    if (!p || !code) return denegar('estado_invalido');
-    this.pendientes.delete(state); // un solo uso
-    try {
-      const { tokens } = await this.google.getToken({ code, codeVerifier: p.googleVerifier });
-      if (!tokens.id_token) return denegar('sin_id_token');
-      const ticket = await this.google.verifyIdToken({ idToken: tokens.id_token, audience: this.cfg.googleClientId });
-      const d = ticket.getPayload();
-      if (!d || d.nonce !== p.nonce) return denegar('nonce');
-      if (d.email_verified !== true) return denegar('email_no_verificado');
-      const email = (d.email ?? '').toLowerCase();
-      if (!this.cfg.allowedSub) {
-        // Modo de fijación: no se acepta a nadie. Se anota el sub para que el dueño lo verifique y lo fije en la config.
-        writeFileSync(join(this.cfg.stateDir, 'ultimo-intento.json'), JSON.stringify({ sub: d.sub, email, verificado: true, t: new Date().toISOString() }), { mode: 0o600 });
-        chmodSync(join(this.cfg.stateDir, 'ultimo-intento.json'), 0o600);
-        return denegar('sub_sin_fijar', { sub: d.sub });
-      }
-      if (d.sub !== this.cfg.allowedSub || email !== this.cfg.allowedEmail) return denegar('cuenta_no_autorizada');
-      const codigo = nuevoToken(32);
-      this.codigos.set(codigo, { clientId: p.clientId, redirectUri: p.redirectUri, codeChallenge: p.codeChallenge, resource: p.resource, scopes: p.scopes, expira: Date.now() + 5 * 60_000 });
-      log('login_ok', { clientId: p.clientId });
-      const dest = new URL(p.redirectUri);
-      dest.searchParams.set('code', codigo);
-      if (p.state) dest.searchParams.set('state', p.state);
-      res.redirect(302, dest.href);
-    } catch (e) {
-      denegar('error_google', { error: (e as Error).message.slice(0, 120) });
+    const espera = this.bloqueo(ip);
+    if (espera > 0) {
+      log('login_bloqueado', { ip, esperaS: espera });
+      res.status(429).set('Retry-After', String(espera)).type('html').send(pagina('', 'Demasiados intentos. Espera unos minutos.').replace(/<form[\s\S]*<\/form>/, ''));
+      return;
     }
+    const id = typeof req.body?.id === 'string' ? req.body.id : '';
+    const clave = typeof req.body?.clave === 'string' ? req.body.clave : '';
+    const p = this.pendientes.get(id);
+    if (!p) {
+      res.status(400).type('text/plain').send('Solicitud vencida. Vuelve a iniciar la conexión desde Claude.');
+      return;
+    }
+    if (!this.cfg.passwordHash) {
+      log('login_sin_clave_configurada');
+      res.status(503).type('text/plain').send('Acceso no configurado en el servidor.');
+      return;
+    }
+    if (!clave || !verificarClave(clave, this.cfg.passwordHash)) {
+      this.fallo(ip);
+      p.intentos++;
+      log('login_fallido', { ip, intentosSolicitud: p.intentos });
+      if (p.intentos >= MAX_INTENTOS_POR_SOLICITUD) {
+        this.pendientes.delete(id);
+        res.status(400).type('text/plain').send('Demasiados intentos en esta solicitud. Vuelve a iniciar la conexión desde Claude.');
+        return;
+      }
+      res.status(401).type('html').send(pagina(id, 'Clave incorrecta.'));
+      return;
+    }
+    this.pendientes.delete(id); // un solo uso
+    this.fallosIp.delete(ip);
+    const codigo = nuevoToken(32);
+    this.codigos.set(codigo, { clientId: p.clientId, redirectUri: p.redirectUri, codeChallenge: p.codeChallenge, resource: p.resource, scopes: p.scopes, expira: Date.now() + 5 * 60_000 });
+    log('login_ok', { ip, clientId: p.clientId });
+    const dest = new URL(p.redirectUri);
+    dest.searchParams.set('code', codigo);
+    if (p.state) dest.searchParams.set('state', p.state);
+    res.redirect(302, dest.href);
   }
 
   async challengeForAuthorizationCode(_client: OAuthClientInformationFull, authorizationCode: string): Promise<string> {
     const c = this.codigos.get(authorizationCode);
     if (!c || c.expira < Date.now()) throw new InvalidGrantError('código inválido');
+    // El SDK verifica PKCE justo después de esto y recién entonces canjea. Se saca el código del mapa ahora:
+    // si el verifier es incorrecto nadie lo canjea y el código queda inutilizable (un solo intento).
+    this.codigos.delete(authorizationCode);
+    this.enCanje.set(authorizationCode, { ...c, expira: Date.now() + 60_000 });
     return c.codeChallenge;
   }
 
   async exchangeAuthorizationCode(client: OAuthClientInformationFull, authorizationCode: string, _v?: string, redirectUri?: string): Promise<OAuthTokens> {
-    const c = this.codigos.get(authorizationCode);
-    this.codigos.delete(authorizationCode); // un solo uso, también si falla lo demás
+    const c = this.enCanje.get(authorizationCode);
+    this.enCanje.delete(authorizationCode); // un solo uso, también si falla lo demás
     if (!c || c.expira < Date.now() || c.clientId !== client.client_id) throw new InvalidGrantError('código inválido');
     if (redirectUri && redirectUri !== c.redirectUri) throw new InvalidGrantError('redirect_uri distinto');
     return this.paraCliente(client.client_id, c.scopes, c.resource);
@@ -185,5 +235,3 @@ export class Proveedor implements OAuthServerProvider {
     this.almacen.revocar(request.token, client.client_id);
   }
 }
-
-export const aleatorio = (n: number) => randomBytes(n).toString('hex');

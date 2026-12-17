@@ -4,10 +4,7 @@ export interface McpConfig {
   host: string;
   port: number;
   publicUrl: URL; // https://<dominio>, sin ruta
-  googleClientId: string;
-  googleClientSecret: string;
-  allowedSub: string; // vacío = ningún login es aceptado (modo de fijación del sub)
-  allowedEmail: string;
+  passwordHash: string; // scrypt:N:r:p:salt:hash; vacío = ningún login es aceptado
   stateDir: string;
   filesRoot: string;
   stateRoot: string;
@@ -31,10 +28,7 @@ export function cargarConfig(): McpConfig {
     host: process.env.MCP_HOST ?? '127.0.0.1',
     port: Number(process.env.MCP_PORT ?? 8082),
     publicUrl,
-    googleClientId: req('GOOGLE_CLIENT_ID'),
-    googleClientSecret: req('GOOGLE_CLIENT_SECRET'),
-    allowedSub: (process.env.MCP_ALLOWED_GOOGLE_SUB ?? '').trim(),
-    allowedEmail: req('MCP_ALLOWED_EMAIL').trim().toLowerCase(),
+    passwordHash: (process.env.MCP_PASSWORD_HASH ?? '').trim(),
     stateDir: process.env.MCP_STATE_DIR ?? '/var/lib/app-pesca-mcp',
     filesRoot: process.env.FILES_ROOT ?? '/srv/app-pesca/files',
     stateRoot: process.env.APP_STATE_DIR ?? '/srv/app-pesca/state',
