@@ -363,6 +363,7 @@
     <string name="especie_tag_revision">Nombre en revisión</string>
     <string name="especie_no_encontrada">No encontré esta especie en el catálogo.</string>
     <string name="especie_en_revision">Nombre en revisión: las fuentes no coinciden. No está verificada.</string>
+    <string name="especie_sin_foto">Aún no hay una foto con licencia libre para esta especie.</string>
     <string name="especie_foto_fuente">Ver fuente de la foto</string>
     <string name="especie_foto_licencia">Ver licencia</string>
     <string name="especie_familia">Familia: %1$s</string>

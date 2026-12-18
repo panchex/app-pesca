@@ -145,7 +145,8 @@ fun SpeciesDetailScreen(nav: NavController, id: String) {
                         }
                     }
                 }
-            }
+            } ?: Text(stringResource(R.string.especie_sin_foto), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 
             SectionCard(s.commonName) {
                 Text(s.scientificName, fontStyle = FontStyle.Italic, style = MaterialTheme.typography.bodyLarge)
