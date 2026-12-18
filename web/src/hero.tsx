@@ -1,64 +1,191 @@
-// Ilustración de portada: un pescador viejo en la roca del lago saca una trucha grande.
-// Escena en SVG con los colores del tema (día o noche). La animación respeta prefers-reduced-motion.
+// Ilustración de portada: un pescador viejo en la roca del lago lanza, recoge el señuelo, pica una trucha grande,
+// la pelea (salta una vez) y la saca. Escena en SVG con los colores del tema (día o noche).
+// Respeta prefers-reduced-motion: en ese caso queda quieta en el salto del pez.
 import { useEffect, useRef } from 'preact/hooks';
 
-const CICLO = 8000; // ms
+const CICLO = 15000; // ms
 const MANO = { x: 262, y: 318 };
+const LARGO_CANA = 240;
 const AGUA_Y = 432;
-const FLOTE = { x: 600, y: AGUA_Y };
-const SALTO_X = 70; // cuánto avanza el pez hacia la orilla durante el salto
+const CAE_X = 900; // donde cae el señuelo
+const HONDO = AGUA_Y + 24; // profundidad a la que se recoge
 const ESCALA_PEZ = 0.85;
+const BOCA = { x: -36, y: 4 }; // boca de la trucha en su dibujo (mirando a la izquierda)
 
-/** Posición del pez y de la punta de la caña según el instante del ciclo (0..1). */
-function pose(f: number) {
-  // 0-0.4 calma, 0.4-0.48 pica, 0.48-0.72 salto, 0.72-1 vuelve al agua
-  const calma = f < 0.4;
-  const pica = f >= 0.4 && f < 0.48;
-  const salto = f >= 0.48 && f < 0.72;
-  let pez = { x: FLOTE.x, y: AGUA_Y + 40, rot: 0, visible: false };
-  let tension = 0; // 0 caña recta, 1 muy doblada
-  if (pica) tension = (f - 0.4) / 0.08;
-  if (salto) {
-    const s = (f - 0.48) / 0.24; // 0..1
-    pez = { x: FLOTE.x - SALTO_X * s, y: AGUA_Y - 170 * 4 * s * (1 - s) + 10, rot: -35 + 80 * s, visible: true };
-    tension = 1;
-  }
-  if (!calma && !pica && !salto) tension = Math.max(0, 1 - (f - 0.72) / 0.12);
-  const bob = calma ? Math.sin(f * 40) * 3 : 0;
-  const punta = { x: 440 + 30 * tension, y: 165 + 80 * tension };
-  const fin = pez.visible ? { x: pez.x - 34 * ESCALA_PEZ, y: pez.y + 4 } : { x: FLOTE.x - SALTO_X * (f >= 0.72 ? 1 - (f - 0.72) / 0.28 : 0), y: AGUA_Y + bob };
-  return { pez, punta, fin, tension, splash: f >= 0.7 && f < 0.85 ? (f - 0.7) / 0.15 : f >= 0.46 && f < 0.56 ? (f - 0.46) / 0.1 : -1 };
+type P = { x: number; y: number };
+const tramo = (f: number, a: number, b: number) => Math.min(1, Math.max(0, (f - a) / (b - a)));
+const suave = (s: number) => s * s * (3 - 2 * s);
+const entre = (a: number, b: number, s: number) => a + (b - a) * s;
+const rad = (g: number) => (g * Math.PI) / 180;
+
+/** Ángulo de la caña (grados sobre la horizontal) y cuánto se dobla (0..1). */
+function cana(f: number) {
+  if (f < 0.05) return { ang: entre(40, 112, suave(tramo(f, 0, 0.05))), doblez: 0.1 };
+  if (f < 0.085) return { ang: entre(112, 22, tramo(f, 0.05, 0.085) ** 2), doblez: 0.2 };
+  if (f < 0.2) return { ang: 22, doblez: 0.05 };
+  if (f < 0.5) return { ang: entre(22, 35, tramo(f, 0.2, 0.5)) + 3 * Math.sin(f * 260), doblez: 0.12 };
+  if (f < 0.53) return { ang: entre(35, 62, suave(tramo(f, 0.5, 0.53))), doblez: entre(0.12, 1, tramo(f, 0.5, 0.53)) };
+  if (f < 0.86) return { ang: 62 + 8 * Math.sin(f * 90), doblez: 0.78 + 0.2 * Math.sin(f * 120) };
+  if (f < 0.93) return { ang: entre(62, 78, suave(tramo(f, 0.86, 0.93))), doblez: 0.6 };
+  return { ang: entre(78, 40, suave(tramo(f, 0.93, 1))), doblez: entre(0.6, 0.1, tramo(f, 0.93, 0.97)) };
 }
+
+const puntaRecta = (ang: number): P => ({ x: MANO.x + LARGO_CANA * Math.cos(rad(ang)), y: MANO.y - LARGO_CANA * Math.sin(rad(ang)) });
+
+/** Boca del pez, su giro y si se ve. Antes de aparecer devuelve visible=false. */
+function pez(f: number): { boca: P; rot: number; visible: number } {
+  if (f < 0.34 || f >= 0.99) return { boca: { x: 0, y: 0 }, rot: 0, visible: 0 };
+  if (f < 0.5) {
+    const k = suave(tramo(f, 0.34, 0.5));
+    const s = senuelo(f);
+    return { boca: { x: s.x + 40 + 110 * (1 - k), y: s.y + 10 + 50 * (1 - k) }, rot: -6 * (1 - k), visible: k };
+  }
+  if (f < 0.53) {
+    const s = senuelo(0.5), k = suave(tramo(f, 0.5, 0.53));
+    return { boca: { x: s.x + 40 * (1 - k), y: s.y + 10 * (1 - k) }, rot: 0, visible: 1 };
+  }
+  if (f < 0.86) {
+    const s = tramo(f, 0.53, 0.86);
+    const base = { x: entre(senuelo(0.5).x, 430, s) + 55 * Math.sin(s * Math.PI * 5), y: HONDO + 18 + 14 * Math.sin(s * Math.PI * 7) };
+    const salto = tramo(f, 0.66, 0.74);
+    if (salto > 0 && salto < 1) return { boca: { x: base.x - 40 * salto, y: base.y - 200 * 4 * salto * (1 - salto) }, rot: entre(-40, 45, salto), visible: 1 };
+    return { boca: base, rot: 12 * Math.sin(f * 150), visible: 1 };
+  }
+  // la saca: de la pelea a colgar bajo la punta, boca arriba
+  const desde = pez(0.859).boca;
+  const k = suave(tramo(f, 0.86, 0.93));
+  const punta = puntaDoblada(f, null);
+  const colgado = { x: punta.x, y: punta.y + 22 };
+  const fade = f > 0.95 ? 1 - tramo(f, 0.95, 0.99) : 1;
+  return { boca: { x: entre(desde.x, colgado.x, k), y: entre(desde.y, colgado.y, k) }, rot: entre(0, 90, k) + (k >= 1 ? 6 * Math.sin(f * 200) : 0), visible: fade };
+}
+
+/** Posición del señuelo hasta la picada (después va en la boca del pez). */
+function senuelo(f: number): P {
+  if (f < 0.085) { const t = puntaRecta(cana(f).ang); return { x: t.x, y: t.y + 14 }; }
+  if (f < 0.17) {
+    const a = puntaRecta(22), s = tramo(f, 0.085, 0.17);
+    return { x: entre(a.x, CAE_X, s), y: entre(a.y + 14, AGUA_Y, s) - 170 * 4 * s * (1 - s) };
+  }
+  if (f < 0.2) return { x: CAE_X, y: entre(AGUA_Y, HONDO, tramo(f, 0.17, 0.2)) };
+  const s = tramo(f, 0.2, 0.5);
+  return { x: entre(CAE_X, 600, s), y: HONDO + 8 * Math.sin(s * Math.PI * 8) };
+}
+
+/** Hacia dónde tira el sedal: el señuelo o la boca del pez. */
+function tiro(f: number): P {
+  return f < 0.5 ? senuelo(f) : pez(f).boca;
+}
+
+/** Punta de la caña, doblada hacia donde tira el sedal. */
+function puntaDoblada(f: number, hacia: P | null): P {
+  const c = cana(f);
+  const r = puntaRecta(c.ang);
+  const h = hacia ?? { x: r.x, y: r.y + 100 };
+  const dx = h.x - r.x, dy = h.y - r.y, d = Math.hypot(dx, dy) || 1;
+  return { x: r.x + (dx / d) * 40 * c.doblez, y: r.y + (dy / d) * 40 * c.doblez };
+}
+
+/** Chapoteos: instante (fracción del ciclo) y dónde. */
+const CHAPOTEOS = [
+  { t: 0.17, x: () => CAE_X, gotas: false },
+  { t: 0.505, x: () => senuelo(0.5).x, gotas: true },
+  { t: 0.665, x: () => pez(0.665).boca.x + 40, gotas: true },
+  { t: 0.735, x: () => pez(0.735).boca.x + 40, gotas: true },
+  { t: 0.875, x: () => pez(0.875).boca.x + 30, gotas: false },
+].map((c) => ({ ...c, x: c.x() }));
+const DURA = 0.07;
 
 export function Hero() {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const svg = ref.current!;
-    const cana = svg.querySelector<SVGPathElement>('#cana')!;
-    const sedal = svg.querySelector<SVGPathElement>('#sedal')!;
-    const pez = svg.querySelector<SVGGElement>('#pez')!;
-    const flote = svg.querySelector<SVGGElement>('#flote')!;
+    const q = <T extends Element>(sel: string) => svg.querySelector<T>(sel)!;
+    const canaEl = q<SVGPathElement>('#cana');
+    const sedal = q<SVGPathElement>('#sedal');
+    const sedalAgua = q<SVGPathElement>('#sedal-agua');
+    const pezEl = q<SVGGElement>('#pez');
+    const senueloEl = q<SVGGElement>('#senuelo');
+    const manilla = q<SVGGElement>('#manilla');
+    const estela = q<SVGPathElement>('#estela');
+    const pico = q<SVGGElement>('#pico');
     const ondas = svg.querySelectorAll<SVGEllipseElement>('.onda');
+    const gotas = svg.querySelectorAll<SVGCircleElement>('.gota');
+
     const pintar = (f: number) => {
-      const p = pose(f);
-      const ctrl = { x: (MANO.x + p.punta.x) / 2 + 30 * p.tension, y: (MANO.y + p.punta.y) / 2 - 60 + 40 * p.tension };
-      cana.setAttribute('d', `M${MANO.x},${MANO.y} Q${ctrl.x},${ctrl.y} ${p.punta.x},${p.punta.y}`);
-      const sag = p.pez.visible ? 0 : 50;
-      sedal.setAttribute('d', `M${p.punta.x},${p.punta.y} Q${(p.punta.x + p.fin.x) / 2},${(p.punta.y + p.fin.y) / 2 + sag} ${p.fin.x},${p.fin.y}`);
-      pez.setAttribute('transform', `translate(${p.pez.x} ${p.pez.y}) rotate(${p.pez.rot}) scale(${ESCALA_PEZ})`);
-      pez.style.opacity = p.pez.visible ? '1' : '0';
-      flote.setAttribute('transform', `translate(${p.fin.x} ${p.fin.y})`);
-      flote.style.opacity = p.pez.visible ? '0' : '1';
+      const p = pez(f);
+      const objetivo = tiro(f);
+      const punta = puntaDoblada(f, objetivo);
+      const c = cana(f);
+      const r = puntaRecta(c.ang);
+      const ctrl = { x: (MANO.x + r.x) / 2 + (punta.x - r.x) * 0.9, y: (MANO.y + r.y) / 2 + (punta.y - r.y) * 0.9 };
+      canaEl.setAttribute('d', `M${MANO.x},${MANO.y} Q${ctrl.x},${ctrl.y} ${punta.x},${punta.y}`);
+
+      // sedal: sobre el agua desde la punta hasta donde entra, y bajo el agua hasta el señuelo o la boca
+      const bajoAgua = objetivo.y > AGUA_Y + 2;
+      const tenso = f >= 0.5;
+      if (bajoAgua) {
+        const entra = { x: objetivo.x - (objetivo.y - AGUA_Y) * 0.8, y: AGUA_Y };
+        const comba = tenso ? 4 : 28;
+        sedal.setAttribute('d', `M${punta.x},${punta.y} Q${(punta.x + entra.x) / 2},${(punta.y + entra.y) / 2 + comba} ${entra.x},${entra.y}`);
+        sedalAgua.setAttribute('d', `M${entra.x},${entra.y} L${objetivo.x},${objetivo.y}`);
+        sedalAgua.style.opacity = '0.5';
+      } else {
+        const comba = f >= 0.085 && f < 0.17 ? 34 : tenso ? 0 : 8;
+        sedal.setAttribute('d', `M${punta.x},${punta.y} Q${(punta.x + objetivo.x) / 2},${(punta.y + objetivo.y) / 2 + comba} ${objetivo.x},${objetivo.y}`);
+        sedalAgua.style.opacity = '0';
+      }
+
+      // señuelo (hasta que lo muerde el pez)
+      const s = senuelo(Math.min(f, 0.5));
+      senueloEl.setAttribute('transform', `translate(${s.x} ${s.y}) rotate(${f < 0.17 ? -30 + 400 * f : 8 * Math.sin(f * 300)})`);
+      senueloEl.style.opacity = f < 0.52 ? (s.y > AGUA_Y + 2 ? '0.75' : '1') : '0';
+
+      // estela en la superficie mientras se recoge
+      const recoge = f >= 0.2 && f < 0.5;
+      estela.setAttribute('d', `M${s.x - 4},${AGUA_Y} l26,-5 M${s.x - 4},${AGUA_Y} l26,5`);
+      estela.style.opacity = recoge ? String(0.35 + 0.25 * Math.sin(f * 400)) : '0';
+
+      // pez: más tenue bajo el agua
+      const rot = p.rot;
+      const cos = Math.cos(rad(rot)), sin = Math.sin(rad(rot));
+      const bx = BOCA.x * ESCALA_PEZ, by = BOCA.y * ESCALA_PEZ;
+      const tx = p.boca.x - (bx * cos - by * sin), ty = p.boca.y - (bx * sin + by * cos);
+      pezEl.setAttribute('transform', `translate(${tx} ${ty}) rotate(${rot}) scale(${ESCALA_PEZ})`);
+      const hundido = p.boca.y > AGUA_Y + 8;
+      pezEl.style.opacity = String(p.visible * (hundido ? 0.5 : 1));
+      pezEl.classList.toggle('bajo-agua', hundido);
+
+      // carrete: la manilla gira al recoger y al pelear
+      const giro = recoge ? f * 9000 : f >= 0.53 && f < 0.86 ? f * 6000 : 0;
+      manilla.setAttribute('transform', `rotate(${giro % 360} ${MANO.x + 6} ${MANO.y + 16})`);
+
+      // "¡!" cuando pica
+      pico.style.opacity = f >= 0.5 && f < 0.58 ? '1' : '0';
+
+      // chapoteos y gotas
+      const activos = CHAPOTEOS.map((ch) => ({ ...ch, s: (f - ch.t) / DURA })).filter((ch) => ch.s >= 0 && ch.s <= 1);
       ondas.forEach((o, i) => {
-        const s = p.splash - i * 0.15;
-        o.style.opacity = s >= 0 && s <= 1 ? String(1 - s) : '0';
-        o.setAttribute('rx', String(20 + 70 * Math.max(0, s)));
-        o.setAttribute('ry', String(5 + 14 * Math.max(0, s)));
-        o.setAttribute('cx', String(p.pez.visible || p.splash >= 0 ? FLOTE.x - (f > 0.6 ? SALTO_X : 10) : FLOTE.x));
+        const ch = activos[Math.floor(i / 2)];
+        const s2 = ch ? ch.s - (i % 2) * 0.25 : -1;
+        if (!ch || s2 < 0) { o.style.opacity = '0'; return; }
+        o.style.opacity = String(1 - s2);
+        o.setAttribute('cx', String(ch.x));
+        o.setAttribute('rx', String(12 + 70 * s2));
+        o.setAttribute('ry', String(4 + 12 * s2));
+      });
+      const conGotas = activos.find((ch) => ch.gotas);
+      gotas.forEach((g, i) => {
+        if (!conGotas) { g.style.opacity = '0'; return; }
+        const s3 = conGotas.s, vx = (i - (gotas.length - 1) / 2) * 22;
+        g.setAttribute('cx', String(conGotas.x + vx * s3));
+        g.setAttribute('cy', String(AGUA_Y - (90 + 25 * (i % 2)) * 4 * s3 * (1 - s3) * 0.5 - 2));
+        g.style.opacity = String(1 - s3);
       });
     };
+
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      pintar(0.6);
+      pintar(0.7);
       return;
     }
     let raf = 0;
@@ -73,7 +200,7 @@ export function Hero() {
 
   return (
     <svg ref={ref} class="hero-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" role="img"
-      aria-label="Un pescador viejo, de barba blanca y sombrero, saca una trucha grande desde una roca en un lago con volcanes al fondo">
+      aria-label="Un pescador viejo, de barba blanca y sombrero, lanza desde una roca en un lago con volcanes al fondo, recoge el señuelo, pica una trucha grande, la pelea y la saca">
       <defs>
         <linearGradient id="g-cielo" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="var(--cielo-1)" />
@@ -108,9 +235,9 @@ export function Hero() {
         <path d="M640 470h140M850 500h120M450 540h90M960 455h80M700 560h160" />
       </g>
       <g fill="none" stroke="var(--espuma)" stroke-width="3">
-        <ellipse class="onda" cx={FLOTE.x} cy={AGUA_Y + 2} rx="20" ry="5" />
-        <ellipse class="onda" cx={FLOTE.x} cy={AGUA_Y + 2} rx="20" ry="5" />
+        {[0, 1, 2, 3].map(() => <ellipse class="onda" cx={CAE_X} cy={AGUA_Y + 2} rx="12" ry="4" style="opacity:0" />)}
       </g>
+      <path id="estela" stroke="var(--espuma)" stroke-width="2" stroke-linecap="round" fill="none" style="opacity:0" />
       {/* roca */}
       <path d="M0 600 L0 360 Q60 330 140 342 Q240 330 300 372 Q350 400 360 460 L380 600Z" fill="var(--roca-1)" />
       <path d="M0 600 L0 430 Q120 400 220 430 Q300 455 320 600Z" fill="var(--roca-2)" />
@@ -127,11 +254,27 @@ export function Hero() {
         <circle cx="220" cy="228" r="2.4" fill="#2b2b2b" />
         <path d="M166 220 Q212 200 260 220 Q240 214 236 206 Q212 178 188 206 Q184 214 166 220Z" fill="var(--sombrero)" />
       </g>
+      <g id="pico" style="opacity:0">
+        <circle cx="236" cy="176" r="16" fill="var(--fondo)" stroke="var(--acento)" stroke-width="3" />
+        <path d="M236 166 v12 M236 183 v2" stroke="var(--acento)" stroke-width="4" stroke-linecap="round" />
+      </g>
+      {/* carrete bajo la mano */}
+      <circle cx={MANO.x + 6} cy={MANO.y + 16} r="9" fill="#3b3b3b" />
+      <g id="manilla">
+        <path d={`M${MANO.x + 6} ${MANO.y + 16} h14`} stroke="#9a9a9a" stroke-width="3" stroke-linecap="round" />
+        <circle cx={MANO.x + 20} cy={MANO.y + 16} r="3" fill="#d8d8d8" />
+      </g>
       <path id="cana" stroke="var(--cana)" stroke-width="5" stroke-linecap="round" fill="none" />
       <path id="sedal" stroke="var(--sedal)" stroke-width="1.6" fill="none" />
-      <g id="flote">
-        <circle r="7" fill="#ff5a1f" />
-        <rect x="-7" y="-1" width="14" height="3" fill="#fff" />
+      <path id="sedal-agua" stroke="var(--sedal)" stroke-width="1.4" fill="none" style="opacity:0" />
+      {/* señuelo tipo cucharita */}
+      <g id="senuelo">
+        <ellipse rx="9" ry="4.5" fill="#d9dde0" stroke="#7d868c" stroke-width="1.2" />
+        <path d="M-9 0 h-4 M9 0 q6 0 6 5 q0 4 -4 3" stroke="#7d868c" stroke-width="1.4" fill="none" />
+        <circle cx="3" r="2" fill="#ff5a1f" />
+      </g>
+      <g fill="var(--espuma)">
+        {[0, 1, 2, 3, 4].map(() => <circle class="gota" r="3.2" cx="0" cy="0" style="opacity:0" />)}
       </g>
       {/* trucha (dibujada mirando a la izquierda, boca en -34,4) */}
       <g id="pez" style="opacity:0">
