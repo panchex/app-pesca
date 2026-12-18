@@ -19,6 +19,8 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1000").toInt() // = v0.1.0 (MAYOR*1e6 + MENOR*1e3 + PARCHE)
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
+        // Solo para las pantallas de muestra (tools/pantallas): no afecta al APK.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Servidor de mapas offline del dueño (sin claves). Vacío = no configurado.
         buildConfigField("String", "MAPS_BASE_URL", "\"${System.getenv("MAPS_BASE_URL") ?: ""}\"")
         // Repo "owner/nombre" de donde se bajan las actualizaciones. En GitHub Actions es el mismo repo
@@ -136,4 +138,11 @@ dependencies {
     implementation(libs.credentials)
     implementation(libs.credentials.play.services)
     implementation(libs.googleid)
+
+    // Pantallas de muestra en un emulador de GitHub Actions (workflow "pantallas").
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.uiautomator)
 }

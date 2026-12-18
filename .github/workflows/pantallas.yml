@@ -1,0 +1,71 @@
+# Pantallas de muestra de la app real en un emulador (para diseñar material coherente con la APK).
+# Se corre a mano (Actions › pantallas › Run workflow) o al subir a la rama "pantallas".
+# Resultado: artefacto "pantallas" y la rama "pantallas-capturas" con los PNG. Datos de EJEMPLO, NO REALES.
+name: pantallas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["pantallas"]
+
+permissions:
+  contents: write
+
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar app y recorrido
+        env:
+          # Versión alta para que la app no ofrezca actualizarse durante las capturas.
+          VERSION_CODE: "2100000000"
+          VERSION_NAME: "muestra"
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador y capturas
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back emulated
+          script: bash tools/pantallas/correr.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pantallas
+          path: pantallas/
+          if-no-files-found: warn
+      - name: Guardar en la rama pantallas-capturas
+        if: always()
+        run: |
+          [ -d pantallas ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -r pantallas "$RUNNER_TEMP/pantallas"
+          if git fetch -q origin pantallas-capturas; then
+            git worktree add -q "$RUNNER_TEMP/rama" FETCH_HEAD
+            git -C "$RUNNER_TEMP/rama" checkout -q -B pantallas-capturas
+          else
+            git worktree add -q --detach "$RUNNER_TEMP/rama"
+            git -C "$RUNNER_TEMP/rama" checkout -q --orphan pantallas-capturas
+            git -C "$RUNNER_TEMP/rama" rm -rfq .
+          fi
+          cd "$RUNNER_TEMP/rama"
+          rm -rf pantallas && cp -r "$RUNNER_TEMP/pantallas" pantallas
+          git add -A
+          git commit -q -m "Pantallas de muestra de ${GITHUB_SHA::7} [skip ci]" || exit 0
+          git push -q origin HEAD:pantallas-capturas
