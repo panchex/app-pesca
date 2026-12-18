@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +67,8 @@ fun SpeciesScreen(nav: NavController) {
     val problem by c.species.problem.collectAsStateWithLifecycle()
     val today = c.time.ymd(c.now())
     var q by remember { mutableStateOf("") }
+    var solicitar by remember { mutableStateOf(false) }
+    if (solicitar) SolicitarFichaDialog(q.trim(), nav) { solicitar = false }
     AppScaffold(title = stringResource(R.string.mas_especies), onBack = { nav.navigateUp() }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad)) {
             item {
@@ -78,6 +81,7 @@ fun SpeciesScreen(nav: NavController) {
                     Text(stringResource(R.string.especies_resumen, origen, total, conFoto), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     problem?.let { Text(stringResource(R.string.especies_problema, it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
                     TextInput(q, { q = it }, stringResource(R.string.capturas_buscar_especie))
+                    OutlinedButton(onClick = { solicitar = true }) { Text(stringResource(R.string.ficha_solicitar)) }
                 }
             }
             items(cat?.search(q).orEmpty(), key = { it.id }) { s ->
@@ -126,7 +130,10 @@ fun SpeciesDetailScreen(nav: NavController, id: String) {
         val ctx = LocalContext.current
         val open: (String) -> Unit = { u -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
         val today = c.time.ymd(c.now())
+        var solicitar by remember { mutableStateOf(false) }
+        if (solicitar) SolicitarFichaDialog(s.commonName, nav) { solicitar = false }
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(onClick = { solicitar = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { Text(stringResource(R.string.ficha_solicitar)) }
             s.ban?.takeIf { it.activeOn(today) }?.let { BanBanner(it, open, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
             if (s.underReview) WarningBanner(stringResource(R.string.especie_en_revision), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             cat?.label?.takeIf { it.isNotBlank() }?.let { WarningBanner(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }

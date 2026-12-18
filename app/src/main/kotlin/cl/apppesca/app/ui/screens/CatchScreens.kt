@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Phishing
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -104,7 +105,10 @@ import java.io.File
 /** Nombre visible de la especie de una captura. */
 fun speciesLabel(catalog: SpeciesCatalog?, k: Catch): String =
     if (k.speciesId == SpeciesCatalog.OTHER_ID) k.speciesOtherText ?: "Otra especie"
-    else k.speciesId?.let { catalog?.get(it)?.commonName } ?: "Especie sin indicar"
+    else k.speciesId?.let { id ->
+        // Si la especie ya no está en el catálogo (se achicó), se muestra su id legible en vez de perderla.
+        catalog?.get(id)?.commonName ?: id.replace('-', ' ').replaceFirstChar { it.uppercase() }
+    } ?: "Especie sin indicar"
 
 /** Fila de captura reutilizada en la lista de capturas y en la ficha del spot. */
 @Composable
@@ -493,6 +497,10 @@ fun CatchDetailScreen(nav: NavController, id: String) {
     val message = LocalMessage.current
     val deleted = stringResource(R.string.capturas_borrada)
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmUpload by remember { mutableStateOf(false) }
+    var uploading by remember { mutableStateOf(false) }
+    val uploaded = stringResource(R.string.captura_subida)
+    val container = cl.apppesca.app.ui.LocalContainer.current
     val k = catches.firstOrNull { it.id == id }
     val photoFile by produceState<File?>(null, k?.photoId) { value = k?.let { vm.photoOf(it) } }
 
@@ -501,6 +509,9 @@ fun CatchDetailScreen(nav: NavController, id: String) {
         onBack = { nav.navigateUp() },
         actions = {
             if (k != null) {
+                IconButton(enabled = !uploading, onClick = { confirmUpload = true }) {
+                    Icon(Icons.Filled.CloudUpload, contentDescription = stringResource(R.string.captura_subir))
+                }
                 IconButton(onClick = { scope.launch { ctx.startActivity(ShareRenderer.shareIntent(ctx, vm.shareFile(k))) } }) {
                     Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.compartir))
                 }
@@ -548,6 +559,33 @@ fun CatchDetailScreen(nav: NavController, id: String) {
             stringResource(R.string.capturas_borrar_titulo), stringResource(R.string.capturas_borrar_texto),
             onConfirm = { vm.delete(k) { message(deleted); nav.popBackStack() } },
             onDismiss = { confirmDelete = false },
+        )
+        if (confirmUpload) AlertDialog(
+            onDismissRequest = { confirmUpload = false },
+            title = { Text(stringResource(R.string.captura_subir)) },
+            text = { Text(stringResource(R.string.captura_subir_texto)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmUpload = false
+                    uploading = true
+                    scope.launch {
+                        val r = container.cuentas.subirCaptura(
+                            id = k.id,
+                            especie = speciesLabel(vm.species, k),
+                            largoCm = k.lengthCm,
+                            pesoKg = k.weightKg,
+                            fechaMs = k.time,
+                            foto = photoFile,
+                        )
+                        uploading = false
+                        when (r) {
+                            is cl.apppesca.core.cuenta.ApiResult.Ok -> message(uploaded)
+                            is cl.apppesca.core.cuenta.ApiResult.Error -> if (r.sinSesion) nav.navigate("cuenta") else message(r.mensaje)
+                        }
+                    }
+                }) { Text(stringResource(R.string.captura_subir)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmUpload = false }) { Text(stringResource(R.string.cancelar)) } },
         )
     }
 }

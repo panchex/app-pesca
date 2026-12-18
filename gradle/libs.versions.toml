@@ -17,6 +17,8 @@ exifinterface = "1.4.1"
 play-services-location = "21.3.0"
 maplibre = "11.8.8"
 core-ktx = "1.16.0"
+credentials = "1.5.0"
+googleid = "1.1.1"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
@@ -50,4 +52,7 @@ camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref =
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
+credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }

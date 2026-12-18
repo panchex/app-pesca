@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Backpack
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Delete
@@ -121,6 +122,7 @@ fun MoreScreen(nav: NavController) {
             MoreItem("perfil", R.string.mas_perfil, Icons.Filled.Badge),
         ),
         R.string.mas_grupo_app to listOf(
+            MoreItem("cuenta", R.string.mas_cuenta, Icons.Filled.AccountCircle),
             MoreItem("mapas", R.string.mas_mapas, Icons.Filled.Download),
             MoreItem("ajustes", R.string.mas_ajustes, Icons.Filled.Settings),
             MoreItem("avisos", R.string.mas_avisos, Icons.Filled.Warning),

@@ -1,0 +1,27 @@
+{
+  "nota": "Selección inicial de especies comunes en pesca desde playa y roca en Chile. POR VALIDAR POR EL DUEÑO. Se cruza por nombre científico con el catálogo verificado del servidor: la que no esté ahí no entra (no se inventa). Editar esta lista y volver a correr reiniciar_catalogo.py.",
+  "especies": [
+    "Eleginops maclovinus",
+    "Odontesthes regia",
+    "Cilus gilberti",
+    "Paralichthys adspersus",
+    "Paralichthys microps",
+    "Pinguipes chilensis",
+    "Isacia conceptionis",
+    "Semicossyphus darwini",
+    "Graus nigra",
+    "Anisotremus scapularis",
+    "Aplodactylus punctatus",
+    "Cheilodactylus variegatus",
+    "Paralabrax humeralis",
+    "Girella laevifrons",
+    "Scartichthys viridis",
+    "Prolatilus jugularis",
+    "Trachurus murphyi",
+    "Seriolella violacea",
+    "Mugil cephalus",
+    "Genypterus chilensis",
+    "Mustelus mento",
+    "Zearaja chilensis"
+  ]
+}

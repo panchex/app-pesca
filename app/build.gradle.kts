@@ -30,6 +30,10 @@ android {
         // Vacío = sin servidor (solo GitHub Releases y OpenFreeMap).
         val serverBase = (System.getenv("UPDATE_BASE_URL") ?: "").trim().trimEnd('/').filter { it.isLetterOrDigit() || it in ".-:/" }
         buildConfigField("String", "UPDATE_BASE_URL", "\"$serverBase\"")
+        // ID de cliente WEB de Google (público, no es secreto): la app lo usa como serverClientId para pedir
+        // el ID token que valida el servidor. Viene de la variable GOOGLE_WEB_CLIENT_ID de Actions. Vacío = sin login.
+        val googleWeb = (System.getenv("GOOGLE_WEB_CLIENT_ID") ?: "").trim().filter { it.isLetterOrDigit() || it in ".-_" }
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWeb\"")
     }
 
     // Firma del release: SOLO desde variables de entorno (GitHub Secrets). Nunca en el repo.
@@ -129,4 +133,7 @@ dependencies {
     implementation(libs.play.services.location)
     implementation(libs.maplibre.android)
     implementation(libs.ktor.client.okhttp)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services)
+    implementation(libs.googleid)
 }

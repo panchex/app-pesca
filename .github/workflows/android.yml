@@ -99,6 +99,8 @@ jobs:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
           # Servidor propio (https://dominio). Variable o Secret UPDATE_BASE_URL del repo; vacío = solo GitHub.
           UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
+          # ID de cliente web de Google para iniciar sesión (público). Vacío = la app dice que falta configurarlo.
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
           # Sin servidor, la app solo se actualiza desde GitHub: volver privado el repo la dejaría sin actualizar.
           [ -n "$UPDATE_BASE_URL" ] || echo "::warning title=Autoactualización::UPDATE_BASE_URL vacío: este APK solo busca versiones en GitHub"
@@ -216,6 +218,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
           UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
+          # ID de cliente web de Google para iniciar sesión (público). Vacío = la app dice que falta configurarlo.
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           VERSION_NAME: ${{ steps.ver.outputs.name }}
           VERSION_CODE: ${{ steps.ver.outputs.code }}
         run: ./gradlew :app:assembleRelease --no-daemon

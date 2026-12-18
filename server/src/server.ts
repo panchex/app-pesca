@@ -1,4 +1,5 @@
 // API de Fase 2. Todas las rutas van bajo /api para que el borde no recorte nada.
+import { join } from 'node:path';
 import Fastify from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { pool } from './db.js';
@@ -7,6 +8,8 @@ import { resumen } from './datos.js';
 import { avisosPendientes, leerTodos } from './jobs.js';
 import { registrarMareas } from './mareas.js';
 import { registrarWeb } from './web.js';
+import { registrarCuentas } from './cuentas.js';
+import { verificadorGoogle } from './google.js';
 
 const app = Fastify({ logger: true, trustProxy: true });
 
@@ -44,6 +47,16 @@ app.register(
     });
     registrarClima(api);
     registrarMareas(api);
+    // Cuentas: GOOGLE_CLIENT_IDS (ID de cliente web, separados por coma) y ADMIN_EMAILS van en .env.
+    // Las fotos van al StateDirectory de systemd (privado, sin ruta pública) o a FOTOS_DIR.
+    const ids = (process.env.GOOGLE_CLIENT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    registrarCuentas(api, {
+      pool,
+      verificar: ids.length ? verificadorGoogle(ids) : null,
+      googleClientId: ids[0] ?? null,
+      fotosDir: process.env.FOTOS_DIR || join(process.env.STATE_DIRECTORY?.split(':')[0] || '/var/lib/app-pesca', 'capturas'),
+      adminEmails: (process.env.ADMIN_EMAILS ?? '').split(','),
+    });
   },
   { prefix: '/api' },
 );

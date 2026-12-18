@@ -64,6 +64,8 @@ class AppContainer(context: Context) {
     val serverMaps = cl.apppesca.app.platform.ServerMaps(app, http)
     /** Catálogo de especies: el embebido hasta que el servidor tenga una versión vigente. */
     val species = cl.apppesca.app.platform.ServerSpecies(app, http) { bundled.species }
+    /** Cuenta en el servidor propio (Google), roles, solicitudes de ficha y capturas subidas. */
+    val cuentas = cl.apppesca.app.platform.Cuentas(app, http)
     val whatsNew = cl.apppesca.app.platform.WhatsNew(app)
     val updater = cl.apppesca.app.platform.AppUpdater(app, http, bundled.config.updates, settings)
 

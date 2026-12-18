@@ -475,4 +475,47 @@
     <string name="gear_favorito_ayuda">Se propone solo al registrar una captura en spots de estos tipos. Sin tipos marcados, sirve para cualquier spot.</string>
     <string name="gear_error_senuelo">Elige un señuelo de tu equipo.</string>
     <string name="capturas_equipo_favorito">Equipo favorito propuesto: %1$s</string>
+
+    <!-- Cuenta, roles, solicitudes de ficha y capturas subidas -->
+    <string name="enviar">Enviar</string>
+    <string name="actualizar">Actualizar</string>
+    <string name="mas_cuenta">Cuenta</string>
+    <string name="cuenta_titulo">Cuenta</string>
+    <string name="cuenta_sin_servidor">Esta versión no tiene servidor configurado, así que no se puede iniciar sesión.</string>
+    <string name="cuenta_explica">Con una cuenta puedes pedir fichas de especies y subir capturas con foto. Todo lo demás de la app sigue funcionando sin cuenta.</string>
+    <string name="cuenta_entrar_google">Entrar con Google</string>
+    <string name="cuenta_privacidad">Del inicio de sesión el servidor guarda tu nombre y tu correo de Google. Tus spots y la ubicación de tus capturas nunca salen del teléfono.</string>
+    <string name="cuenta_nombre">Nombre</string>
+    <string name="cuenta_correo">Correo</string>
+    <string name="cuenta_rol">Rol</string>
+    <string name="cuenta_salir">Cerrar sesión</string>
+    <string name="rol_admin">Administrador</string>
+    <string name="rol_mod">Moderador</string>
+    <string name="rol_user">Usuario</string>
+    <string name="ficha_solicitar">Solicitar ficha</string>
+    <string name="ficha_explica">Pide la ficha de una especie que falta o está incompleta. Un moderador la busca y la agrega.</string>
+    <string name="ficha_especie">Especie</string>
+    <string name="ficha_nota">Nota (opcional)</string>
+    <string name="ficha_solicitada">Solicitud enviada</string>
+    <string name="ficha_requiere_cuenta">Para pedir una ficha tienes que entrar con tu cuenta de Google.</string>
+    <string name="solicitudes_titulo">Mis solicitudes de ficha</string>
+    <string name="solicitudes_titulo_mod">Solicitudes de ficha</string>
+    <string name="solicitudes_vacio">No hay solicitudes.</string>
+    <string name="solicitud_hecha">Hecha</string>
+    <string name="solicitud_descartar">Descartar</string>
+    <string name="solicitud_reabrir">Reabrir</string>
+    <string name="solicitud_estado_pendiente">Pendiente</string>
+    <string name="solicitud_estado_hecha">Hecha</string>
+    <string name="solicitud_estado_descartada">Descartada</string>
+    <string name="subidas_titulo">Mis capturas subidas</string>
+    <string name="subidas_titulo_mod">Capturas subidas</string>
+    <string name="subidas_vacio">Aún no hay capturas subidas. Sube una desde el detalle de una captura.</string>
+    <string name="subidas_borrar">Borrar del servidor</string>
+    <string name="subidas_borrar_texto">Se borra la captura y su foto del servidor. La copia en tu teléfono queda igual.</string>
+    <string name="especie_sin_nombre">Sin especie</string>
+    <string name="usuarios_titulo">Usuarios y roles</string>
+    <string name="usuarios_cambiar_rol">Rol de %1$s</string>
+    <string name="captura_subir">Subir al servidor</string>
+    <string name="captura_subir_texto">Se sube la especie, el largo, el peso, la fecha y la foto (sin datos de ubicación). El spot, las coordenadas y las notas se quedan en el teléfono.</string>
+    <string name="captura_subida">Captura subida</string>
 </resources>
