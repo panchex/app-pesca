@@ -81,7 +81,7 @@ function Portada({ abrirIngreso, irPanel, conSesion }: { abrirIngreso: () => voi
         <div class="contenido">
           <h2>Spots públicos de Chile</h2>
           <p class="entrada">Lugares de pesca públicos, para que sepas por dónde partir. Tus propios spots siempre quedan privados.</p>
-          <MapaPublico />
+          <MapaPublico registrarse={conSesion ? irPanel : abrirIngreso} />
         </div>
       </section>
 
