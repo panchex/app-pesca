@@ -1,0 +1,16 @@
+/* Animación de portada "Pesca en el sur de Chile" (pesca-chilena-v7, aportada por el dueño). Estilos acotados a .pesca-hero. */
+.pesca-hero{position:relative;isolation:isolate;width:100%;overflow:hidden;aspect-ratio:1200/650;min-height:0;background:#cce6e3;color:#21494d;--sky-top:#a8d6d7;--sky-bottom:#f8e5c8;--far:#92b3b5;--mount:#638f96;--snow:#f8f3e9;--snowshade:#cfdbd9;--hill1:#7ea5a7;--hill2:#527f83;--hill3:#426d70;--water-top:#89c4c6;--water-mid:#4e9da5;--water-bottom:#255d70;--waterline:#e2f4e8;--rock:#657b76;--rocklight:#91a39a;--rockdark:#435e60;--grass:#527971;--ridge:#3a635f;--cloud:#fff8e9;--ink:#203d42;--line:#f7f1d8;--light-opacity:0;--day:1;--night:0}
+.pesca-hero.night{--sky-top:#162c48;--sky-bottom:#456379;--far:#4a657e;--mount:#344e69;--snow:#becbd5;--snowshade:#8095ad;--hill1:#364f65;--hill2:#29495c;--hill3:#223e50;--water-top:#426e85;--water-mid:#254f68;--water-bottom:#132f48;--waterline:#9cc9d2;--rock:#475b63;--rocklight:#687a7c;--rockdark:#30434d;--grass:#3f625e;--ridge:#2b4c51;--cloud:#7795a5;--ink:#17303b;--line:#e0eecf;--light-opacity:1;--day:0;--night:1;color:#f4e9cf;background:#1e3851}
+.pesca-hero svg{display:block;width:100%;height:100%;overflow:hidden;user-select:none}
+.pesca-hero svg [fill],.pesca-hero svg [stroke],.pesca-hero svg stop{transition:fill .7s,stroke .7s,stop-color .7s}
+.day-only{opacity:var(--day);transition:opacity .8s}.night-only{opacity:var(--night);transition:opacity .8s}
+#lampGlow{opacity:var(--light-opacity);transition:opacity .8s}
+.controls{position:absolute;right:clamp(9px,2.1vw,26px);top:clamp(9px,2.1vw,26px);display:flex;gap:7px}
+.controls button{width:clamp(34px,4vw,48px);height:clamp(34px,4vw,48px);border:1px solid #ffffff65;border-radius:50%;background:#f7f5e7c9;color:#28525a;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 12px #12384215;padding:0}
+.night .controls button{background:#172f46c9;color:#f9e7b5}
+.controls button:hover{transform:translateY(-1px)}.controls button:focus-visible{outline:3px solid #f6bd53;outline-offset:3px}
+.controls button svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.controls button[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.pesca-hero *, .pesca-hero *::before,.pesca-hero *::after{transition:none!important}}
+.story-caption{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:.35em .75em;border-radius:.6em;background:#17383ec9;color:#fff;font:600 clamp(12px,2.15vw,27px)/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;text-shadow:0 1px 2px #17383e;}
+.story-caption[hidden]{display:none}

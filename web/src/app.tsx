@@ -72,7 +72,7 @@ function Portada({ abrirIngreso, irPanel, conSesion }: { abrirIngreso: () => voi
             {conSesion
               ? <button type="button" class="btn btn-primario" onClick={irPanel}>Ir a mi panel</button>
               : <button type="button" class="btn btn-primario" onClick={abrirIngreso}>Crear cuenta</button>}
-            <a class="btn btn-claro" href="#spots-publicos" onClick={(e) => { e.preventDefault(); document.getElementById('spots-publicos')?.scrollIntoView({ behavior: 'smooth' }); }}>Ver el mapa</a>
+            <a class="btn" href="#spots-publicos" onClick={(e) => { e.preventDefault(); document.getElementById('spots-publicos')?.scrollIntoView({ behavior: 'smooth' }); }}>Ver el mapa</a>
           </div>
         </div>
       </section>

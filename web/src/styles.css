@@ -120,24 +120,20 @@ legend { font-weight: 700; padding: 0 .3em; }
 .aviso-premio .aviso-icono { background: var(--acento); color: var(--acento-txt); }
 
 /* ---------- portada ---------- */
-.hero { position: relative; min-height: clamp(460px, 78vh, 760px); display: grid; align-items: start; overflow: hidden; }
-.hero-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-svg .estrellas { fill: #fff; opacity: 0; transition: opacity .4s; }
-.hero-svg .astro { fill: var(--astro); }
-.hero-svg .brillos { stroke: var(--espuma); stroke-width: 3; stroke-linecap: round; opacity: .45; }
-:root[data-tema="noche"] .hero-svg .estrellas { opacity: .9; }
-@media (prefers-color-scheme: dark) { :root:not([data-tema="dia"]) .hero-svg .estrellas { opacity: .9; } }
-.hero-texto {
-  position: relative; max-width: 490px; margin: clamp(24px, 6vh, 64px) clamp(16px, 5vw, 64px) 0 auto;
-  padding: clamp(16px, 2.5vw, 28px); border-radius: 20px;
-  background: color-mix(in srgb, var(--fondo) 82%, transparent); backdrop-filter: blur(6px); box-shadow: var(--sombra);
+.hero {
+  display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: center;
+  max-width: 1240px; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 3vw, 32px);
 }
-.hero-texto h1 { font-size: clamp(30px, 3.8vw, 46px); }
-.hero-texto p { font-size: 18px; margin: 0; }
-@media (max-width: 760px) {
-  .hero { display: flex; flex-direction: column; min-height: 0; background: linear-gradient(var(--cielo-1), var(--cielo-2)); }
-  .hero-svg { position: relative; inset: auto; height: auto; aspect-ratio: 2 / 1; order: 2; }
-  .hero-texto { margin: 16px 16px 8px; }
+.hero-escena { order: 2; min-width: 0; }
+.hero-escena .pesca-hero { border-radius: 20px; box-shadow: var(--sombra); }
+.hero-texto { order: 1; }
+.hero-texto h1 { font-size: clamp(30px, 3.4vw, 46px); }
+.hero-texto p { font-size: 18px; margin: 0; color: var(--tenue); }
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding-top: 12px; }
+  .hero-escena { order: 1; }
+  .hero-escena .pesca-hero { border-radius: 14px; }
+  .hero-texto { order: 2; }
 }
 .banda { padding: clamp(40px, 7vw, 88px) 0; }
 .banda-color { background: var(--acento-2); color: var(--fondo); }
