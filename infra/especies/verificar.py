@@ -4,10 +4,11 @@
 Etapas (cada una guarda su caché en WORK/raw y se puede repetir sin volver a consultar):
   nombres    WoRMS (REST), GBIF backbone, Eschmeyer's Catalog of Fishes
   gbif       presencia en Chile y rango de latitud (percentiles 2,5 y 97,5 con conteos por rango)
-  fotos      Wikimedia Commons (y iNaturalist de respaldo), solo CC0 / CC BY / CC BY-SA
+  fotos      Commons (categoría, Wikidata P18, búsqueda) e iNaturalist de respaldo, solo CC0 / CC BY / CC BY-SA
   cons       nómina RCE del MMA, categoría UICN (vía GBIF) y Decreto Ex. 202600181/2026
   armar      une todo y escribe out/catalogo.json + out/informe.json
-Uso: verificar.py <etapa|todo> [--solo id1,id2]
+Uso: verificar.py <etapa|todo> [--solo id1,id2] [--reintentar]
+  --reintentar  en la etapa fotos, vuelve a buscar las especies que quedaron sin foto
 Solo biblioteca estándar de Python.
 """
 import hashlib, html, json, math, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET, zipfile
@@ -271,15 +272,14 @@ def norm_licencia(corta):
     return None
 
 
-def commons_candidatos(titulo_cat, nombre_comun=""):
-    url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtype=file&gcmlimit=60"
-           f"&gcmtitle={q('Category:' + titulo_cat)}&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&format=json")
-    st, body = http(url, pause=0.3)
-    if st != 200:
-        return []
-    pages = (json.loads(body).get("query") or {}).get("pages") or {}
+COMMONS_II = "prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1200&format=json"
+
+
+def commons_parse(pages, nombre, nombre_comun="", exigir_nombre=True):
+    """Fotos JPEG con licencia libre y autor de una respuesta de imageinfo de Commons.
+    exigir_nombre: el título debe nombrar la especie (no se exige si la imagen viene de Wikidata P18)."""
     out = []
-    for p in pages.values():
+    for p in (pages or {}).values():
         ii = (p.get("imageinfo") or [None])[0]
         if not ii or ii.get("mime") != "image/jpeg":
             continue
@@ -291,13 +291,54 @@ def commons_candidatos(titulo_cat, nombre_comun=""):
             continue
         if (ii.get("width") or 0) < 800:
             continue
-        tl = p.get("title", "").lower()
-        genero, epiteto_ = titulo_cat.lower().split()[0], titulo_cat.lower().split()[-1]
-        comun = [w for w in re.split(r"\W+", nombre_comun.lower()) if len(w) >= 5]
-        if not (genero in tl or epiteto_ in tl or any(w in tl for w in comun)):
-            continue  # el título no nombra la especie: riesgo de foto de otra especie
+        if exigir_nombre:
+            tl = p.get("title", "").lower()
+            genero, epiteto_ = nombre.lower().split()[0], nombre.lower().split()[-1]
+            comun = [w for w in re.split(r"\W+", nombre_comun.lower()) if len(w) >= 5]
+            if not (genero in tl or epiteto_ in tl or any(w in tl for w in comun)):
+                continue  # el título no nombra la especie: riesgo de foto de otra especie
         out.append({"titulo": p["title"], "licencia": lic, "licenciaDetalle": g("LicenseShortName"), "licenciaUrl": g("LicenseUrl"), "autor": autor[:160],
                     "paginaUrl": ii.get("descriptionurl"), "miniatura": ii.get("thumburl"), "ancho": ii.get("width")})
+    return out
+
+
+def commons_candidatos(titulo_cat, nombre_comun=""):
+    url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtype=file&gcmlimit=60"
+           f"&gcmtitle={q('Category:' + titulo_cat)}&{COMMONS_II}")
+    st, body = http(url, pause=0.3)
+    if st != 200:
+        return []
+    return commons_parse((json.loads(body).get("query") or {}).get("pages"), titulo_cat, nombre_comun)
+
+
+def commons_busqueda(nombre, nombre_comun=""):
+    """Búsqueda de texto en archivos de Commons por el nombre científico exacto (para especies sin categoría)."""
+    url = ("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=30"
+           f"&gsrsearch={q(chr(34) + nombre + chr(34) + ' filetype:bitmap')}&{COMMONS_II}")
+    st, body = http(url, pause=0.3)
+    if st != 200:
+        return []
+    return commons_parse((json.loads(body).get("query") or {}).get("pages"), nombre, nombre_comun)
+
+
+def wikidata_p18(nombre):
+    """Imagen principal (P18) del ítem de Wikidata cuyo nombre de taxón (P225) es exactamente `nombre`."""
+    st, body = http("https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=3"
+                    f"&srsearch={q('haswbstatement:P225=' + chr(34) + nombre + chr(34))}", pause=0.3)
+    if st != 200:
+        return []
+    out = []
+    for hit in (json.loads(body).get("query") or {}).get("search", [])[:2]:
+        st, body = http(f"https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&property=P18&entity={q(hit['title'])}", pause=0.3)
+        if st != 200:
+            continue
+        for c in (json.loads(body).get("claims") or {}).get("P18", [])[:2]:
+            archivo = ((c.get("mainsnak") or {}).get("datavalue") or {}).get("value")
+            if not archivo:
+                continue
+            st, body = http(f"https://commons.wikimedia.org/w/api.php?action=query&titles={q('File:' + archivo)}&{COMMONS_II}", pause=0.3)
+            if st == 200:
+                out += commons_parse((json.loads(body).get("query") or {}).get("pages"), nombre, exigir_nombre=False)
     return out
 
 
@@ -337,37 +378,78 @@ def inat_foto(nombre):
     return None
 
 
-def etapa_fotos(sp, finales):
+INAT_LIC = {"cc0": "CC0", "cc-by": "CC BY", "cc-by-sa": "CC BY-SA"}
+
+
+def inat_obs_parse(data, nombre):
+    """Primera foto con licencia libre de observaciones de grado investigación del taxón exacto."""
+    for o in (data or {}).get("results", []):
+        if ((o.get("taxon") or {}).get("name")) != nombre:
+            continue
+        u = o.get("user") or {}
+        autor = (u.get("name") or u.get("login") or "").strip()
+        for ph in o.get("photos") or []:
+            lic = INAT_LIC.get((ph.get("license_code") or "").lower())
+            url = (ph.get("url") or "").replace("/square.", "/large.")
+            if lic and url and autor and ph.get("id"):
+                return {"titulo": f"iNaturalist observación {o.get('id')}", "licencia": lic, "licenciaDetalle": ph.get("license_code"), "licenciaUrl": None,
+                        "autor": autor[:160], "paginaUrl": f"https://www.inaturalist.org/photos/{ph['id']}", "miniatura": url, "ancho": None, "origen": "inaturalist"}
+    return None
+
+
+def inat_observaciones(nombre):
+    st, body = http("https://api.inaturalist.org/v1/observations?quality_grade=research&photo_license=cc0,cc-by,cc-by-sa&order_by=votes&per_page=10"
+                    f"&taxon_name={q(nombre)}", pause=1.0)
+    return inat_obs_parse(json.loads(body), nombre) if st == 200 else None
+
+
+def bajar(c, destino):
+    st, data = http(c["miniatura"], accept_json=False, binary=True, pause=0.5)
+    if st == 200 and es_jpeg(data) and len(data) < 1_500_000:
+        open(destino, "wb").write(data)
+        limitar_lado(destino)
+        return True
+    return False
+
+
+def etapa_fotos(sp, finales, reintentar=False):
+    """Fuentes en orden: categoría de Commons, Wikidata P18, búsqueda en Commons, iNaturalist (taxón y observaciones).
+    reintentar: vuelve a buscar las especies que quedaron sin foto (no toca las que ya tienen: son write-once)."""
     for i, s in enumerate(sp, 1):
         nombre = finales[s["id"]]["nombre"]
         destino = f"{OUT}/fotos/{s['id']}.jpg"
         meta_p = f"{RAW}/fotos/{s['id']}.json"
         if os.path.exists(meta_p):
-            continue
+            previa = json.load(open(meta_p, encoding="utf-8"))
+            if previa or not reintentar:
+                continue
         os.makedirs(f"{RAW}/fotos", exist_ok=True)
-        cands = []
-        for cat in dict.fromkeys([nombre, s["scientificName"]]):
-            cands += commons_candidatos(cat, s.get('commonName', ''))
-            if cands:
-                break
+        nombres = list(dict.fromkeys([nombre, s["scientificName"]]))
         epiteto = nombre.split()[-1].lower()
-        cands.sort(key=lambda c: (epiteto not in c["titulo"].lower(), -min(c["ancho"] or 0, 2400)))
         escogida = None
-        for c in cands[:6]:
-            st, data = http(c["miniatura"], accept_json=False, binary=True, pause=0.5)
-            if st == 200 and es_jpeg(data) and len(data) < 1_500_000:
-                escogida = dict(c, origen="commons")
-                open(destino, "wb").write(data)
-                limitar_lado(destino)
-                break
-        if not escogida:
-            c = inat_foto(nombre)
-            if c:
-                st, data = http(c["miniatura"], accept_json=False, binary=True, pause=0.5)
-                if st == 200 and es_jpeg(data) and len(data) < 1_500_000:
-                    escogida = c
-                    open(destino, "wb").write(data)
-                    limitar_lado(destino)
+        try:
+            fuentes = [lambda n=n: commons_candidatos(n, s.get('commonName', '')) for n in nombres]
+            fuentes += [lambda n=n: wikidata_p18(n) for n in nombres]
+            fuentes += [lambda n=n: commons_busqueda(n, s.get('commonName', '')) for n in nombres]
+            for fuente in fuentes:
+                cands = fuente()
+                cands.sort(key=lambda c: (epiteto not in c["titulo"].lower(), -min(c["ancho"] or 0, 2400)))
+                for c in cands[:6]:
+                    if bajar(c, destino):
+                        escogida = dict(c, origen=c.get("origen", "commons"))
+                        break
+                if escogida:
+                    break
+            for n in nombres if not escogida else []:
+                for c in (inat_foto(n), inat_observaciones(n)):
+                    if c and bajar(c, destino):
+                        escogida = c
+                        break
+                if escogida:
+                    break
+        except RuntimeError as e:  # red caída: no se guarda "sin foto" para poder reintentar
+            log(f"[{i}/{len(sp)}] foto {s['id']}: error de red, se reintenta en otra corrida ({e})")
+            continue
         json.dump(escogida, open(meta_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         log(f"[{i}/{len(sp)}] foto {s['id']}: {escogida['origen'] + ' ' + escogida['licencia'] + ' ' + escogida['titulo'] if escogida else 'sin foto con licencia libre'}")
 
@@ -583,7 +665,7 @@ def main():
             r = cache_json("rango", f"{s['id']}_{key}", lambda: rango(key)) if key else None
             log(f"[{i}/{len(sp)}] gbif {s['id']}: {r}")
     if etapa in ("fotos", "todo"):
-        etapa_fotos(sp, finales)
+        etapa_fotos(sp, finales, reintentar="--reintentar" in sys.argv)
     if etapa in ("cons", "todo"):
         rce = leer_rce()
         log("nómina RCE:", len(rce), "nombres")

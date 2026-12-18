@@ -41,6 +41,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import cl.apppesca.app.R
@@ -60,13 +63,20 @@ import kotlin.math.abs
 fun SpeciesScreen(nav: NavController) {
     val c = LocalContainer.current
     val cat by c.species.catalog.collectAsStateWithLifecycle()
+    val problem by c.species.problem.collectAsStateWithLifecycle()
     val today = c.time.ymd(c.now())
     var q by remember { mutableStateOf("") }
     AppScaffold(title = stringResource(R.string.mas_especies), onBack = { nav.navigateUp() }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad)) {
             item {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    cat?.let { WarningBanner(it.label, Modifier) }
+                    cat?.label?.takeIf { it.isNotBlank() }?.let { WarningBanner(it, Modifier) }
+                    // De dónde sale el catálogo: así se ve si el del servidor no llegó y por qué.
+                    val total = cat?.species?.size ?: 0
+                    val conFoto = cat?.species?.count { it.photo != null } ?: 0
+                    val origen = c.species.serverVersion?.let { stringResource(R.string.especies_origen_servidor, it) } ?: stringResource(R.string.especies_origen_app)
+                    Text(stringResource(R.string.especies_resumen, origen, total, conFoto), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    problem?.let { Text(stringResource(R.string.especies_problema, it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
                     TextInput(q, { q = it }, stringResource(R.string.capturas_buscar_especie))
                 }
             }
@@ -76,6 +86,7 @@ fun SpeciesScreen(nav: NavController) {
                     if (s.underReview) stringResource(R.string.especie_tag_revision) else null,
                 )
                 ListItem(
+                    leadingContent = { SpeciesThumb(s) },
                     headlineContent = { Text(s.commonName) },
                     supportingContent = {
                         Column {
@@ -88,6 +99,19 @@ fun SpeciesScreen(nav: NavController) {
                 HorizontalDivider()
             }
         }
+    }
+}
+
+/** Miniatura de la lista: la foto de la especie reducida, o el ícono de pez si no tiene. */
+@Composable
+private fun SpeciesThumb(s: Species) {
+    val c = LocalContainer.current
+    var bmp by remember(s.id, s.photo?.url) { mutableStateOf<Bitmap?>(null) }
+    if (s.photo != null) LaunchedEffect(s.id, s.photo?.url) { bmp = c.species.photo(s, maxSide = 160) }
+    val shape = MaterialTheme.shapes.small
+    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(48.dp)) {
+        bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape)) }
+            ?: Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Phishing, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -105,7 +129,7 @@ fun SpeciesDetailScreen(nav: NavController, id: String) {
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             s.ban?.takeIf { it.activeOn(today) }?.let { BanBanner(it, open, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
             if (s.underReview) WarningBanner(stringResource(R.string.especie_en_revision), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            cat?.let { WarningBanner(it.label, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+            cat?.label?.takeIf { it.isNotBlank() }?.let { WarningBanner(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 
             s.photo?.let { p ->
                 var bmp by remember(s.id) { mutableStateOf<Bitmap?>(null) }

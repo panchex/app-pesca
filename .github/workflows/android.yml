@@ -79,6 +79,21 @@ jobs:
           python3 tools/release/changelog.py --code "$VERSION_CODE" --name "${VERSION_NAME}-prueba" --since "$PREV" \
             --prev-manifest "$PREV_JSON" --out data/release/novedades.json --notes dist/notes.txt
           { echo "### Novedades"; cat dist/notes.txt; } >> "$GITHUB_STEP_SUMMARY"
+      # Catálogo de especies vigente del servidor y sus fotos dentro del APK: así la app trae fotos sin red.
+      # Si el servidor no responde, queda el catálogo del repo (la app igual baja el vigente al abrirse).
+      - name: Catálogo de especies y fotos del servidor dentro del APK
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
+        run: |
+          if [ -z "$UPDATE_BASE_URL" ]; then echo "::warning title=Especies::Sin UPDATE_BASE_URL: va el catálogo del repo, sin fotos"; exit 0; fi
+          if OUT=$(python3 tools/release/embed_species.py "$UPDATE_BASE_URL" 2>"$RUNNER_TEMP/especies.err"); then
+            echo "::notice title=Especies::$OUT"
+          else
+            echo "::warning title=Especies::$(head -c 400 "$RUNNER_TEMP/especies.err" | tr '\n' ' ')"
+          fi
+          { echo "### Especies"; echo "$OUT"; cat "$RUNNER_TEMP/especies.err"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Compilar APK debug
         env:
           MAPS_BASE_URL: ${{ vars.MAPS_BASE_URL }}
@@ -159,6 +174,21 @@ jobs:
           # Si el paso se corta por tiempo, queda al menos el archivo anterior.
           [ -f "$PREVIO" ] && mkdir -p data/maps/zones && cp "$PREVIO" data/maps/zones/chile-zonas.json
           python3 tools/maps/build_zones.py data/maps/zones/chile-zonas.json --previo "$PREVIO" || echo "::warning::Sin lista de zonas"
+      # Catálogo de especies vigente del servidor y sus fotos dentro del APK: así la app trae fotos sin red.
+      # Si el servidor no responde, queda el catálogo del repo (la app igual baja el vigente al abrirse).
+      - name: Catálogo de especies y fotos del servidor dentro del APK
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL || secrets.UPDATE_BASE_URL }}
+        run: |
+          if [ -z "$UPDATE_BASE_URL" ]; then echo "::warning title=Especies::Sin UPDATE_BASE_URL: va el catálogo del repo, sin fotos"; exit 0; fi
+          if OUT=$(python3 tools/release/embed_species.py "$UPDATE_BASE_URL" 2>"$RUNNER_TEMP/especies.err"); then
+            echo "::notice title=Especies::$OUT"
+          else
+            echo "::warning title=Especies::$(head -c 400 "$RUNNER_TEMP/especies.err" | tr '\n' ' ')"
+          fi
+          { echo "### Especies"; echo "$OUT"; cat "$RUNNER_TEMP/especies.err"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Recuperar keystore desde Secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

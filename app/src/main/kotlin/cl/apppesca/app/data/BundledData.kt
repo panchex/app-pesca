@@ -43,7 +43,7 @@ class BundledData(private val context: Context) {
         text?.let { runCatching { RegulationsMirror.parse(it) }.getOrNull() }
     }
 
-    val species: SpeciesCatalog? by lazy { read("data/species/catalog.json")?.let { runCatching { SpeciesCatalog.parse(it) }.getOrNull() } }
+    val species: SpeciesCatalog? by lazy { read("data/species/catalog.json")?.let { runCatching { SpeciesCatalog.parseChecked(it) }.getOrNull() } }
 
     val waterBodies: Pair<WaterBodyFile?, List<WaterBody>> by lazy {
         val real = list("data/waterbodies/real").filter { it.endsWith(".json") }

@@ -70,31 +70,38 @@ sealed interface DataFetch {
     data object Unavailable : DataFetch
 }
 
-/** Baja la versión vigente de un tipo. Nunca lanza: cualquier falla es [DataFetch.Unavailable]. */
+/** Baja la versión vigente de un tipo. Nunca lanza: cualquier falla es [DataFetch.Unavailable] y queda en [lastProblem]. */
 class DataClient(private val http: HttpClient, private val userAgent: String = "app-pesca") {
-    suspend fun fetchIndex(base: String?, tipo: String): DataIndex? = runCatching {
-        val b = HttpsBase.normalize(base) ?: return null
-        val r = http.get(DataIndex.indexUrl(b, tipo)) { header("User-Agent", userAgent) }
-        if (!r.status.isSuccess()) null else DataIndex.parse(r.bodyAsText())
-    }.getOrNull()
+    /** Por qué falló la última consulta (null = salió bien). Para mostrarlo en la app, no para el servidor. */
+    @Volatile var lastProblem: String? = null
+        private set
+
+    suspend fun fetchIndex(base: String?, tipo: String): DataIndex? {
+        val b = HttpsBase.normalize(base) ?: run { lastProblem = "sin servidor configurado"; return null }
+        return runCatching {
+            val r = http.get(DataIndex.indexUrl(b, tipo)) { header("User-Agent", userAgent) }
+            if (!r.status.isSuccess()) { lastProblem = "índice: HTTP ${r.status.value}"; null } else DataIndex.parse(r.bodyAsText())
+        }.getOrElse { lastProblem = "índice: ${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}"; null }
+    }
 
     /**
      * @param have versión que ya está guardada en el teléfono; si es la misma vigente no se vuelve a bajar.
      * @param validate se llama con el texto bajado; si lanza, el archivo se descarta.
      */
     suspend fun fetchCurrent(base: String?, tipo: String, have: String? = null, validate: (String) -> Unit = {}): DataFetch {
-        val b = HttpsBase.normalize(base) ?: return DataFetch.Unavailable
+        lastProblem = null
+        val b = HttpsBase.normalize(base) ?: run { lastProblem = "sin servidor configurado"; return DataFetch.Unavailable }
         val idx = fetchIndex(b, tipo) ?: return DataFetch.Unavailable
-        val v = idx.current() ?: return DataFetch.NoCurrent
+        val v = idx.current() ?: run { lastProblem = "sin versión vigente aprobada"; return DataFetch.NoCurrent }
         if (v.version == have) return DataFetch.Ok(v, "")
         return runCatching {
             val r = http.get(DataIndex.fileUrl(b, tipo, v)) { header("User-Agent", userAgent) }
-            if (!r.status.isSuccess()) return DataFetch.Unavailable
+            if (!r.status.isSuccess()) { lastProblem = "${v.file}: HTTP ${r.status.value}"; return DataFetch.Unavailable }
             val bytes = r.bodyAsBytes()
-            if (!Sha256.matches(bytes.inputStream(), v.sha256)) return DataFetch.Unavailable
+            if (!Sha256.matches(bytes.inputStream(), v.sha256)) { lastProblem = "${v.file}: sha256 no coincide"; return DataFetch.Unavailable }
             val text = bytes.toString(Charsets.UTF_8)
             validate(text)
             DataFetch.Ok(v, text) as DataFetch
-        }.getOrDefault(DataFetch.Unavailable)
+        }.getOrElse { lastProblem = "${v.file}: ${it.message?.lineSequence()?.firstOrNull()?.take(120) ?: it.javaClass.simpleName}"; DataFetch.Unavailable }
     }
 }

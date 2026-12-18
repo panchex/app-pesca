@@ -151,6 +151,10 @@
     <string name="trips_error_monto">El monto debe ser mayor que cero.</string>
     <string name="mas_equipo">Equipo</string>
     <string name="mas_especies">Especies</string>
+    <string name="especies_origen_servidor">catálogo del servidor %1$s</string>
+    <string name="especies_origen_app">catálogo incluido en la app</string>
+    <string name="especies_resumen">%1$s · %2$d especies · %3$d con foto</string>
+    <string name="especies_problema">No se pudo usar el catálogo del servidor: %1$s</string>
     <string name="mas_normativa">Normativa</string>
     <string name="mas_alertas">Alertas</string>
     <string name="mas_perfil">Perfil y licencia</string>

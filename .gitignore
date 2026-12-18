@@ -35,3 +35,6 @@ app/release/
 data/maps/base/*.pmtiles
 data/maps/base/chile-base.json
 data/release/
+
+# Fotos de especies que el build de CI baja del servidor (no se versionan)
+data/species/fotos/
