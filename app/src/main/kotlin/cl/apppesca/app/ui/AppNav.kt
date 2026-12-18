@@ -40,6 +40,10 @@ import cl.apppesca.app.data.UiSettings
 import cl.apppesca.app.ui.screens.AlertsScreen
 import cl.apppesca.app.ui.screens.AttributionsScreen
 import cl.apppesca.app.ui.screens.CameraScreen
+import cl.apppesca.app.ui.screens.CapturasSubidasScreen
+import cl.apppesca.app.ui.screens.CuentaScreen
+import cl.apppesca.app.ui.screens.SolicitudesScreen
+import cl.apppesca.app.ui.screens.UsuariosScreen
 import cl.apppesca.app.ui.screens.CatchDetailScreen
 import cl.apppesca.app.ui.screens.CatchEditScreen
 import cl.apppesca.app.ui.screens.CatchListScreen
@@ -150,6 +154,10 @@ fun AppNav(settings: UiSettings) {
             composable("mapas") { OfflineZonesScreen(nav, settings) }
             composable("atribuciones") { AttributionsScreen(nav) }
             composable("avisos") { NoticesScreen(nav) }
+            composable("cuenta") { CuentaScreen(nav) }
+            composable("solicitudes") { SolicitudesScreen(nav) }
+            composable("capturas-subidas") { CapturasSubidasScreen(nav) }
+            composable("usuarios") { UsuariosScreen(nav) }
         }
       }
     }

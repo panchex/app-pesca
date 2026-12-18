@@ -12,7 +12,7 @@
     "start": "node dist/server.js",
     "start:files": "node dist/files.js",
     "migrate": "node dist/migrate.js",
-    "test": "npm run build && node test/tides.mjs",
+    "test": "npm run build && node test/tides.mjs && node test/cuentas.mjs",
     "datos": "node dist/datos-cli.js"
   },
   "dependencies": {
