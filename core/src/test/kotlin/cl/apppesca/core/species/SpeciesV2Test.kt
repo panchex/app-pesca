@@ -86,8 +86,27 @@ class SpeciesV2Test {
 
     @Test fun `catalogo invalido se rechaza`() {
         assertFailsWith<IllegalArgumentException> { SpeciesCatalog.parseChecked("""{"status":"x","label":"x","species":[]}""") }
-        val dup = """{"status":"x","label":"x","species":[{"id":"a","scientificName":"a","commonName":"a"},{"id":"a","scientificName":"b","commonName":"b"}]}"""
-        assertFailsWith<IllegalArgumentException> { SpeciesCatalog.parseChecked(dup) }
+        assertFailsWith<IllegalArgumentException> { SpeciesCatalog.parseChecked("""{"species":[{"id":"a","latMin":"norte"}]}""") }
+        assertFailsWith<Exception> { SpeciesCatalog.parseChecked("""[]""") }
+    }
+
+    @Test fun `una especie mal escrita no tumba el catalogo`() {
+        val raw = """{"status":"real","species":[
+            {"id":"a","scientificName":"Aa aa","commonName":"A"},
+            {"id":"a","scientificName":"Bb bb","commonName":"B"},
+            {"id":"c","scientificName":"Cc cc","commonName":"C","latMin":"sur"},
+            {"id":"d","commonName":"D"},
+            {"id":"e","scientificName":"Ee ee","commonName":"E","photo":{"url":"/datos/especies/fotos/e.jpg","license":"CC BY-NC","author":"x","sourceUrl":"https://x"}},
+            {"id":"f","scientificName":"Ff ff","commonName":"F","photo":{"url":"/datos/especies/fotos/f.jpg","license":"CC BY","author":"y","sourceUrl":"https://y"},"campoNuevo":{"z":1}}
+        ]}"""
+        val r = SpeciesCatalog.parseLenient(raw)
+        assertEquals(listOf("a", "e", "f"), r.catalog.species.map { it.id })
+        assertEquals("real", r.catalog.status)
+        assertEquals("", r.catalog.label)
+        assertNull(r.catalog.get("e")!!.photo)
+        assertNotNull(r.catalog.get("f")!!.photo)
+        assertEquals(3, r.skipped.size)
+        assertTrue(r.skipped.any { it.startsWith("a:") } && r.skipped.any { it.startsWith("c:") } && r.skipped.any { it.startsWith("d:") })
     }
 
     // ---- índice /datos/especies ----

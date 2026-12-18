@@ -199,8 +199,8 @@ data class Species(
 
 @Serializable
 data class SpeciesCatalog(
-    val status: String,
-    val label: String,
+    val status: String = "por-validar",
+    val label: String = "",
     val note: String? = null,
     val generatedAt: String? = null,
     val sources: List<String> = emptyList(),
@@ -211,15 +211,39 @@ data class SpeciesCatalog(
         private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
         fun parse(text: String) = json.decodeFromString(serializer(), text)
 
-        /** Valida un catálogo bajado: al menos una especie, ids únicos, fotos con licencia libre. */
-        fun parseChecked(text: String): SpeciesCatalog {
-            val c = parse(text)
-            require(c.species.isNotEmpty()) { "catálogo vacío" }
-            require(c.species.map { it.id }.toSet().size == c.species.size) { "ids repetidos" }
-            require(c.species.all { it.photo == null || it.photo.licenseOk }) { "foto sin licencia libre" }
-            return c
+        /**
+         * Lee un catálogo bajado del servidor sin perderlo entero por una especie mal escrita: cada especie se
+         * lee por separado y la que no calza con el formato se omite ([Lenient.skipped] dice cuántas y por qué).
+         * Una foto sin licencia libre se descarta (la especie queda, sin foto). Falla solo si no queda ninguna.
+         */
+        fun parseLenient(text: String): Lenient {
+            val root = json.parseToJsonElement(text) as? JsonObject ?: throw IllegalArgumentException("el catálogo no es un objeto JSON")
+            val arr = root["species"] as? JsonArray ?: throw IllegalArgumentException("falta species[]")
+            val skipped = mutableListOf<String>()
+            val seen = HashSet<String>()
+            val list = arr.mapIndexedNotNull { i, el ->
+                val id = ((el as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull ?: "#$i"
+                val sp = runCatching { json.decodeFromJsonElement(Species.serializer(), el) }
+                    .getOrElse { e -> skipped += "$id: ${e.message?.lineSequence()?.firstOrNull()?.take(120)}"; return@mapIndexedNotNull null }
+                when {
+                    sp.id.isBlank() || sp.scientificName.isBlank() || sp.commonName.isBlank() -> { skipped += "$id: sin id o nombre"; null }
+                    !seen.add(sp.id) -> { skipped += "$id: id repetido"; null }
+                    sp.photo != null && !sp.photo.licenseOk -> sp.copy(photo = null)
+                    else -> sp
+                }
+            }
+            require(list.isNotEmpty()) { "catálogo vacío" + if (skipped.isEmpty()) "" else " (${skipped.first()})" }
+            val header = buildJsonObject { root.forEach { (k, v) -> if (k != "species") put(k, v) }; put("species", JsonArray(emptyList())) }
+            val c = runCatching { json.decodeFromJsonElement(serializer(), header) }.getOrElse { SpeciesCatalog(species = emptyList()) }
+            return Lenient(c.copy(species = list), skipped)
         }
+
+        /** Valida un catálogo bajado: al menos una especie válida. Ver [parseLenient]. */
+        fun parseChecked(text: String): SpeciesCatalog = parseLenient(text).catalog
     }
+
+    /** Catálogo leído con [parseLenient] y las especies que se omitieron (id: motivo). */
+    data class Lenient(val catalog: SpeciesCatalog, val skipped: List<String>)
 
     fun get(id: String?): Species? = species.firstOrNull { it.id == id }
 
