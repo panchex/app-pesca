@@ -6,6 +6,8 @@ import { especies } from './data';
 import { PezIlustrado, VARIANTES } from './pez';
 import { FISHING_LABEL, WATER_LABEL, type PublicSpot, type Species } from './types';
 
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+
 const AGUA_DE: Record<PublicSpot['waterType'], string> = { mar: 'agua de mar', lago: 'lago', rio: 'río' };
 
 export function FichaSpot({ spot, cerrar, registrarse }: { spot: PublicSpot; cerrar: () => void; registrarse: () => void }) {
@@ -65,6 +67,16 @@ export function FichaSpot({ spot, cerrar, registrarse }: { spot: PublicSpot; cer
                 </dd>
               </div>
             )}
+            {spot.waterType === 'mar' && (
+              <div>
+                <dt>Marea</dt>
+                <dd>
+                  {cond === 'cargando' ? '…' : c?.marea
+                    ? <>{c.marea.alturaM.toFixed(1)} m, {c.marea.tendencia}{c.marea.proximos.slice(0, 2).map((e) => <small>{e.tipo} {hora(e.t)} ({e.alturaM.toFixed(1)} m)</small>)}</>
+                    : <span class="nd">No disponible</span>}
+                </dd>
+              </div>
+            )}
             <div>
               <dt>Luna</dt>
               <dd>{l.nombre}<small>{l.iluminada}% iluminada</small></dd>
@@ -72,6 +84,7 @@ export function FichaSpot({ spot, cerrar, registrarse }: { spot: PublicSpot; cer
           </dl>
           <p class="ficha-fuente">
             {c && (c.viento || c.oleaje) ? `Pronóstico de Open-Meteo para las ${c.hora}. ` : ''}
+            {c?.marea ? `Marea: predicción con las constantes de ${c.marea.estacion} (a ${Math.round(c.marea.distanciaKm)} km)${c.marea.validacion?.horaMediaAbsMin != null ? `, contrastada con el mareógrafo: ${Math.round(c.marea.validacion.horaMediaAbsMin)} min de error medio en la hora` : ''}; alturas ${c.marea.ceroAprox ? 'sobre la marea más baja calculada (aprox. de las tablas)' : 'sobre el nivel medio'}. Es una predicción: no considera viento ni presión. ` : ''}
             Luna: cálculo astronómico.
           </p>
         </section>

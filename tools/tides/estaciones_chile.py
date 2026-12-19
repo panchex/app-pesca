@@ -201,14 +201,16 @@ def main(argv=None):
     except Exception as e:  # sin IOC igual se ajusta; solo falta la validación
         print(f"IOC no responde: {e}", flush=True); ioc = []
 
-    desde = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=365.25 * 19 + 30)).strftime("%Y-%m-%dT00:00:00Z")
+    desde = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=365.25 * 6 + 30)).strftime("%Y-%m-%dT00:00:00Z")
     filas = []
     for _, r in lista.iterrows():
         uid, nombre, lat, lon = int(r.uhslc_id), str(r.station_name).strip(), float(r.latitude), float(r.longitude)
         sid = f"uhslc-{uid}-{slug(nombre)}"
         fila = {"id": sid, "nombre": nombre, "uhslc": uid, "lat": round(lat, 4), "lon": round(lon, 4)}
         try:
+            print(sid, "bajando serie", flush=True)
             serie = serie_uhslc(uid, desde)
+            print(sid, len(serie), "horas; ajustando", flush=True)
             ok = serie.dropna()
             if len(ok) < 24 * 365 * 2:
                 fila["omitida"] = f"serie corta ({len(ok)} horas)"; filas.append(fila); print(sid, fila["omitida"], flush=True); continue
@@ -222,7 +224,7 @@ def main(argv=None):
                 "--name", f"{nombre.title()} (UHSLC {uid})", "--lat", str(round(lat, 4)), "--lon", str(round(lon, 4)),
                 "--status", "real", "--source-name", f"UHSLC, estación {uid} {nombre.title()} (fast delivery, horaria)",
                 "--source-url", f"https://uhslc.soest.hawaii.edu/stations/?stn={uid:03d}#levels",
-                "--citation", CITA, "--years", "19", "--holdout-days", "365", "--out", str(destino),
+                "--citation", CITA, "--years", "6", "--holdout-days", "365", "--out", str(destino),
             ])
             est = json.loads(destino.read_text())
             nombres = [c["name"] for c in est["constituents"]]
@@ -268,7 +270,7 @@ def main(argv=None):
     lineas = [
         "# Mareas: estaciones reales y validación contra lo medido", "",
         f"Generado {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC por `tools/tides/estaciones_chile.py` (workflow `mareas`).", "",
-        "- Constantes: ajuste UTide a la serie horaria de UHSLC (hasta 19 años); hold-out = error contra el último año que el ajuste no vio.",
+        "- Constantes: ajuste UTide a la serie horaria de UHSLC (hasta 6 años; UTide corrige el ciclo nodal); hold-out = error contra el último año que el ajuste no vio.",
         "- Validación: predicho menos medido en el mareógrafo IOC más cercano (≤ 5 km), últimos 30 días, sin el nivel medio de la ventana.",
         "  Incluye el efecto del viento y la presión, que ninguna tabla predice.",
         "- Cero: marea más baja calculada en 19 años (aprox. del NRS del SHOA, no oficial).", "",
