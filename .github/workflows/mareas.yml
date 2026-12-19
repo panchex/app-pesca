@@ -35,7 +35,7 @@ jobs:
           git commit -q -m "Mareas: estaciones reales de UHSLC validadas contra IOC [skip ci]" || exit 0
           git push -q origin "HEAD:${GITHUB_REF_NAME}"
       - name: Mareógrafos IOC sin estación UHSLC cerca
-        timeout-minutes: 60
+        timeout-minutes: 80
         continue-on-error: true
         run: set -o pipefail; python3 tools/tides/estaciones_chile.py --modo ioc --meses 7 --out data/tides/stations --reporte docs/mareas-validacion-ioc.md 2>&1 | tee "$RUNNER_TEMP/ioc.log"
       - name: Guardar mareógrafos IOC
