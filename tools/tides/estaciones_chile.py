@@ -106,7 +106,9 @@ def ioc_observado(code: str, dias: int = 30, fin: dt.datetime | None = None) -> 
     s = pd.Series(v.values, index=t).dropna().sort_index()
     s = s[~s.index.duplicated()]
     # Promedios de 10 min y limpieza de picos (> 5 desviaciones de la mediana móvil).
+    # Promedio de 10 min fechado al centro del tramo (resample lo fecha al inicio: serían 5 min de desfase).
     s = s.resample("10min").mean().dropna()
+    s.index = s.index + pd.Timedelta(minutes=5)
     med = s.rolling(13, center=True, min_periods=5).median()
     dev = (s - med).abs()
     return s[dev <= 5 * dev.median() + 0.05]
@@ -185,7 +187,7 @@ def coef_de_json(plantilla, est: dict):
 
 
 def ioc_anual(code: str, meses: int = 7) -> pd.Series:
-    """Hasta un año de lo medido por un mareógrafo IOC (pedidos de 30 días), en promedios horarios."""
+    """Meses de lo medido por un mareógrafo IOC (pedidos de 30 días), en promedios de 10 min."""
     fin = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
     partes = []
     for k in range(meses):
@@ -197,7 +199,7 @@ def ioc_anual(code: str, meses: int = 7) -> pd.Series:
         return pd.Series(dtype=float)
     s = pd.concat(partes).sort_index()
     s = s[~s.index.duplicated()]
-    return s.resample("1h").mean()
+    return s  # promedios de 10 min ya fechados al centro (UTide no necesita serie horaria)
 
 
 def estacion_ioc(d: dict, out: Path, work: Path, s: pd.Series) -> dict:
@@ -207,15 +209,15 @@ def estacion_ioc(d: dict, out: Path, work: Path, s: pd.Series) -> dict:
     sid = f"ioc-{slug(code)}-{slug(nombre)}"[:60].strip("-")
     fila = {"id": sid, "nombre": nombre, "uhslc": "", "ioc": code, "lat": round(lat, 4), "lon": round(lon, 4)}
     ok = s.dropna()
-    if len(ok) < 24 * 120:
-        fila["omitida"] = f"IOC con pocos datos ({len(ok)} horas en un año)"; return fila
+    if len(ok) < 6 * 24 * 120:
+        fila["omitida"] = f"IOC con pocos datos ({len(ok) // 6} horas)"; return fila
     csv = work / f"ioc-{code}.csv"
     pd.DataFrame({"time": s.index, "height_m": s.values}).to_csv(csv, index=False)
     destino = out / f"{sid}.json"
     coef = fit_harmonics.main([
         "--input", str(csv), "--format", "generic-csv", "--station-id", sid,
         "--name", f"{nombre} (IOC {code})", "--lat", str(round(lat, 4)), "--lon", str(round(lon, 4)),
-        "--status", "real", "--source-name", f"IOC Sea Level Monitoring, mareógrafo {code} {nombre} (último año, promedios horarios)",
+        "--status", "real", "--source-name", f"IOC Sea Level Monitoring, mareógrafo {code} {nombre} (últimos meses, promedios de 10 min)",
         "--source-url", f"https://www.ioc-sealevelmonitoring.org/station.php?code={code}",
         "--citation", "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
         "--years", "1.2", "--holdout-days", "30", "--out", str(destino),
@@ -246,10 +248,18 @@ def slug(s: str) -> str:
 
 
 def modo_ioc(args, out: Path, work: Path):
+    for f in out.glob("ioc-*.json"):
+        f.unlink()  # se rehacen todas
     hechas = [(e["lat"], e["lon"]) for e in (json.loads(f.read_text()) for f in out.glob("uhslc-*.json"))]
     ioc = ioc_estaciones()
-    extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -17.6 and -76.5 <= float(d["Lon"]) <= -68.5
+    extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -18.0 and -76.5 <= float(d["Lon"]) <= -71.5 + 3.0
+             and "dart" not in str(d.get("Location", "")).lower()
              and all(km(float(d["Lat"]), float(d["Lon"]), a, b) > 20 for a, b in hechas)]
+    # Un sensor por lugar: el código sin número (el principal) si existe.
+    por_lugar: dict[tuple, dict] = {}
+    for d in sorted(extra, key=lambda d: (str(d.get("Code"))[-1].isdigit(), str(d.get("Code")))):
+        por_lugar.setdefault((round(float(d["Lat"]), 2), round(float(d["Lon"]), 2)), d)
+    extra = list(por_lugar.values())
     print(f"IOC Chile sin UHSLC cerca: {len(extra)}", flush=True)
     from concurrent.futures import ThreadPoolExecutor
 
@@ -268,6 +278,13 @@ def modo_ioc(args, out: Path, work: Path):
                 f = estacion_ioc(d, out, work, serie)
             except Exception as e:
                 f = {"id": str(d.get("Code")), "nombre": str(d.get("Location") or d.get("Code")), "ioc": d.get("Code"), "error": str(e)[:300]}
+            # Calidad mínima: si el ajuste no explica lo medido, el mareógrafo no sirve (sensor malo o con saltos).
+            malo = (not f.get("error") and not f.get("omitida")
+                    and (f.get("rmsAlturaM") is None or f["rmsAlturaM"] > 0.25))
+            # (el hold-out no se usa: no le quita el nivel medio y castiga los saltos del cero del sensor)
+            if malo:
+                (out / f"{f['id']}.json").unlink(missing_ok=True)
+                f["omitida"] = f"descartado por calidad (RMS {f.get('rmsAlturaM')} m, hold-out {f.get('holdoutRmsM')} m)"
             print(f.get("id"), json.dumps(f, ensure_ascii=False), flush=True)
             filas.append(f)
     lineas = ["# Mareas: mareógrafos IOC de Chile (constantes con sus últimos meses)", "",

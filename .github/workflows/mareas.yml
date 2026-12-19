@@ -21,9 +21,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r tools/requirements.txt
+      # Un commit con "[solo-ioc]" en el mensaje se salta UHSLC (ya están en el repo) y va directo a IOC.
       - name: Estaciones UHSLC (series largas)
+        if: ${{ !contains(github.event.head_commit.message, '[solo-ioc]') }}
         run: set -o pipefail; python3 tools/tides/estaciones_chile.py --modo uhslc --out data/tides/stations --reporte docs/mareas-validacion.md 2>&1 | tee "$RUNNER_TEMP/uhslc.log"
       - name: Guardar estaciones UHSLC
+        if: ${{ !contains(github.event.head_commit.message, '[solo-ioc]') }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -32,12 +35,14 @@ jobs:
           git commit -q -m "Mareas: estaciones reales de UHSLC validadas contra IOC [skip ci]" || exit 0
           git push -q origin "HEAD:${GITHUB_REF_NAME}"
       - name: Mareógrafos IOC sin estación UHSLC cerca
-        timeout-minutes: 60
+        timeout-minutes: 80
         continue-on-error: true
         run: set -o pipefail; python3 tools/tides/estaciones_chile.py --modo ioc --meses 7 --out data/tides/stations --reporte docs/mareas-validacion-ioc.md 2>&1 | tee "$RUNNER_TEMP/ioc.log"
       - name: Guardar mareógrafos IOC
         if: always()
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           [ -f docs/mareas-validacion-ioc.md ] && cat docs/mareas-validacion-ioc.md >> "$GITHUB_STEP_SUMMARY" && git add docs/mareas-validacion-ioc.md
           git add data/tides/stations
           git commit -q -m "Mareas: mareógrafos IOC de Chile [skip ci]" || exit 0
