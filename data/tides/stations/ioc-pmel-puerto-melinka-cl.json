@@ -1,0 +1,230 @@
+{
+ "schema": "app-pesca/tide-station",
+ "schemaVersion": 1,
+ "id": "ioc-pmel-puerto-melinka-cl",
+ "name": "Puerto Melinka_CL (IOC pmel)",
+ "lat": -43.8985,
+ "lon": -73.7482,
+ "status": "real",
+ "source": {
+  "name": "IOC Sea Level Monitoring, mareógrafo pmel Puerto Melinka_CL (último año, promedios horarios)",
+  "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
+  "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=pmel",
+  "seriesStart": "2026-05-23T06:00:00Z",
+  "seriesEnd": "2026-12-19T04:00:00Z",
+  "nObs": 4121
+ },
+ "fit": {
+  "tool": "utide 0.4.0",
+  "method": "ols",
+  "nodal": true,
+  "trend": false,
+  "fittedAt": "2026-12-19T05:14:47Z",
+  "constitSelection": "auto",
+  "trainStart": "2026-05-23T06:00:00Z",
+  "trainEnd": "2026-11-19T04:00:00Z",
+  "minSNR": 2.0
+ },
+ "datum": {
+  "meanM": 2.783532,
+  "chartDatumOffsetM": 1.476,
+  "description": "Alturas sobre la marea astronómica más baja calculada con estas constantes en 19 años (aprox. del NRS; no es el NRS oficial del SHOA).",
+  "chartDatumSource": "lat-calculada"
+ },
+ "constituents": [
+  {
+   "name": "M2",
+   "A": 0.79821,
+   "g": 127.2584,
+   "A_ci": 0.015391,
+   "g_ci": 1.1035,
+   "snr": 10332.84
+  },
+  {
+   "name": "S2",
+   "A": 0.30105,
+   "g": 142.5496,
+   "A_ci": 0.015372,
+   "g_ci": 2.9296,
+   "snr": 1473.52
+  },
+  {
+   "name": "K1",
+   "A": 0.190186,
+   "g": 61.3058,
+   "A_ci": 0.007238,
+   "g_ci": 2.1809,
+   "snr": 2652.24
+  },
+  {
+   "name": "N2",
+   "A": 0.187636,
+   "g": 100.9952,
+   "A_ci": 0.015412,
+   "g_ci": 4.6878,
+   "snr": 569.39
+  },
+  {
+   "name": "O1",
+   "A": 0.132374,
+   "g": 16.9368,
+   "A_ci": 0.007213,
+   "g_ci": 3.1441,
+   "snr": 1293.79
+  },
+  {
+   "name": "L2",
+   "A": 0.036302,
+   "g": 118.6363,
+   "A_ci": 0.01535,
+   "g_ci": 24.3281,
+   "snr": 21.49
+  },
+  {
+   "name": "MM",
+   "A": 0.034555,
+   "g": 225.0529,
+   "A_ci": 0.042922,
+   "g_ci": 71.171,
+   "snr": 2.49
+  },
+  {
+   "name": "MU2",
+   "A": 0.024103,
+   "g": 124.9099,
+   "A_ci": 0.015375,
+   "g_ci": 36.5828,
+   "snr": 9.44
+  },
+  {
+   "name": "Q1",
+   "A": 0.021232,
+   "g": 349.9982,
+   "A_ci": 0.007251,
+   "g_ci": 19.501,
+   "snr": 32.94
+  },
+  {
+   "name": "J1",
+   "A": 0.009464,
+   "g": 104.9797,
+   "A_ci": 0.007248,
+   "g_ci": 43.766,
+   "snr": 6.55
+  },
+  {
+   "name": "MS4",
+   "A": 0.00786,
+   "g": 346.2719,
+   "A_ci": 0.003354,
+   "g_ci": 24.4847,
+   "snr": 21.1
+  },
+  {
+   "name": "NO1",
+   "A": 0.005805,
+   "g": 45.7231,
+   "A_ci": 0.007238,
+   "g_ci": 71.4452,
+   "snr": 2.47
+  },
+  {
+   "name": "M4",
+   "A": 0.004887,
+   "g": 343.8633,
+   "A_ci": 0.003355,
+   "g_ci": 39.3663,
+   "snr": 8.15
+  },
+  {
+   "name": "SN4",
+   "A": 0.004085,
+   "g": 201.9536,
+   "A_ci": 0.003357,
+   "g_ci": 47.0591,
+   "snr": 5.69
+  },
+  {
+   "name": "MK3",
+   "A": 0.003475,
+   "g": 66.8447,
+   "A_ci": 0.002817,
+   "g_ci": 46.3926,
+   "snr": 5.84
+  },
+  {
+   "name": "2MS6",
+   "A": 0.003228,
+   "g": 218.6627,
+   "A_ci": 0.002058,
+   "g_ci": 36.51,
+   "snr": 9.45
+  },
+  {
+   "name": "MN4",
+   "A": 0.003179,
+   "g": 272.2075,
+   "A_ci": 0.003357,
+   "g_ci": 60.4805,
+   "snr": 3.45
+  },
+  {
+   "name": "M3",
+   "A": 0.002261,
+   "g": 105.4061,
+   "A_ci": 0.002814,
+   "g_ci": 71.3705,
+   "snr": 2.48
+  },
+  {
+   "name": "M8",
+   "A": 0.001901,
+   "g": 179.4867,
+   "A_ci": 0.001777,
+   "g_ci": 53.503,
+   "snr": 4.4
+  },
+  {
+   "name": "M6",
+   "A": 0.001847,
+   "g": 252.5591,
+   "A_ci": 0.002058,
+   "g_ci": 63.7922,
+   "snr": 3.09
+  },
+  {
+   "name": "2SM6",
+   "A": 0.001537,
+   "g": 222.3581,
+   "A_ci": 0.002057,
+   "g_ci": 76.6861,
+   "snr": 2.14
+  }
+ ],
+ "validation": {
+  "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
+  "holdoutStart": "2026-11-23T08:00:00Z",
+  "holdoutEnd": "2026-12-19T04:00:00Z",
+  "nObs": 611,
+  "rmseM": 0.1408,
+  "maxAbsErrorM": 0.3898,
+  "varianceExplainedPct": 95.06
+ },
+ "validationObserved": {
+  "desde": "2026-11-23T08:00Z",
+  "hasta": "2026-12-19T04:20Z",
+  "rmsAlturaM": 0.187,
+  "maxAlturaM": 0.55,
+  "extremos": 97,
+  "horaMediaAbsMin": 30.2,
+  "horaMaxAbsMin": 70.0,
+  "alturaExtremoMediaAbsM": 0.111,
+  "fuente": "IOC Sea Level Monitoring (30 días fuera del ajuste)",
+  "codigo": "pmel",
+  "distanciaKm": 0
+ },
+ "observation": {
+  "provider": "ioc",
+  "code": "pmel"
+ }
+}

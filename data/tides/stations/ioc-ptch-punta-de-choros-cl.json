@@ -1,0 +1,262 @@
+{
+ "schema": "app-pesca/tide-station",
+ "schemaVersion": 1,
+ "id": "ioc-ptch-punta-de-choros-cl",
+ "name": "Punta de Choros_CL (IOC ptch)",
+ "lat": -29.2459,
+ "lon": -71.4686,
+ "status": "real",
+ "source": {
+  "name": "IOC Sea Level Monitoring, mareógrafo ptch Punta de Choros_CL (último año, promedios horarios)",
+  "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
+  "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=ptch",
+  "seriesStart": "2026-05-23T05:00:00Z",
+  "seriesEnd": "2026-12-19T04:00:00Z",
+  "nObs": 3711
+ },
+ "fit": {
+  "tool": "utide 0.4.0",
+  "method": "ols",
+  "nodal": true,
+  "trend": false,
+  "fittedAt": "2026-12-19T05:21:11Z",
+  "constitSelection": "auto",
+  "trainStart": "2026-05-23T05:00:00Z",
+  "trainEnd": "2026-11-19T04:00:00Z",
+  "minSNR": 2.0
+ },
+ "datum": {
+  "meanM": 2.306435,
+  "chartDatumOffsetM": 0.741,
+  "description": "Alturas sobre la marea astronómica más baja calculada con estas constantes en 19 años (aprox. del NRS; no es el NRS oficial del SHOA).",
+  "chartDatumSource": "lat-calculada"
+ },
+ "constituents": [
+  {
+   "name": "M2",
+   "A": 0.413381,
+   "g": 36.6091,
+   "A_ci": 0.005797,
+   "g_ci": 0.8034,
+   "snr": 19537.46
+  },
+  {
+   "name": "K1",
+   "A": 0.162685,
+   "g": 33.6387,
+   "A_ci": 0.005125,
+   "g_ci": 1.8026,
+   "snr": 3871.67
+  },
+  {
+   "name": "S2",
+   "A": 0.127516,
+   "g": 63.7785,
+   "A_ci": 0.0058,
+   "g_ci": 2.6031,
+   "snr": 1857.02
+  },
+  {
+   "name": "O1",
+   "A": 0.101134,
+   "g": 346.309,
+   "A_ci": 0.005116,
+   "g_ci": 2.9046,
+   "snr": 1501.3
+  },
+  {
+   "name": "N2",
+   "A": 0.089563,
+   "g": 4.3064,
+   "A_ci": 0.005809,
+   "g_ci": 3.7001,
+   "snr": 913.07
+  },
+  {
+   "name": "MM",
+   "A": 0.025483,
+   "g": 127.454,
+   "A_ci": 0.018419,
+   "g_ci": 41.7659,
+   "snr": 7.35
+  },
+  {
+   "name": "MU2",
+   "A": 0.022101,
+   "g": 358.6378,
+   "A_ci": 0.005806,
+   "g_ci": 15.003,
+   "snr": 55.66
+  },
+  {
+   "name": "Q1",
+   "A": 0.01831,
+   "g": 329.5781,
+   "A_ci": 0.005124,
+   "g_ci": 16.0174,
+   "snr": 49.05
+  },
+  {
+   "name": "MSF",
+   "A": 0.015546,
+   "g": 114.5036,
+   "A_ci": 0.018497,
+   "g_ci": 68.1759,
+   "snr": 2.71
+  },
+  {
+   "name": "L2",
+   "A": 0.012353,
+   "g": 14.5062,
+   "A_ci": 0.005797,
+   "g_ci": 26.8812,
+   "snr": 17.44
+  },
+  {
+   "name": "NO1",
+   "A": 0.008339,
+   "g": 356.0706,
+   "A_ci": 0.005117,
+   "g_ci": 35.217,
+   "snr": 10.2
+  },
+  {
+   "name": "J1",
+   "A": 0.008134,
+   "g": 63.9586,
+   "A_ci": 0.005129,
+   "g_ci": 36.0235,
+   "snr": 9.66
+  },
+  {
+   "name": "OO1",
+   "A": 0.005644,
+   "g": 115.8051,
+   "A_ci": 0.00513,
+   "g_ci": 51.9059,
+   "snr": 4.65
+  },
+  {
+   "name": "EPS2",
+   "A": 0.004855,
+   "g": 287.6779,
+   "A_ci": 0.005792,
+   "g_ci": 68.461,
+   "snr": 2.7
+  },
+  {
+   "name": "M3",
+   "A": 0.004509,
+   "g": 224.8223,
+   "A_ci": 0.001207,
+   "g_ci": 15.3393,
+   "snr": 53.6
+  },
+  {
+   "name": "ETA2",
+   "A": 0.004292,
+   "g": 101.1758,
+   "A_ci": 0.005796,
+   "g_ci": 77.3782,
+   "snr": 2.11
+  },
+  {
+   "name": "M4",
+   "A": 0.002787,
+   "g": 324.4673,
+   "A_ci": 0.001,
+   "g_ci": 20.5586,
+   "snr": 29.83
+  },
+  {
+   "name": "MN4",
+   "A": 0.001903,
+   "g": 264.271,
+   "A_ci": 0.001001,
+   "g_ci": 30.0776,
+   "snr": 13.87
+  },
+  {
+   "name": "2MK5",
+   "A": 0.001198,
+   "g": 164.4057,
+   "A_ci": 0.000973,
+   "g_ci": 46.4949,
+   "snr": 5.83
+  },
+  {
+   "name": "2MS6",
+   "A": 0.001147,
+   "g": 299.0939,
+   "A_ci": 0.001162,
+   "g_ci": 58.1357,
+   "snr": 3.74
+  },
+  {
+   "name": "MK3",
+   "A": 0.001073,
+   "g": 103.3391,
+   "A_ci": 0.001207,
+   "g_ci": 64.4612,
+   "snr": 3.04
+  },
+  {
+   "name": "MS4",
+   "A": 0.00106,
+   "g": 43.2133,
+   "A_ci": 0.001,
+   "g_ci": 54.0603,
+   "snr": 4.32
+  },
+  {
+   "name": "SK3",
+   "A": 0.001005,
+   "g": 162.4729,
+   "A_ci": 0.001206,
+   "g_ci": 68.8841,
+   "snr": 2.67
+  },
+  {
+   "name": "2SM6",
+   "A": 0.000897,
+   "g": 66.0878,
+   "A_ci": 0.001162,
+   "g_ci": 74.3465,
+   "snr": 2.29
+  },
+  {
+   "name": "3MK7",
+   "A": 0.000813,
+   "g": 21.2567,
+   "A_ci": 0.001061,
+   "g_ci": 74.8238,
+   "snr": 2.26
+  }
+ ],
+ "validation": {
+  "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
+  "holdoutStart": "2026-11-23T07:00:00Z",
+  "holdoutEnd": "2026-12-19T04:00:00Z",
+  "nObs": 595,
+  "rmseM": 0.0904,
+  "maxAbsErrorM": 0.2657,
+  "varianceExplainedPct": 95.67
+ },
+ "validationObserved": {
+  "desde": "2026-11-23T07:00Z",
+  "hasta": "2026-12-19T05:10Z",
+  "rmsAlturaM": 0.095,
+  "maxAlturaM": 0.273,
+  "extremos": 96,
+  "horaMediaAbsMin": 28.5,
+  "horaMaxAbsMin": 100.0,
+  "alturaExtremoMediaAbsM": 0.06,
+  "fuente": "IOC Sea Level Monitoring (30 días fuera del ajuste)",
+  "codigo": "ptch",
+  "distanciaKm": 0
+ },
+ "observation": {
+  "provider": "ioc",
+  "code": "ptch"
+ }
+}

@@ -1,0 +1,294 @@
+{
+ "schema": "app-pesca/tide-station",
+ "schemaVersion": 1,
+ "id": "ioc-const-constitucion-chile",
+ "name": "Constitucion (Chile) (IOC const)",
+ "lat": -35.3557,
+ "lon": -72.457,
+ "status": "real",
+ "source": {
+  "name": "IOC Sea Level Monitoring, mareógrafo const Constitucion (Chile) (último año, promedios horarios)",
+  "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
+  "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=const",
+  "seriesStart": "2026-05-23T04:00:00Z",
+  "seriesEnd": "2026-12-19T04:00:00Z",
+  "nObs": 4605
+ },
+ "fit": {
+  "tool": "utide 0.4.0",
+  "method": "ols",
+  "nodal": true,
+  "trend": false,
+  "fittedAt": "2026-12-19T04:38:38Z",
+  "constitSelection": "auto",
+  "trainStart": "2026-05-23T04:00:00Z",
+  "trainEnd": "2026-11-19T04:00:00Z",
+  "minSNR": 2.0
+ },
+ "datum": {
+  "meanM": 3.544757,
+  "chartDatumOffsetM": 0.919,
+  "description": "Alturas sobre la marea astronómica más baja calculada con estas constantes en 19 años (aprox. del NRS; no es el NRS oficial del SHOA).",
+  "chartDatumSource": "lat-calculada"
+ },
+ "constituents": [
+  {
+   "name": "M2",
+   "A": 0.409541,
+   "g": 56.0747,
+   "A_ci": 0.010081,
+   "g_ci": 1.4102,
+   "snr": 6339.66
+  },
+  {
+   "name": "S2",
+   "A": 0.168472,
+   "g": 82.1286,
+   "A_ci": 0.010072,
+   "g_ci": 3.4313,
+   "snr": 1074.86
+  },
+  {
+   "name": "K1",
+   "A": 0.150236,
+   "g": 39.2529,
+   "A_ci": 0.011964,
+   "g_ci": 4.5616,
+   "snr": 605.81
+  },
+  {
+   "name": "O1",
+   "A": 0.124173,
+   "g": 357.6384,
+   "A_ci": 0.011955,
+   "g_ci": 5.523,
+   "snr": 414.45
+  },
+  {
+   "name": "MM",
+   "A": 0.114532,
+   "g": 79.0907,
+   "A_ci": 0.044481,
+   "g_ci": 22.3515,
+   "snr": 25.47
+  },
+  {
+   "name": "MSF",
+   "A": 0.098585,
+   "g": 227.5603,
+   "A_ci": 0.04459,
+   "g_ci": 25.9041,
+   "snr": 18.78
+  },
+  {
+   "name": "N2",
+   "A": 0.079486,
+   "g": 29.5601,
+   "A_ci": 0.010084,
+   "g_ci": 7.2641,
+   "snr": 238.7
+  },
+  {
+   "name": "Q1",
+   "A": 0.063383,
+   "g": 323.8443,
+   "A_ci": 0.011962,
+   "g_ci": 10.8131,
+   "snr": 107.85
+  },
+  {
+   "name": "2Q1",
+   "A": 0.052466,
+   "g": 248.5882,
+   "A_ci": 0.011955,
+   "g_ci": 13.0718,
+   "snr": 73.99
+  },
+  {
+   "name": "MU2",
+   "A": 0.048127,
+   "g": 11.5354,
+   "A_ci": 0.010085,
+   "g_ci": 11.9954,
+   "snr": 87.48
+  },
+  {
+   "name": "ALP1",
+   "A": 0.046674,
+   "g": 70.6189,
+   "A_ci": 0.011961,
+   "g_ci": 14.6858,
+   "snr": 58.5
+  },
+  {
+   "name": "EPS2",
+   "A": 0.029771,
+   "g": 321.4352,
+   "A_ci": 0.01008,
+   "g_ci": 19.4025,
+   "snr": 33.51
+  },
+  {
+   "name": "NO1",
+   "A": 0.025917,
+   "g": 138.8921,
+   "A_ci": 0.011962,
+   "g_ci": 26.446,
+   "snr": 18.03
+  },
+  {
+   "name": "M4",
+   "A": 0.024701,
+   "g": 351.6133,
+   "A_ci": 0.006376,
+   "g_ci": 14.7987,
+   "snr": 57.66
+  },
+  {
+   "name": "L2",
+   "A": 0.022495,
+   "g": 106.5009,
+   "A_ci": 0.010083,
+   "g_ci": 25.6685,
+   "snr": 19.12
+  },
+  {
+   "name": "MK3",
+   "A": 0.018882,
+   "g": 164.1964,
+   "A_ci": 0.006649,
+   "g_ci": 20.1593,
+   "snr": 30.98
+  },
+  {
+   "name": "MN4",
+   "A": 0.016896,
+   "g": 242.8545,
+   "A_ci": 0.00638,
+   "g_ci": 21.6206,
+   "snr": 26.94
+  },
+  {
+   "name": "MO3",
+   "A": 0.015922,
+   "g": 7.4547,
+   "A_ci": 0.006646,
+   "g_ci": 23.917,
+   "snr": 22.05
+  },
+  {
+   "name": "SN4",
+   "A": 0.014286,
+   "g": 146.0121,
+   "A_ci": 0.006378,
+   "g_ci": 25.5795,
+   "snr": 19.27
+  },
+  {
+   "name": "2MN6",
+   "A": 0.013023,
+   "g": 5.1061,
+   "A_ci": 0.004635,
+   "g_ci": 20.42,
+   "snr": 30.32
+  },
+  {
+   "name": "ETA2",
+   "A": 0.011902,
+   "g": 314.1293,
+   "A_ci": 0.010081,
+   "g_ci": 48.5278,
+   "snr": 5.36
+  },
+  {
+   "name": "2SK5",
+   "A": 0.011235,
+   "g": 265.566,
+   "A_ci": 0.005263,
+   "g_ci": 26.8286,
+   "snr": 17.51
+  },
+  {
+   "name": "M3",
+   "A": 0.010735,
+   "g": 83.7912,
+   "A_ci": 0.006647,
+   "g_ci": 35.4678,
+   "snr": 10.02
+  },
+  {
+   "name": "OO1",
+   "A": 0.009972,
+   "g": 233.3642,
+   "A_ci": 0.011961,
+   "g_ci": 68.7362,
+   "snr": 2.67
+  },
+  {
+   "name": "M6",
+   "A": 0.008779,
+   "g": 138.0419,
+   "A_ci": 0.004638,
+   "g_ci": 30.2705,
+   "snr": 13.76
+  },
+  {
+   "name": "MS4",
+   "A": 0.008272,
+   "g": 261.3393,
+   "A_ci": 0.006377,
+   "g_ci": 44.1885,
+   "snr": 6.46
+  },
+  {
+   "name": "2MK5",
+   "A": 0.007291,
+   "g": 327.3332,
+   "A_ci": 0.005261,
+   "g_ci": 41.3535,
+   "snr": 7.38
+  },
+  {
+   "name": "S4",
+   "A": 0.005557,
+   "g": 246.7285,
+   "A_ci": 0.006377,
+   "g_ci": 65.776,
+   "snr": 2.92
+  },
+  {
+   "name": "M8",
+   "A": 0.003779,
+   "g": 333.5753,
+   "A_ci": 0.002587,
+   "g_ci": 39.2305,
+   "snr": 8.2
+  }
+ ],
+ "validation": {
+  "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
+  "holdoutStart": "2026-11-23T07:00:00Z",
+  "holdoutEnd": "2026-12-19T04:00:00Z",
+  "nObs": 620,
+  "rmseM": 0.7079,
+  "maxAbsErrorM": 7.916,
+  "varianceExplainedPct": 23.49
+ },
+ "validationObserved": {
+  "desde": "2026-11-23T07:00Z",
+  "hasta": "2026-12-19T04:30Z",
+  "rmsAlturaM": 0.727,
+  "maxAlturaM": 7.806,
+  "extremos": 94,
+  "horaMediaAbsMin": 34.5,
+  "horaMaxAbsMin": 110.0,
+  "alturaExtremoMediaAbsM": 0.21,
+  "fuente": "IOC Sea Level Monitoring (30 días fuera del ajuste)",
+  "codigo": "const",
+  "distanciaKm": 0
+ },
+ "observation": {
+  "provider": "ioc",
+  "code": "const"
+ }
+}

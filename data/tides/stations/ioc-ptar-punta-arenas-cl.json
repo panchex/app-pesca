@@ -1,0 +1,260 @@
+{
+ "schema": "app-pesca/tide-station",
+ "schemaVersion": 1,
+ "id": "ioc-ptar-punta-arenas-cl",
+ "name": "Punta Arenas_CL (IOC ptar)",
+ "lat": -53.1237,
+ "lon": -70.862,
+ "status": "real",
+ "source": {
+  "name": "IOC Sea Level Monitoring, mareógrafo ptar Punta Arenas_CL (último año, promedios horarios)",
+  "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
+  "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=ptar",
+  "seriesStart": "2026-06-22T05:00:00Z",
+  "seriesEnd": "2026-12-19T05:00:00Z",
+  "nObs": 3439
+ },
+ "fit": {
+  "tool": "utide 0.4.0",
+  "method": "ols",
+  "nodal": true,
+  "trend": false,
+  "fittedAt": "2026-12-19T05:19:53Z",
+  "constitSelection": "auto",
+  "trainStart": "2026-06-22T05:00:00Z",
+  "trainEnd": "2026-11-19T05:00:00Z",
+  "minSNR": 2.0
+ },
+ "datum": {
+  "meanM": 2.626355,
+  "chartDatumOffsetM": null,
+  "description": "Alturas sobre el cero de la serie. Para mostrar sobre NRS hay que calibrar contra la tabla SHOA y fijar chartDatumOffsetM."
+ },
+ "constituents": [
+  {
+   "name": "M2",
+   "A": 0.499779,
+   "g": 94.9481,
+   "A_ci": 0.009237,
+   "g_ci": 1.0521,
+   "snr": 11246.29
+  },
+  {
+   "name": "K1",
+   "A": 0.301254,
+   "g": 126.459,
+   "A_ci": 0.007533,
+   "g_ci": 1.4322,
+   "snr": 6143.15
+  },
+  {
+   "name": "O1",
+   "A": 0.219092,
+   "g": 68.7469,
+   "A_ci": 0.007533,
+   "g_ci": 1.9694,
+   "snr": 3249.61
+  },
+  {
+   "name": "S2",
+   "A": 0.214557,
+   "g": 197.0165,
+   "A_ci": 0.009216,
+   "g_ci": 2.4564,
+   "snr": 2082.15
+  },
+  {
+   "name": "N2",
+   "A": 0.086058,
+   "g": 42.9654,
+   "A_ci": 0.009206,
+   "g_ci": 6.1307,
+   "snr": 335.68
+  },
+  {
+   "name": "MM",
+   "A": 0.047804,
+   "g": 232.5125,
+   "A_ci": 0.052872,
+   "g_ci": 63.0591,
+   "snr": 3.14
+  },
+  {
+   "name": "MU2",
+   "A": 0.047238,
+   "g": 245.7766,
+   "A_ci": 0.009203,
+   "g_ci": 11.1725,
+   "snr": 101.2
+  },
+  {
+   "name": "M6",
+   "A": 0.043271,
+   "g": 47.4275,
+   "A_ci": 0.003616,
+   "g_ci": 4.7881,
+   "snr": 550.11
+  },
+  {
+   "name": "2MS6",
+   "A": 0.037532,
+   "g": 113.0727,
+   "A_ci": 0.003615,
+   "g_ci": 5.5211,
+   "snr": 413.99
+  },
+  {
+   "name": "Q1",
+   "A": 0.035337,
+   "g": 48.3133,
+   "A_ci": 0.007533,
+   "g_ci": 12.2106,
+   "snr": 84.54
+  },
+  {
+   "name": "L2",
+   "A": 0.03241,
+   "g": 154.0436,
+   "A_ci": 0.009202,
+   "g_ci": 16.2871,
+   "snr": 47.66
+  },
+  {
+   "name": "2MN6",
+   "A": 0.027836,
+   "g": 1.0839,
+   "A_ci": 0.003617,
+   "g_ci": 7.442,
+   "snr": 227.58
+  },
+  {
+   "name": "EPS2",
+   "A": 0.022837,
+   "g": 195.7677,
+   "A_ci": 0.009212,
+   "g_ci": 23.0897,
+   "snr": 23.61
+  },
+  {
+   "name": "J1",
+   "A": 0.017602,
+   "g": 168.7765,
+   "A_ci": 0.007533,
+   "g_ci": 24.5133,
+   "snr": 20.97
+  },
+  {
+   "name": "ETA2",
+   "A": 0.013934,
+   "g": 355.1707,
+   "A_ci": 0.009213,
+   "g_ci": 37.8349,
+   "snr": 8.79
+  },
+  {
+   "name": "2Q1",
+   "A": 0.009815,
+   "g": 297.2041,
+   "A_ci": 0.007523,
+   "g_ci": 44.0209,
+   "snr": 6.54
+  },
+  {
+   "name": "2SM6",
+   "A": 0.008151,
+   "g": 165.7277,
+   "A_ci": 0.003617,
+   "g_ci": 25.409,
+   "snr": 19.5
+  },
+  {
+   "name": "OO1",
+   "A": 0.007941,
+   "g": 246.5124,
+   "A_ci": 0.007531,
+   "g_ci": 54.3527,
+   "snr": 4.27
+  },
+  {
+   "name": "MO3",
+   "A": 0.005063,
+   "g": 107.5658,
+   "A_ci": 0.001147,
+   "g_ci": 12.9818,
+   "snr": 74.92
+  },
+  {
+   "name": "M8",
+   "A": 0.003792,
+   "g": 79.6825,
+   "A_ci": 0.001117,
+   "g_ci": 16.8757,
+   "snr": 44.26
+  },
+  {
+   "name": "MK3",
+   "A": 0.003559,
+   "g": 169.2368,
+   "A_ci": 0.001147,
+   "g_ci": 18.4564,
+   "snr": 36.96
+  },
+  {
+   "name": "M4",
+   "A": 0.00282,
+   "g": 5.3675,
+   "A_ci": 0.002098,
+   "g_ci": 42.6602,
+   "snr": 6.94
+  },
+  {
+   "name": "MS4",
+   "A": 0.002735,
+   "g": 83.5182,
+   "A_ci": 0.002101,
+   "g_ci": 43.9335,
+   "snr": 6.51
+  },
+  {
+   "name": "SK3",
+   "A": 0.002589,
+   "g": 112.2583,
+   "A_ci": 0.001147,
+   "g_ci": 25.373,
+   "snr": 19.58
+  },
+  {
+   "name": "3MK7",
+   "A": 0.001845,
+   "g": 122.7936,
+   "A_ci": 0.001341,
+   "g_ci": 41.6534,
+   "snr": 7.26
+  },
+  {
+   "name": "2SK5",
+   "A": 0.001352,
+   "g": 230.5677,
+   "A_ci": 0.001044,
+   "g_ci": 44.2576,
+   "snr": 6.44
+  },
+  {
+   "name": "2MK5",
+   "A": 0.001062,
+   "g": 60.7106,
+   "A_ci": 0.001045,
+   "g_ci": 56.3233,
+   "snr": 3.97
+  }
+ ],
+ "validation": {
+  "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
+  "holdoutStart": "2026-11-23T07:00:00Z",
+  "holdoutEnd": "2026-12-19T05:00:00Z",
+  "nObs": 623,
+  "rmseM": 0.1937,
+  "maxAbsErrorM": 0.6621,
+  "varianceExplainedPct": 88.76
+ }
+}

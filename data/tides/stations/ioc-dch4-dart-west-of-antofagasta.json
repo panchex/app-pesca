@@ -1,0 +1,228 @@
+{
+ "schema": "app-pesca/tide-station",
+ "schemaVersion": 1,
+ "id": "ioc-dch4-dart-west-of-antofagasta",
+ "name": "DART West of Antofagasta (IOC dch4)",
+ "lat": -23.1694,
+ "lon": -72.0662,
+ "status": "real",
+ "source": {
+  "name": "IOC Sea Level Monitoring, mareógrafo dch4 DART West of Antofagasta (último año, promedios horarios)",
+  "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
+  "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=dch4",
+  "seriesStart": "2026-05-23T05:00:00Z",
+  "seriesEnd": "2026-12-18T23:00:00Z",
+  "nObs": 3483
+ },
+ "fit": {
+  "tool": "utide 0.4.0",
+  "method": "ols",
+  "nodal": true,
+  "trend": false,
+  "fittedAt": "2026-12-19T04:44:39Z",
+  "constitSelection": "auto",
+  "trainStart": "2026-05-23T05:00:00Z",
+  "trainEnd": "2026-11-18T23:00:00Z",
+  "minSNR": 2.0
+ },
+ "datum": {
+  "meanM": 4267.406385,
+  "chartDatumOffsetM": null,
+  "description": "Alturas sobre el cero de la serie. Para mostrar sobre NRS hay que calibrar contra la tabla SHOA y fijar chartDatumOffsetM."
+ },
+ "constituents": [
+  {
+   "name": "M2",
+   "A": 0.3458,
+   "g": 24.7216,
+   "A_ci": 0.005038,
+   "g_ci": 0.8282,
+   "snr": 18099.92
+  },
+  {
+   "name": "K1",
+   "A": 0.151887,
+   "g": 28.1201,
+   "A_ci": 0.005009,
+   "g_ci": 1.8836,
+   "snr": 3532.42
+  },
+  {
+   "name": "S2",
+   "A": 0.107987,
+   "g": 47.1903,
+   "A_ci": 0.005017,
+   "g_ci": 2.663,
+   "snr": 1779.5
+  },
+  {
+   "name": "O1",
+   "A": 0.091949,
+   "g": 345.0188,
+   "A_ci": 0.004986,
+   "g_ci": 3.1256,
+   "snr": 1306.41
+  },
+  {
+   "name": "N2",
+   "A": 0.073596,
+   "g": 349.9272,
+   "A_ci": 0.005005,
+   "g_ci": 3.9169,
+   "snr": 830.59
+  },
+  {
+   "name": "MU2",
+   "A": 0.020533,
+   "g": 328.4304,
+   "A_ci": 0.005014,
+   "g_ci": 14.0144,
+   "snr": 64.42
+  },
+  {
+   "name": "Q1",
+   "A": 0.012819,
+   "g": 320.6829,
+   "A_ci": 0.005008,
+   "g_ci": 22.321,
+   "snr": 25.17
+  },
+  {
+   "name": "NO1",
+   "A": 0.011975,
+   "g": 48.9305,
+   "A_ci": 0.004998,
+   "g_ci": 23.9418,
+   "snr": 22.05
+  },
+  {
+   "name": "OO1",
+   "A": 0.008805,
+   "g": 114.7308,
+   "A_ci": 0.005008,
+   "g_ci": 32.4997,
+   "snr": 11.88
+  },
+  {
+   "name": "L2",
+   "A": 0.007628,
+   "g": 347.9646,
+   "A_ci": 0.005015,
+   "g_ci": 37.7206,
+   "snr": 8.89
+  },
+  {
+   "name": "J1",
+   "A": 0.007601,
+   "g": 61.6056,
+   "A_ci": 0.005001,
+   "g_ci": 37.7017,
+   "snr": 8.88
+  },
+  {
+   "name": "M3",
+   "A": 0.004881,
+   "g": 228.8807,
+   "A_ci": 0.001198,
+   "g_ci": 14.0623,
+   "snr": 63.75
+  },
+  {
+   "name": "EPS2",
+   "A": 0.003962,
+   "g": 312.4814,
+   "A_ci": 0.005018,
+   "g_ci": 72.5669,
+   "snr": 2.39
+  },
+  {
+   "name": "MSF",
+   "A": 0.002016,
+   "g": 203.8693,
+   "A_ci": 0.002733,
+   "g_ci": 77.3999,
+   "snr": 2.09
+  },
+  {
+   "name": "M4",
+   "A": 0.001771,
+   "g": 356.9351,
+   "A_ci": 0.000994,
+   "g_ci": 32.1709,
+   "snr": 12.21
+  },
+  {
+   "name": "2MS6",
+   "A": 0.001258,
+   "g": 355.5072,
+   "A_ci": 0.000652,
+   "g_ci": 29.6607,
+   "snr": 14.33
+  },
+  {
+   "name": "MS4",
+   "A": 0.001189,
+   "g": 25.5521,
+   "A_ci": 0.000993,
+   "g_ci": 47.9557,
+   "snr": 5.5
+  },
+  {
+   "name": "SK3",
+   "A": 0.001062,
+   "g": 154.7241,
+   "A_ci": 0.001198,
+   "g_ci": 64.6339,
+   "snr": 3.02
+  },
+  {
+   "name": "SN4",
+   "A": 0.001055,
+   "g": 124.9271,
+   "A_ci": 0.000994,
+   "g_ci": 54.008,
+   "snr": 4.33
+  },
+  {
+   "name": "2SM6",
+   "A": 0.000976,
+   "g": 53.4094,
+   "A_ci": 0.000652,
+   "g_ci": 38.2253,
+   "snr": 8.62
+  },
+  {
+   "name": "M8",
+   "A": 0.000719,
+   "g": 238.2044,
+   "A_ci": 0.000696,
+   "g_ci": 55.4628,
+   "snr": 4.1
+  },
+  {
+   "name": "3MK7",
+   "A": 0.000707,
+   "g": 91.4513,
+   "A_ci": 0.000666,
+   "g_ci": 54.1805,
+   "snr": 4.33
+  },
+  {
+   "name": "M6",
+   "A": 0.000654,
+   "g": 190.1313,
+   "A_ci": 0.000653,
+   "g_ci": 57.0042,
+   "snr": 3.86
+  }
+ ],
+ "validation": {
+  "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
+  "holdoutStart": "2026-11-19T00:00:00Z",
+  "holdoutEnd": "2026-12-18T23:00:00Z",
+  "nObs": 528,
+  "rmseM": 0.0512,
+  "maxAbsErrorM": 0.1256,
+  "varianceExplainedPct": 96.8
+ }
+}
