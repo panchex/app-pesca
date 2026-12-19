@@ -86,7 +86,7 @@ function fuv(jd: number, latDeg: number) {
 
 export interface Estacion {
   id: string; name: string; lat: number; lon: number; status: string; label?: string | null;
-  datum: { meanM: number; chartDatumOffsetM?: number | null; description?: string | null };
+  datum: { meanM: number; chartDatumOffsetM?: number | null; chartDatumSource?: string | null; description?: string | null };
   constituents: { name: string; A: number; g: number }[];
   observation?: { provider: 'ioc' | 'uhslc'; code: string };
   [k: string]: unknown;

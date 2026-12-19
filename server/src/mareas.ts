@@ -79,7 +79,7 @@ export function registrarMareas(api: FastifyInstance) {
       estacion: { id: est.id, name: est.name, lat: est.lat, lon: est.lon, status: est.status, label: est.label ?? null },
       punto: punto ?? null,
       desde: iso(desde), hasta: iso(hasta), pasoMinutos: paso,
-      cero: est.datum.chartDatumOffsetM == null ? 'nivel_medio_sin_calibrar' : 'NRS_calibrado',
+      cero: est.datum.chartDatumOffsetM == null ? 'nivel_medio_sin_calibrar' : est.datum.chartDatumSource === 'lat-calculada' ? 'LAT_calculada_aprox_NRS' : 'NRS_calibrado',
       fuente: 'armonico',
       oficial: null,
       avisoOficial: 'Sin tabla oficial del SHOA integrada: el servidor no copia ni redistribuye esas tablas.',

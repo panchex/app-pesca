@@ -1,0 +1,38 @@
+# Estaciones de marea REALES de Chile (UHSLC) y su validación contra mareógrafos (IOC).
+# Corre tools/tides/estaciones_chile.py (necesita red) y deja los JSON en data/tides/stations y el reporte
+# en docs/mareas-validacion.md, en un commit sobre la misma rama. Se corre a mano o al subir a "mareas-reales".
+name: mareas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["mareas-reales"]
+
+permissions:
+  contents: write
+
+jobs:
+  estaciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Bajar series, ajustar y validar
+        run: python3 tools/tides/estaciones_chile.py --out data/tides/stations --reporte docs/mareas-validacion.md 2>&1 | tee "$RUNNER_TEMP/mareas.log"
+      - name: Resumen
+        if: always()
+        run: |
+          [ -f docs/mareas-validacion.md ] && cat docs/mareas-validacion.md >> "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/mareas.log" docs/mareas-validacion.log 2>/dev/null || true
+      - name: Guardar en la rama
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/tides/stations docs/mareas-validacion.md docs/mareas-validacion.log
+          git commit -q -m "Mareas: estaciones reales de UHSLC y validación contra IOC [skip ci]" || exit 0
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
