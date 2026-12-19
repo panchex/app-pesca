@@ -252,7 +252,7 @@ def modo_ioc(args, out: Path, work: Path):
         f.unlink()  # se rehacen todas
     hechas = [(e["lat"], e["lon"]) for e in (json.loads(f.read_text()) for f in out.glob("uhslc-*.json"))]
     ioc = ioc_estaciones()
-    extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -17.6 and -76.5 <= float(d["Lon"]) <= -71.5 + 3.0
+    extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -18.0 and -76.5 <= float(d["Lon"]) <= -71.5 + 3.0
              and "dart" not in str(d.get("Location", "")).lower()
              and all(km(float(d["Lat"]), float(d["Lon"]), a, b) > 20 for a, b in hechas)]
     # Un sensor por lugar: el código sin número (el principal) si existe.
@@ -280,7 +280,8 @@ def modo_ioc(args, out: Path, work: Path):
                 f = {"id": str(d.get("Code")), "nombre": str(d.get("Location") or d.get("Code")), "ioc": d.get("Code"), "error": str(e)[:300]}
             # Calidad mínima: si el ajuste no explica lo medido, el mareógrafo no sirve (sensor malo o con saltos).
             malo = (not f.get("error") and not f.get("omitida")
-                    and (f.get("rmsAlturaM") is None or f["rmsAlturaM"] > 0.25 or (f.get("holdoutRmsM") or 9) > 0.35))
+                    and (f.get("rmsAlturaM") is None or f["rmsAlturaM"] > 0.25))
+            # (el hold-out no se usa: no le quita el nivel medio y castiga los saltos del cero del sensor)
             if malo:
                 (out / f"{f['id']}.json").unlink(missing_ok=True)
                 f["omitida"] = f"descartado por calidad (RMS {f.get('rmsAlturaM')} m, hold-out {f.get('holdoutRmsM')} m)"

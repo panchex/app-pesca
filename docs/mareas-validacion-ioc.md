@@ -4,8 +4,6 @@ Generado 2026-12-19 05:57 UTC. Validación: los últimos 30 días quedan fuera d
 
 | Mareógrafo | IOC | RMS altura (m) | Hora pleamar/bajamar media (min) | Máx (min) | Cero (m) | Nota |
 |---|---|---|---|---|---|---|
-| Ilo,Moquegua_PE | ilom | 0.062 | 18.7 | 60.0 | 0.57 |  |
-| Puerto Grau,Tacna_PE | pgrau |  |  |  |  | IOC con pocos datos (2108 horas) |
 | Pisagua_CL | pisa | 0.063 | 14.3 | 70.0 | 0.59 |  |
 | Iquique_CL | iqui | 0.065 | 16.1 | 70.0 | 0.59 |  |
 | Patache_CL | pata | 0.086 | 15.6 | 60.0 | 0.64 |  |
