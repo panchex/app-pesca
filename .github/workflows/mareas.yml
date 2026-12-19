@@ -1,0 +1,44 @@
+# Estaciones de marea REALES de Chile (UHSLC) y su validación contra mareógrafos (IOC).
+# Corre tools/tides/estaciones_chile.py (necesita red) y deja los JSON en data/tides/stations y el reporte
+# en docs/mareas-validacion.md, en un commit sobre la misma rama. Se corre a mano o al subir a "mareas-reales".
+name: mareas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["mareas-reales"]
+
+permissions:
+  contents: write
+
+jobs:
+  estaciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Estaciones UHSLC (series largas)
+        run: set -o pipefail; python3 tools/tides/estaciones_chile.py --modo uhslc --out data/tides/stations --reporte docs/mareas-validacion.md 2>&1 | tee "$RUNNER_TEMP/uhslc.log"
+      - name: Guardar estaciones UHSLC
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat docs/mareas-validacion.md >> "$GITHUB_STEP_SUMMARY"
+          git add data/tides/stations docs/mareas-validacion.md
+          git commit -q -m "Mareas: estaciones reales de UHSLC validadas contra IOC [skip ci]" || exit 0
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Mareógrafos IOC sin estación UHSLC cerca
+        timeout-minutes: 60
+        continue-on-error: true
+        run: set -o pipefail; python3 tools/tides/estaciones_chile.py --modo ioc --meses 7 --out data/tides/stations --reporte docs/mareas-validacion-ioc.md 2>&1 | tee "$RUNNER_TEMP/ioc.log"
+      - name: Guardar mareógrafos IOC
+        if: always()
+        run: |
+          [ -f docs/mareas-validacion-ioc.md ] && cat docs/mareas-validacion-ioc.md >> "$GITHUB_STEP_SUMMARY" && git add docs/mareas-validacion-ioc.md
+          git add data/tides/stations
+          git commit -q -m "Mareas: mareógrafos IOC de Chile [skip ci]" || exit 0
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"

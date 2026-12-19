@@ -19,7 +19,8 @@ export async function cargar() {
   let lista: Estacion[] = [];
   let origen = 'vigente';
   const b = await leerVigente<{ stations: Estacion[] }>('mareas-estaciones').catch(() => null);
-  if (b?.stations?.length) lista = b.stations;
+  // La versión vigente manda solo si trae alguna estación real; si no, las del repo (que ya tienen reales).
+  if (b?.stations?.some((e) => e.status === 'real')) lista = b.stations;
   else {
     origen = 'repo';
     const dir = join(REPO_DATA(), 'tides', 'stations');
@@ -42,7 +43,46 @@ function fecha(s: string | undefined, def: number): number {
   return t;
 }
 
+function km(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const p = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * p) / 2) ** 2 + Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin(((lon2 - lon1) * p) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+
+/** Estación real más cercana a un punto, con la etiqueta de precisión de la app (10, 30 y 80 km). */
+export function cercana(est: Iterable<Estacion>, lat: number, lon: number) {
+  const reales = [...est].filter((e) => e.status === 'real').map((e) => ({ e, d: km(lat, lon, e.lat, e.lon) })).sort((a, b) => a.d - b.d);
+  const r = reales[0];
+  if (!r) return null;
+  const precision = r.d <= 10 ? 'alta' : r.d <= 30 ? 'media' : r.d <= 80 ? 'baja' : 'muy_baja';
+  return { est: r.e, distanciaKm: Math.round(r.d * 10) / 10, precision };
+}
+
 export function registrarMareas(api: FastifyInstance) {
+  // Marea "ahora" para un punto público (la ficha web). La app calcula lo suyo en el teléfono.
+  api.get<{ Querystring: { lat?: string; lon?: string } }>('/mareas/cerca', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const lat = Number(req.query.lat), lon = Number(req.query.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return reply.code(400).send({ error: 'parametros_invalidos', detalle: 'lat y lon numéricos' });
+    const m = await cargar();
+    const c = cercana(m.est.values(), lat, lon);
+    if (!c) return reply.code(404).send({ error: 'sin_estaciones_reales' });
+    if (c.distanciaKm > 150) return reply.code(404).send({ error: 'sin_estacion_cercana', detalle: `la más cercana está a ${Math.round(c.distanciaKm)} km` });
+    const est = c.est; const h = modelo(m, est.id); const ahora = Date.now();
+    const disp = (x: number) => Math.round(alturaMostrada(est, x) * 100) / 100;
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const proximos = extremos(h, ahora, ahora + 30 * 3_600_000).slice(0, 4).map((e) => ({ t: iso(e.timeMs), alturaM: disp(e.heightM), tipo: e.type === 'HIGH' ? 'pleamar' : 'bajamar' }));
+    const v = (est as { validationObserved?: { rmsAlturaM?: number; horaMediaAbsMin?: number; fuente?: string; hasta?: string } }).validationObserved;
+    reply.header('Cache-Control', 'public, max-age=300');
+    return {
+      estacion: { id: est.id, name: est.name, lat: est.lat, lon: est.lon, fuente: (est as { source?: { name?: string } }).source?.name ?? null },
+      distanciaKm: c.distanciaKm, precision: c.precision,
+      cero: est.datum.chartDatumOffsetM == null ? 'nivel_medio_sin_calibrar' : est.datum.chartDatumSource === 'lat-calculada' ? 'LAT_calculada_aprox_NRS' : 'NRS_calibrado',
+      ahora: { t: iso(ahora), alturaM: disp(h.heightAt(ahora)), tendencia: h.rateAt(ahora) >= 0 ? 'sube' : 'baja' },
+      proximos,
+      validacion: v ? { rmsAlturaM: v.rmsAlturaM ?? null, horaMediaAbsMin: v.horaMediaAbsMin ?? null, fuente: v.fuente ?? null, hasta: v.hasta ?? null } : null,
+    };
+  });
+
   api.get('/mareas/estaciones', async () => {
     const m = await cargar();
     return { origen: m.origen, estaciones: [...m.est.values()].map((e) => ({ id: e.id, name: e.name, lat: e.lat, lon: e.lon, status: e.status, label: e.label ?? null })), puntos: [...m.puntos.values()].map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, referenceStationId: p.referenceStationId, status: p.status ?? null })) };
@@ -79,7 +119,7 @@ export function registrarMareas(api: FastifyInstance) {
       estacion: { id: est.id, name: est.name, lat: est.lat, lon: est.lon, status: est.status, label: est.label ?? null },
       punto: punto ?? null,
       desde: iso(desde), hasta: iso(hasta), pasoMinutos: paso,
-      cero: est.datum.chartDatumOffsetM == null ? 'nivel_medio_sin_calibrar' : 'NRS_calibrado',
+      cero: est.datum.chartDatumOffsetM == null ? 'nivel_medio_sin_calibrar' : est.datum.chartDatumSource === 'lat-calculada' ? 'LAT_calculada_aprox_NRS' : 'NRS_calibrado',
       fuente: 'armonico',
       oficial: null,
       avisoOficial: 'Sin tabla oficial del SHOA integrada: el servidor no copia ni redistribuye esas tablas.',

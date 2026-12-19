@@ -1,10 +1,32 @@
-// Datos reales del punto para la ficha pública: viento y oleaje de la API (Open-Meteo vía el servidor) y la luna.
+// Datos reales del punto para la ficha pública: viento y oleaje de la API (Open-Meteo vía el servidor), la marea
+// (constantes armónicas de la estación real más cercana, validadas contra el mareógrafo) y la luna.
 // Todo se valida antes de mostrarlo; si algo no llega, la ficha dice "no disponible" y no inventa nada.
 import type { WaterType } from './types';
 
 export interface Viento { kmh: number; rafagaKmh: number | null; desdeGrados: number | null }
 export interface Oleaje { alturaM: number; periodoS: number | null }
-export interface Condiciones { hora: string; viento: Viento | null; oleaje: Oleaje | null }
+export interface Extremo { t: string; alturaM: number; tipo: 'pleamar' | 'bajamar' }
+export interface Marea {
+  alturaM: number; tendencia: 'sube' | 'baja'; proximos: Extremo[];
+  estacion: string; distanciaKm: number; precision: string; ceroAprox: boolean;
+  validacion: { rmsAlturaM: number | null; horaMediaAbsMin: number | null } | null;
+}
+export interface Condiciones { hora: string; viento: Viento | null; oleaje: Oleaje | null; marea: Marea | null }
+
+function leerMarea(d: any): Marea | null {
+  const alturaM = num(d?.ahora?.alturaM, -5, 20);
+  if (alturaM === null || !Array.isArray(d?.proximos) || typeof d?.estacion?.name !== 'string') return null;
+  const proximos = d.proximos
+    .filter((e: any) => typeof e?.t === 'string' && num(e?.alturaM, -5, 20) !== null && (e.tipo === 'pleamar' || e.tipo === 'bajamar'))
+    .map((e: any) => ({ t: e.t, alturaM: e.alturaM, tipo: e.tipo }));
+  const v = d.validacion;
+  return {
+    alturaM, tendencia: d.ahora.tendencia === 'baja' ? 'baja' : 'sube', proximos,
+    estacion: d.estacion.name, distanciaKm: num(d.distanciaKm, 0, 20000) ?? 0, precision: String(d.precision ?? ''),
+    ceroAprox: d.cero === 'LAT_calculada_aprox_NRS',
+    validacion: v ? { rmsAlturaM: num(v.rmsAlturaM, 0, 10), horaMediaAbsMin: num(v.horaMediaAbsMin, 0, 600) } : null,
+  };
+}
 
 const num = (v: unknown, min: number, max: number): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
@@ -33,7 +55,11 @@ const serie = (d: any, k: string, i: number) => (Array.isArray(d?.hourly?.[k]) ?
 export async function condiciones(lat: number, lon: number, agua: WaterType): Promise<Condiciones> {
   const hoy = new Date().toISOString().slice(0, 10);
   const q = (f: string) => `/api/clima?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&desde=${hoy}&hasta=${hoy}&fuente=${f}`;
-  const [v, m] = await Promise.allSettled([json(q('viento')), agua === 'mar' ? json(q('marino')) : Promise.reject()]);
+  const [v, m, t] = await Promise.allSettled([
+    json(q('viento')),
+    agua === 'mar' ? json(q('marino')) : Promise.reject(),
+    agua === 'mar' ? json(`/api/mareas/cerca?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`) : Promise.reject(),
+  ]);
   let viento: Viento | null = null;
   let oleaje: Oleaje | null = null;
   if (v.status === 'fulfilled') {
@@ -46,7 +72,8 @@ export async function condiciones(lat: number, lon: number, agua: WaterType): Pr
     const alturaM = i >= 0 ? num(serie(m.value, 'wave_height', i), 0, 30) : null;
     if (alturaM !== null) oleaje = { alturaM, periodoS: num(serie(m.value, 'wave_period', i), 0, 40) };
   }
-  return { hora: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }), viento, oleaje };
+  const marea = t.status === 'fulfilled' ? leerMarea(t.value) : null;
+  return { hora: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }), viento, oleaje, marea };
 }
 
 const PUNTOS = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'];

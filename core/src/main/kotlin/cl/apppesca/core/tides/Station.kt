@@ -50,6 +50,8 @@ data class StationDatum(
     val meanM: Double,
     /** desplazamiento para mostrar alturas sobre NRS; null hasta calibrar contra la tabla SHOA */
     val chartDatumOffsetM: Double? = null,
+    /** de dónde sale chartDatumOffsetM: "lat-calculada" (marea más baja calculada, aprox. del NRS) o null (tabla SHOA) */
+    val chartDatumSource: String? = null,
     val description: String? = null,
 )
 
@@ -114,7 +116,11 @@ data class TideStation(
 
     /** Descripción del cero de alturas que se muestra. */
     val datumLabel: String
-        get() = if (datum.chartDatumOffsetM == null) "sobre el nivel medio (sin calibrar a NRS)" else "sobre NRS (calibrado)"
+        get() = when {
+            datum.chartDatumOffsetM == null -> "sobre el nivel medio (sin calibrar a NRS)"
+            datum.chartDatumSource == "lat-calculada" -> "sobre la marea más baja calculada (aprox. del NRS)"
+            else -> "sobre NRS (calibrado)"
+        }
 
     /** Altura de la curva (sobre el cero de la serie) a la altura que se muestra. */
     fun displayHeight(heightM: Double): Double =

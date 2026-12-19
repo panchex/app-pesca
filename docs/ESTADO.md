@@ -19,7 +19,7 @@ App de pesca para Android nativo (Kotlin + Jetpack Compose), repo público `panc
 | Mapas sin conexión por región › provincia | Hecho | 16 regiones y 56 provincias desde OpenStreetMap. En el teléfono una descarga de provincia avanzaba al 58 %; no se vio terminar |
 | Spots (privados, con sus capturas) | Hecho | Lógica con pruebas; pantallas vistas en el teléfono |
 | Capturas (foto sin GPS, Guardar sin compartir) | Hecho | Lógica y limpieza de EXIF con pruebas; cámara sin probar en teléfono |
-| Marea (motor armónico Kotlin) | Hecho | Igual a UTide en Python (< 1 mm) con datos sintéticos. **Sin constantes reales todavía** |
+| Marea (motor armónico Kotlin) | Hecho | Igual a UTide en Python (< 1 mm). Constantes reales de 6 estaciones UHSLC (2026-12-19), validadas contra mareógrafos IOC: `docs/mareas-validacion.md` |
 | Viento y oleaje (Open-Meteo) | Hecho | Con respuestas simuladas; la API real no se llamó desde las pruebas |
 | Sol, luna, normativa (gris a los 45 días) | Hecho | Con pruebas |
 | Alertas | Hecho | Motor con pruebas; avisos de WorkManager sin probar en teléfono |
@@ -34,7 +34,7 @@ App de pesca para Android nativo (Kotlin + Jetpack Compose), repo público `panc
 
 | Dato | Estado |
 |---|---|
-| Constantes de marea | SINTÉTICO, NO REAL. Falta correr el pipeline con la serie de UHSLC 684 (`docs/marea.md`) |
+| Constantes de marea | Reales: workflow `mareas` (`tools/tides/estaciones_chile.py`). Cero = marea más baja calculada (aprox. NRS, no oficial). La sintética queda solo para pruebas |
 | Normativa | EJEMPLO, NO REAL |
 | Cuerpos de agua | EJEMPLO, NO REAL |
 | Especies | 35, POR VALIDAR por el dueño, sin fotos |

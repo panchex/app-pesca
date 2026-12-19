@@ -17,7 +17,11 @@ python3 -m pytest -q tools/tests
 
 Resultado en el entorno de desarrollo (14-12-2026): motor Kotlin frente a UTide < 1 mm; frente a la verdad sintética RMS < 3 cm; extremos < 10 min y < 15 cm; M2 recuperada 2,0998 m / 115,00° (verdad 2,10 m / 115°).
 
-## Lo que te toca: serie real de UHSLC (estación 684, Puerto Montt)
+## Estaciones reales (automático)
+
+El workflow `mareas` de GitHub Actions corre `tools/tides/estaciones_chile.py`: baja las series horarias de UHSLC de Chile, ajusta constantes, calcula el cero (marea más baja en 19 años, aprox. del NRS) y las valida contra el mareógrafo IOC más cercano. Después suma los mareógrafos IOC sin estación UHSLC cerca, con sus últimos meses. Resultados en `docs/mareas-validacion.md` y `docs/mareas-validacion-ioc.md`. El servidor revisa a diario el error contra lo medido (`/mareas/validacion.json`).
+
+## Manual: serie real de UHSLC (estación 684, Puerto Montt)
 
 No pude descargar la serie desde mi entorno (el host estaba bloqueado). Pasos:
 

@@ -157,6 +157,7 @@ def main(argv=None):
         json.dump(station, f, ensure_ascii=False, indent=1)
     v = station["validation"]
     print(f"ok {args.out}: {len(station['constituents'])} constituyentes, RMSE hold-out {v.get('rmseM')} m")
+    return coef
 
 
 if __name__ == "__main__":
