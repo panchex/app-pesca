@@ -7,250 +7,258 @@
  "lon": -71.4686,
  "status": "real",
  "source": {
-  "name": "IOC Sea Level Monitoring, mareógrafo ptch Punta de Choros_CL (último año, promedios horarios)",
+  "name": "IOC Sea Level Monitoring, mareógrafo ptch Punta de Choros_CL (últimos meses, promedios de 10 min)",
   "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
   "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=ptch",
-  "seriesStart": "2026-05-23T05:00:00Z",
-  "seriesEnd": "2026-12-19T04:00:00Z",
-  "nObs": 3711
+  "seriesStart": "2026-05-23T05:25:00Z",
+  "seriesEnd": "2026-12-19T04:55:00Z",
+  "nObs": 25014
  },
  "fit": {
   "tool": "utide 0.4.0",
   "method": "ols",
   "nodal": true,
   "trend": false,
-  "fittedAt": "2026-12-19T05:21:11Z",
+  "fittedAt": "2026-12-19T05:54:24Z",
   "constitSelection": "auto",
-  "trainStart": "2026-05-23T05:00:00Z",
-  "trainEnd": "2026-11-19T04:00:00Z",
+  "trainStart": "2026-05-23T05:25:00Z",
+  "trainEnd": "2026-11-05T22:05:00Z",
   "minSNR": 2.0
  },
  "datum": {
-  "meanM": 2.306435,
-  "chartDatumOffsetM": 0.741,
+  "meanM": 2.315296,
+  "chartDatumOffsetM": 0.748,
   "description": "Alturas sobre la marea astronómica más baja calculada con estas constantes en 19 años (aprox. del NRS; no es el NRS oficial del SHOA).",
   "chartDatumSource": "lat-calculada"
  },
  "constituents": [
   {
    "name": "M2",
-   "A": 0.413381,
-   "g": 36.6091,
-   "A_ci": 0.005797,
-   "g_ci": 0.8034,
-   "snr": 19537.46
+   "A": 0.418167,
+   "g": 51.0813,
+   "A_ci": 0.006646,
+   "g_ci": 0.9104,
+   "snr": 15210.88
   },
   {
    "name": "K1",
-   "A": 0.162685,
-   "g": 33.6387,
-   "A_ci": 0.005125,
-   "g_ci": 1.8026,
-   "snr": 3871.67
+   "A": 0.155605,
+   "g": 39.4333,
+   "A_ci": 0.004891,
+   "g_ci": 1.8023,
+   "snr": 3888.83
   },
   {
    "name": "S2",
-   "A": 0.127516,
-   "g": 63.7785,
-   "A_ci": 0.0058,
-   "g_ci": 2.6031,
-   "snr": 1857.02
+   "A": 0.135805,
+   "g": 74.881,
+   "A_ci": 0.006658,
+   "g_ci": 2.7981,
+   "snr": 1598.36
   },
   {
    "name": "O1",
-   "A": 0.101134,
-   "g": 346.309,
-   "A_ci": 0.005116,
-   "g_ci": 2.9046,
-   "snr": 1501.3
+   "A": 0.100623,
+   "g": 353.529,
+   "A_ci": 0.004884,
+   "g_ci": 2.7912,
+   "snr": 1630.88
   },
   {
    "name": "N2",
-   "A": 0.089563,
-   "g": 4.3064,
-   "A_ci": 0.005809,
-   "g_ci": 3.7001,
-   "snr": 913.07
+   "A": 0.088074,
+   "g": 19.3487,
+   "A_ci": 0.006649,
+   "g_ci": 4.32,
+   "snr": 673.96
   },
   {
    "name": "MM",
-   "A": 0.025483,
-   "g": 127.454,
-   "A_ci": 0.018419,
-   "g_ci": 41.7659,
-   "snr": 7.35
+   "A": 0.030029,
+   "g": 130.4324,
+   "A_ci": 0.015679,
+   "g_ci": 30.0347,
+   "snr": 14.09
   },
   {
    "name": "MU2",
-   "A": 0.022101,
-   "g": 358.6378,
-   "A_ci": 0.005806,
-   "g_ci": 15.003,
-   "snr": 55.66
+   "A": 0.020495,
+   "g": 8.7483,
+   "A_ci": 0.00665,
+   "g_ci": 18.5641,
+   "snr": 36.5
   },
   {
    "name": "Q1",
-   "A": 0.01831,
-   "g": 329.5781,
-   "A_ci": 0.005124,
-   "g_ci": 16.0174,
-   "snr": 49.05
+   "A": 0.018081,
+   "g": 332.8853,
+   "A_ci": 0.00489,
+   "g_ci": 15.5125,
+   "snr": 52.52
   },
   {
    "name": "MSF",
-   "A": 0.015546,
-   "g": 114.5036,
-   "A_ci": 0.018497,
-   "g_ci": 68.1759,
-   "snr": 2.71
+   "A": 0.012265,
+   "g": 100.5916,
+   "A_ci": 0.015702,
+   "g_ci": 73.4287,
+   "snr": 2.34
   },
   {
    "name": "L2",
-   "A": 0.012353,
-   "g": 14.5062,
-   "A_ci": 0.005797,
-   "g_ci": 26.8812,
-   "snr": 17.44
-  },
-  {
-   "name": "NO1",
-   "A": 0.008339,
-   "g": 356.0706,
-   "A_ci": 0.005117,
-   "g_ci": 35.217,
-   "snr": 10.2
+   "A": 0.010747,
+   "g": 28.2591,
+   "A_ci": 0.006645,
+   "g_ci": 35.4299,
+   "snr": 10.05
   },
   {
    "name": "J1",
-   "A": 0.008134,
-   "g": 63.9586,
-   "A_ci": 0.005129,
-   "g_ci": 36.0235,
-   "snr": 9.66
+   "A": 0.00872,
+   "g": 76.5666,
+   "A_ci": 0.0049,
+   "g_ci": 32.1038,
+   "snr": 12.17
+  },
+  {
+   "name": "NO1",
+   "A": 0.007763,
+   "g": 9.9814,
+   "A_ci": 0.004893,
+   "g_ci": 36.1093,
+   "snr": 9.67
   },
   {
    "name": "OO1",
-   "A": 0.005644,
-   "g": 115.8051,
-   "A_ci": 0.00513,
-   "g_ci": 51.9059,
-   "snr": 4.65
-  },
-  {
-   "name": "EPS2",
-   "A": 0.004855,
-   "g": 287.6779,
-   "A_ci": 0.005792,
-   "g_ci": 68.461,
-   "snr": 2.7
+   "A": 0.00663,
+   "g": 123.9733,
+   "A_ci": 0.004898,
+   "g_ci": 42.2407,
+   "snr": 7.04
   },
   {
    "name": "M3",
-   "A": 0.004509,
-   "g": 224.8223,
-   "A_ci": 0.001207,
-   "g_ci": 15.3393,
-   "snr": 53.6
-  },
-  {
-   "name": "ETA2",
-   "A": 0.004292,
-   "g": 101.1758,
-   "A_ci": 0.005796,
-   "g_ci": 77.3782,
-   "snr": 2.11
+   "A": 0.005194,
+   "g": 246.2898,
+   "A_ci": 0.000838,
+   "g_ci": 9.2552,
+   "snr": 147.44
   },
   {
    "name": "M4",
-   "A": 0.002787,
-   "g": 324.4673,
-   "A_ci": 0.001,
-   "g_ci": 20.5586,
-   "snr": 29.83
+   "A": 0.002482,
+   "g": 8.7748,
+   "A_ci": 0.00069,
+   "g_ci": 15.9435,
+   "snr": 49.75
   },
   {
    "name": "MN4",
-   "A": 0.001903,
-   "g": 264.271,
-   "A_ci": 0.001001,
-   "g_ci": 30.0776,
-   "snr": 13.87
-  },
-  {
-   "name": "2MK5",
-   "A": 0.001198,
-   "g": 164.4057,
-   "A_ci": 0.000973,
-   "g_ci": 46.4949,
-   "snr": 5.83
-  },
-  {
-   "name": "2MS6",
-   "A": 0.001147,
-   "g": 299.0939,
-   "A_ci": 0.001162,
-   "g_ci": 58.1357,
-   "snr": 3.74
-  },
-  {
-   "name": "MK3",
-   "A": 0.001073,
-   "g": 103.3391,
-   "A_ci": 0.001207,
-   "g_ci": 64.4612,
-   "snr": 3.04
-  },
-  {
-   "name": "MS4",
-   "A": 0.00106,
-   "g": 43.2133,
-   "A_ci": 0.001,
-   "g_ci": 54.0603,
-   "snr": 4.32
+   "A": 0.001732,
+   "g": 273.9764,
+   "A_ci": 0.000691,
+   "g_ci": 22.8013,
+   "snr": 24.14
   },
   {
    "name": "SK3",
-   "A": 0.001005,
-   "g": 162.4729,
-   "A_ci": 0.001206,
-   "g_ci": 68.8841,
-   "snr": 2.67
+   "A": 0.001505,
+   "g": 209.9291,
+   "A_ci": 0.000838,
+   "g_ci": 31.963,
+   "snr": 12.38
+  },
+  {
+   "name": "2SK5",
+   "A": 0.001241,
+   "g": 219.7073,
+   "A_ci": 0.000598,
+   "g_ci": 27.5974,
+   "snr": 16.56
+  },
+  {
+   "name": "MK3",
+   "A": 0.000855,
+   "g": 121.4209,
+   "A_ci": 0.000838,
+   "g_ci": 56.2705,
+   "snr": 4.0
+  },
+  {
+   "name": "S4",
+   "A": 0.000694,
+   "g": 237.7249,
+   "A_ci": 0.000691,
+   "g_ci": 56.9828,
+   "snr": 3.88
+  },
+  {
+   "name": "MS4",
+   "A": 0.000666,
+   "g": 56.6669,
+   "A_ci": 0.00069,
+   "g_ci": 59.3968,
+   "snr": 3.57
+  },
+  {
+   "name": "2MS6",
+   "A": 0.000649,
+   "g": 57.2733,
+   "A_ci": 0.0005,
+   "g_ci": 44.171,
+   "snr": 6.46
   },
   {
    "name": "2SM6",
-   "A": 0.000897,
-   "g": 66.0878,
-   "A_ci": 0.001162,
-   "g_ci": 74.3465,
-   "snr": 2.29
+   "A": 0.000637,
+   "g": 153.4358,
+   "A_ci": 0.0005,
+   "g_ci": 44.9913,
+   "snr": 6.24
   },
   {
    "name": "3MK7",
-   "A": 0.000813,
-   "g": 21.2567,
-   "A_ci": 0.001061,
-   "g_ci": 74.8238,
-   "snr": 2.26
+   "A": 0.000633,
+   "g": 154.8822,
+   "A_ci": 0.000496,
+   "g_ci": 44.9448,
+   "snr": 6.26
+  },
+  {
+   "name": "M6",
+   "A": 0.000516,
+   "g": 297.6191,
+   "A_ci": 0.0005,
+   "g_ci": 55.5694,
+   "snr": 4.09
+  },
+  {
+   "name": "2MK5",
+   "A": 0.000509,
+   "g": 204.003,
+   "A_ci": 0.000598,
+   "g_ci": 67.2233,
+   "snr": 2.79
   }
  ],
  "validation": {
   "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
-  "holdoutStart": "2026-11-23T07:00:00Z",
-  "holdoutEnd": "2026-12-19T04:00:00Z",
-  "nObs": 595,
-  "rmseM": 0.0904,
-  "maxAbsErrorM": 0.2657,
-  "varianceExplainedPct": 95.67
+  "holdoutStart": "2026-11-23T07:05:00Z",
+  "holdoutEnd": "2026-12-19T04:55:00Z",
+  "nObs": 3435,
+  "rmseM": 0.0885,
+  "maxAbsErrorM": 0.2676,
+  "varianceExplainedPct": 95.27
  },
  "validationObserved": {
-  "desde": "2026-11-23T07:00Z",
-  "hasta": "2026-12-19T05:10Z",
-  "rmsAlturaM": 0.095,
-  "maxAlturaM": 0.273,
-  "extremos": 96,
-  "horaMediaAbsMin": 28.5,
-  "horaMaxAbsMin": 100.0,
-  "alturaExtremoMediaAbsM": 0.06,
+  "desde": "2026-11-23T07:05Z",
+  "hasta": "2026-12-19T05:45Z",
+  "rmsAlturaM": 0.076,
+  "maxAlturaM": 0.222,
+  "extremos": 98,
+  "horaMediaAbsMin": 17.1,
+  "horaMaxAbsMin": 80.0,
+  "alturaExtremoMediaAbsM": 0.063,
   "fuente": "IOC Sea Level Monitoring (30 días fuera del ajuste)",
   "codigo": "ptch",
   "distanciaKm": 0

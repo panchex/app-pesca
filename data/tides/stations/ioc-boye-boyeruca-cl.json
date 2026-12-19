@@ -7,258 +7,242 @@
  "lon": -72.0579,
  "status": "real",
  "source": {
-  "name": "IOC Sea Level Monitoring, mareógrafo boye Boyeruca_CL (último año, promedios horarios)",
+  "name": "IOC Sea Level Monitoring, mareógrafo boye Boyeruca_CL (últimos meses, promedios de 10 min)",
   "citation": "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
   "url": "https://www.ioc-sealevelmonitoring.org/station.php?code=boye",
-  "seriesStart": "2026-05-23T04:00:00Z",
-  "seriesEnd": "2026-12-19T04:00:00Z",
-  "nObs": 4597
+  "seriesStart": "2026-05-23T05:35:00Z",
+  "seriesEnd": "2026-12-19T05:05:00Z",
+  "nObs": 26553
  },
  "fit": {
   "tool": "utide 0.4.0",
   "method": "ols",
   "nodal": true,
   "trend": false,
-  "fittedAt": "2026-12-19T04:35:32Z",
+  "fittedAt": "2026-12-19T05:40:59Z",
   "constitSelection": "auto",
-  "trainStart": "2026-05-23T04:00:00Z",
-  "trainEnd": "2026-11-19T04:00:00Z",
+  "trainStart": "2026-05-23T05:35:00Z",
+  "trainEnd": "2026-11-05T21:45:00Z",
   "minSNR": 2.0
  },
  "datum": {
-  "meanM": 1.049075,
-  "chartDatumOffsetM": 0.731,
+  "meanM": 1.048222,
+  "chartDatumOffsetM": 0.741,
   "description": "Alturas sobre la marea astronómica más baja calculada con estas constantes en 19 años (aprox. del NRS; no es el NRS oficial del SHOA).",
   "chartDatumSource": "lat-calculada"
  },
  "constituents": [
   {
    "name": "M2",
-   "A": 0.412106,
-   "g": 52.9154,
-   "A_ci": 0.007585,
-   "g_ci": 1.0541,
-   "snr": 11338.76
+   "A": 0.416834,
+   "g": 67.4698,
+   "A_ci": 0.007748,
+   "g_ci": 1.0633,
+   "snr": 11118.36
   },
   {
    "name": "K1",
-   "A": 0.146638,
-   "g": 39.264,
-   "A_ci": 0.005081,
-   "g_ci": 1.9852,
-   "snr": 3199.92
+   "A": 0.147117,
+   "g": 46.7371,
+   "A_ci": 0.005184,
+   "g_ci": 2.0187,
+   "snr": 3094.3
   },
   {
    "name": "S2",
-   "A": 0.142776,
-   "g": 72.6679,
-   "A_ci": 0.007586,
-   "g_ci": 3.0422,
-   "snr": 1360.78
+   "A": 0.143691,
+   "g": 87.5074,
+   "A_ci": 0.007752,
+   "g_ci": 3.0829,
+   "snr": 1319.85
   },
   {
    "name": "O1",
-   "A": 0.100694,
-   "g": 353.1529,
-   "A_ci": 0.005079,
-   "g_ci": 2.8923,
-   "snr": 1510.15
+   "A": 0.101501,
+   "g": 359.9708,
+   "A_ci": 0.005174,
+   "g_ci": 2.9315,
+   "snr": 1478.66
   },
   {
    "name": "N2",
-   "A": 0.091081,
-   "g": 21.6062,
-   "A_ci": 0.00759,
-   "g_ci": 4.7664,
-   "snr": 553.19
+   "A": 0.091838,
+   "g": 35.7987,
+   "A_ci": 0.007744,
+   "g_ci": 4.8289,
+   "snr": 540.33
   },
   {
    "name": "Q1",
-   "A": 0.02069,
-   "g": 335.8499,
-   "A_ci": 0.00508,
-   "g_ci": 14.0724,
-   "snr": 63.72
+   "A": 0.020975,
+   "g": 343.3994,
+   "A_ci": 0.00518,
+   "g_ci": 14.1682,
+   "snr": 62.99
   },
   {
    "name": "MU2",
-   "A": 0.019509,
-   "g": 11.7628,
-   "A_ci": 0.007584,
-   "g_ci": 22.2706,
-   "snr": 25.42
+   "A": 0.020521,
+   "g": 22.506,
+   "A_ci": 0.007741,
+   "g_ci": 21.6182,
+   "snr": 27.0
   },
   {
    "name": "L2",
-   "A": 0.014417,
-   "g": 28.0237,
-   "A_ci": 0.007583,
-   "g_ci": 30.1385,
-   "snr": 13.89
+   "A": 0.0139,
+   "g": 38.9969,
+   "A_ci": 0.007744,
+   "g_ci": 31.9044,
+   "snr": 12.38
   },
   {
    "name": "J1",
-   "A": 0.007849,
-   "g": 103.4849,
-   "A_ci": 0.005079,
-   "g_ci": 37.0993,
-   "snr": 9.17
+   "A": 0.007262,
+   "g": 113.4123,
+   "A_ci": 0.005182,
+   "g_ci": 40.9012,
+   "snr": 7.54
   },
   {
    "name": "NO1",
-   "A": 0.007515,
-   "g": 24.2845,
-   "A_ci": 0.005078,
-   "g_ci": 38.7624,
-   "snr": 8.41
+   "A": 0.006992,
+   "g": 26.8067,
+   "A_ci": 0.005179,
+   "g_ci": 42.5104,
+   "snr": 7.0
   },
   {
    "name": "OO1",
-   "A": 0.004448,
-   "g": 123.6292,
-   "A_ci": 0.00508,
-   "g_ci": 65.4619,
-   "snr": 2.94
+   "A": 0.004161,
+   "g": 137.3605,
+   "A_ci": 0.005183,
+   "g_ci": 71.3829,
+   "snr": 2.48
   },
   {
    "name": "M4",
-   "A": 0.003994,
-   "g": 34.7131,
-   "A_ci": 0.001557,
-   "g_ci": 22.3286,
-   "snr": 25.29
-  },
-  {
-   "name": "MK3",
-   "A": 0.002491,
-   "g": 83.9739,
-   "A_ci": 0.001241,
-   "g_ci": 28.5567,
-   "snr": 15.47
+   "A": 0.00407,
+   "g": 56.8864,
+   "A_ci": 0.001795,
+   "g_ci": 25.2825,
+   "snr": 19.75
   },
   {
    "name": "SK3",
-   "A": 0.002239,
-   "g": 165.908,
-   "A_ci": 0.001241,
-   "g_ci": 31.7757,
-   "snr": 12.51
+   "A": 0.002741,
+   "g": 202.1626,
+   "A_ci": 0.001084,
+   "g_ci": 22.6643,
+   "snr": 24.58
+  },
+  {
+   "name": "MK3",
+   "A": 0.002123,
+   "g": 108.9649,
+   "A_ci": 0.001084,
+   "g_ci": 29.2639,
+   "snr": 14.74
   },
   {
    "name": "MS4",
-   "A": 0.002145,
-   "g": 125.3604,
-   "A_ci": 0.001557,
-   "g_ci": 41.5867,
-   "snr": 7.29
-  },
-  {
-   "name": "2SK5",
-   "A": 0.001278,
-   "g": 187.1521,
-   "A_ci": 0.000466,
-   "g_ci": 20.8998,
-   "snr": 28.86
-  },
-  {
-   "name": "MO3",
-   "A": 0.00127,
-   "g": 343.3409,
-   "A_ci": 0.001241,
-   "g_ci": 56.0232,
-   "snr": 4.02
+   "A": 0.001931,
+   "g": 152.2971,
+   "A_ci": 0.001796,
+   "g_ci": 53.2905,
+   "snr": 4.44
   },
   {
    "name": "SN4",
-   "A": 0.00126,
-   "g": 167.3955,
-   "A_ci": 0.001556,
-   "g_ci": 70.8239,
-   "snr": 2.52
+   "A": 0.001661,
+   "g": 196.8583,
+   "A_ci": 0.001795,
+   "g_ci": 61.9432,
+   "snr": 3.29
   },
   {
-   "name": "M3",
-   "A": 0.001207,
-   "g": 247.7738,
-   "A_ci": 0.001241,
-   "g_ci": 58.9444,
-   "snr": 3.63
+   "name": "2SK5",
+   "A": 0.001393,
+   "g": 230.5889,
+   "A_ci": 0.000551,
+   "g_ci": 22.6845,
+   "snr": 24.51
+  },
+  {
+   "name": "MO3",
+   "A": 0.000986,
+   "g": 23.2755,
+   "A_ci": 0.001084,
+   "g_ci": 62.9626,
+   "snr": 3.18
   },
   {
    "name": "2MS6",
-   "A": 0.000852,
-   "g": 76.9881,
-   "A_ci": 0.000433,
-   "g_ci": 29.0991,
-   "snr": 14.9
+   "A": 0.000955,
+   "g": 120.7343,
+   "A_ci": 0.000541,
+   "g_ci": 32.4409,
+   "snr": 11.97
   },
   {
    "name": "2SM6",
-   "A": 0.000829,
-   "g": 193.2486,
-   "A_ci": 0.000433,
-   "g_ci": 29.909,
-   "snr": 14.1
+   "A": 0.000872,
+   "g": 239.8795,
+   "A_ci": 0.000541,
+   "g_ci": 35.5425,
+   "snr": 9.98
   },
   {
-   "name": "3MK7",
-   "A": 0.000698,
-   "g": 337.0535,
-   "A_ci": 0.000526,
-   "g_ci": 43.1076,
-   "snr": 6.78
+   "name": "M3",
+   "A": 0.000786,
+   "g": 278.3157,
+   "A_ci": 0.001085,
+   "g_ci": 78.9881,
+   "snr": 2.02
   },
   {
    "name": "2MK5",
-   "A": 0.000634,
-   "g": 91.5981,
-   "A_ci": 0.000466,
-   "g_ci": 42.156,
-   "snr": 7.11
+   "A": 0.000539,
+   "g": 106.0459,
+   "A_ci": 0.000552,
+   "g_ci": 58.5977,
+   "snr": 3.67
+  },
+  {
+   "name": "3MK7",
+   "A": 0.00045,
+   "g": 92.0656,
+   "A_ci": 0.000502,
+   "g_ci": 63.9813,
+   "snr": 3.08
   },
   {
    "name": "2MN6",
-   "A": 0.000428,
-   "g": 331.0418,
-   "A_ci": 0.000433,
-   "g_ci": 57.9695,
-   "snr": 3.75
-  },
-  {
-   "name": "M8",
-   "A": 0.00039,
-   "g": 206.3105,
-   "A_ci": 0.000428,
-   "g_ci": 62.759,
-   "snr": 3.2
-  },
-  {
-   "name": "M6",
-   "A": 0.000324,
-   "g": 44.6671,
-   "A_ci": 0.000433,
-   "g_ci": 76.6334,
-   "snr": 2.15
+   "A": 0.000434,
+   "g": 65.1606,
+   "A_ci": 0.000541,
+   "g_ci": 71.3546,
+   "snr": 2.47
   }
  ],
  "validation": {
   "method": "hold-out: ajuste sin el último tramo y error contra ese tramo (incluye efecto meteorológico)",
-  "holdoutStart": "2026-11-23T07:00:00Z",
-  "holdoutEnd": "2026-12-19T04:00:00Z",
-  "nObs": 614,
-  "rmseM": 0.1301,
-  "maxAbsErrorM": 0.3786,
-  "varianceExplainedPct": 87.66
+  "holdoutStart": "2026-11-23T07:05:00Z",
+  "holdoutEnd": "2026-12-19T05:05:00Z",
+  "nObs": 3616,
+  "rmseM": 0.13,
+  "maxAbsErrorM": 0.4342,
+  "varianceExplainedPct": 87.94
  },
  "validationObserved": {
-  "desde": "2026-11-23T07:00Z",
-  "hasta": "2026-12-19T04:30Z",
-  "rmsAlturaM": 0.144,
-  "maxAlturaM": 0.406,
+  "desde": "2026-11-23T07:05Z",
+  "hasta": "2026-12-19T05:35Z",
+  "rmsAlturaM": 0.129,
+  "maxAlturaM": 0.446,
   "extremos": 99,
-  "horaMediaAbsMin": 28.3,
-  "horaMaxAbsMin": 80.0,
-  "alturaExtremoMediaAbsM": 0.106,
+  "horaMediaAbsMin": 15.2,
+  "horaMaxAbsMin": 70.0,
+  "alturaExtremoMediaAbsM": 0.107,
   "fuente": "IOC Sea Level Monitoring (30 días fuera del ajuste)",
   "codigo": "boye",
   "distanciaKm": 0
