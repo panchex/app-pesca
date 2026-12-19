@@ -22,7 +22,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r tools/requirements.txt
       - name: Bajar series, ajustar y validar
-        run: python3 tools/tides/estaciones_chile.py --out data/tides/stations --reporte docs/mareas-validacion.md 2>&1 | tee "$RUNNER_TEMP/mareas.log"
+        run: set -o pipefail; python3 tools/tides/estaciones_chile.py --out data/tides/stations --reporte docs/mareas-validacion.md 2>&1 | tee "$RUNNER_TEMP/mareas.log"
       - name: Resumen
         if: always()
         run: |
@@ -33,6 +33,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f docs/mareas-validacion.md ] || exit 0
           git add data/tides/stations docs/mareas-validacion.md
           git commit -q -m "Mareas: estaciones reales de UHSLC y validación contra IOC [skip ci]" || exit 0
           git push -q origin "HEAD:${GITHUB_REF_NAME}"

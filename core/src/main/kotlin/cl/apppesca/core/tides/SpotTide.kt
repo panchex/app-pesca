@@ -31,10 +31,13 @@ sealed interface SpotTideResult {
 
 /** Marea para un spot: elige la estación o punto secundario más cercano, aplica desfases y etiqueta la precisión. */
 class SpotTideResolver(
-    private val stations: List<TideStation>,
+    allStations: List<TideStation>,
     private val secondaries: List<SecondaryPoint> = emptyList(),
     private val thresholds: PrecisionThresholds = PrecisionThresholds(),
 ) {
+    /** Si hay estaciones reales, la sintética o de ejemplo no se usa nunca (quedaría más cerca de algún spot). */
+    private val stations: List<TideStation> =
+        allStations.filter { it.status == DataStatus.REAL }.ifEmpty { allStations }
     private val models = HashMap<String, HarmonicModel>()
 
     @Synchronized

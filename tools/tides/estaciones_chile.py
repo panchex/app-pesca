@@ -39,10 +39,18 @@ CITA = ("Caldwell, P. C., M. A. Merrifield, P. R. Thompson (2015), Sea level mea
         "doi:10.7289/V5V40S7W")
 
 
-def bajar(url: str, timeout: int = 180) -> bytes:
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def bajar(url: str, timeout: int = 180, intentos: int = 4) -> bytes:
+    import time
+    for k in range(intentos):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception:
+            if k == intentos - 1:
+                raise
+            time.sleep(20 * (k + 1))
+    raise RuntimeError("inalcanzable")
 
 
 def erddap_csv(query: str) -> pd.DataFrame:
