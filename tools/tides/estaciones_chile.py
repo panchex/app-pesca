@@ -57,7 +57,7 @@ def lon180(x: float) -> float:
 def estaciones_uhslc() -> pd.DataFrame:
     df = erddap_csv("station_name,uhslc_id,latitude,longitude&distinct()")
     df["longitude"] = df["longitude"].map(lon180)
-    chile = df[(df.latitude.between(-56.5, -17.0)) & (df.longitude.between(-80.0, -66.0))]
+    chile = df[(df.latitude.between(-56.5, -17.6)) & (df.longitude.between(-80.0, -68.5))]
     # Isla de Pascua y Juan Fernández quedan fuera por longitud; las de la costa continental entran.
     return chile.drop_duplicates("uhslc_id").sort_values("latitude", ascending=False)
 
@@ -81,8 +81,8 @@ def km(lat1, lon1, lat2, lon2) -> float:
     return 12742 * math.asin(math.sqrt(a))
 
 
-def ioc_observado(code: str, dias: int = 30) -> pd.Series:
-    fin = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+def ioc_observado(code: str, dias: int = 30, fin: dt.datetime | None = None) -> pd.Series:
+    fin = fin or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     ini = fin - dt.timedelta(days=dias)
     f = lambda t: t.strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
     q = urllib.parse.urlencode({"query": "data", "code": code, "timestart": f(ini), "timestop": f(fin), "format": "json"})
@@ -176,6 +176,61 @@ def coef_de_json(plantilla, est: dict):
     return c
 
 
+def ioc_anual(code: str, meses: int = 13) -> pd.Series:
+    """Hasta un año de lo medido por un mareógrafo IOC (pedidos de 30 días), en promedios horarios."""
+    fin = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    partes = []
+    for k in range(meses):
+        try:
+            partes.append(ioc_observado(code, 30, fin - dt.timedelta(days=30 * k)))
+        except Exception as e:
+            print(f"  {code}: tramo {k} sin datos ({e})", flush=True)
+    if not partes:
+        return pd.Series(dtype=float)
+    s = pd.concat(partes).sort_index()
+    s = s[~s.index.duplicated()]
+    return s.resample("1h").mean()
+
+
+def estacion_ioc(d: dict, out: Path, work: Path, s: pd.Series) -> dict:
+    code = d.get("Code") or d.get("code")
+    nombre = str(d.get("Location") or d.get("location") or code).strip()
+    lat, lon = float(d["Lat"]), float(d["Lon"])
+    sid = f"ioc-{slug(code)}-{slug(nombre)}"[:60].strip("-")
+    fila = {"id": sid, "nombre": nombre, "uhslc": "", "ioc": code, "lat": round(lat, 4), "lon": round(lon, 4)}
+    ok = s.dropna()
+    if len(ok) < 24 * 120:
+        fila["omitida"] = f"IOC con pocos datos ({len(ok)} horas en un año)"; return fila
+    csv = work / f"ioc-{code}.csv"
+    pd.DataFrame({"time": s.index, "height_m": s.values}).to_csv(csv, index=False)
+    destino = out / f"{sid}.json"
+    coef = fit_harmonics.main([
+        "--input", str(csv), "--format", "generic-csv", "--station-id", sid,
+        "--name", f"{nombre} (IOC {code})", "--lat", str(round(lat, 4)), "--lon", str(round(lon, 4)),
+        "--status", "real", "--source-name", f"IOC Sea Level Monitoring, mareógrafo {code} {nombre} (último año, promedios horarios)",
+        "--source-url", f"https://www.ioc-sealevelmonitoring.org/station.php?code={code}",
+        "--citation", "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
+        "--years", "1.1", "--holdout-days", "30", "--out", str(destino),
+    ])
+    est = json.loads(destino.read_text())
+    nombres = [c["name"] for c in est["constituents"]]
+    lat_m = lat_calculada(coef, nombres)
+    est["datum"].update({"chartDatumOffsetM": round(-lat_m, 3), "chartDatumSource": "lat-calculada",
+                         "description": "Alturas sobre la marea astronómica más baja calculada con estas constantes en 19 años (aprox. del NRS; no es el NRS oficial del SHOA)."})
+    fila["ceroM"] = round(-lat_m, 2)
+    fila["holdoutRmsM"] = est.get("validation", {}).get("rmseM")
+    # Validación: los últimos 30 días quedaron fuera del ajuste (hold-out).
+    obs = ioc_observado(code)
+    v = validar(coef, nombres, obs)
+    if v:
+        v.update({"fuente": "IOC Sea Level Monitoring (30 días fuera del ajuste)", "codigo": code, "distanciaKm": 0})
+        est["validationObserved"] = v
+        fila.update(v)
+    est["observation"] = {"provider": "ioc", "code": code}
+    destino.write_text(json.dumps(est, ensure_ascii=False, indent=1))
+    return fila
+
+
 def slug(s: str) -> str:
     import unicodedata
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
@@ -264,6 +319,30 @@ def main(argv=None):
         except Exception as e:
             fila["error"] = str(e)[:300]; print(sid, "ERROR", e, flush=True)
         filas.append(fila)
+
+    # Mareógrafos IOC de Chile sin estación UHSLC a menos de 20 km: constantes con su último año de datos.
+    if not args.solo:
+        hechas = [(f["lat"], f["lon"]) for f in filas if not f.get("omitida") and not f.get("error")]
+        extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -17.6 and -76.5 <= float(d["Lon"]) <= -68.5
+                 and all(km(float(d["Lat"]), float(d["Lon"]), a, b) > 20 for a, b in hechas)]
+        print(f"IOC Chile sin UHSLC cerca: {len(extra)}", flush=True)
+        from concurrent.futures import ThreadPoolExecutor
+        def bajar_uno(d):
+            try:
+                return d, ioc_anual(d.get("Code") or d.get("code")), None
+            except Exception as e:
+                return d, None, e
+        # Las descargas van en paralelo; los ajustes, de a uno.
+        with ThreadPoolExecutor(4) as ex:
+            for d, serie, err in ex.map(bajar_uno, extra):
+                try:
+                    if err:
+                        raise err
+                    f = estacion_ioc(d, out, work, serie)
+                except Exception as e:
+                    f = {"id": str(d.get("Code")), "nombre": str(d.get("Location") or d.get("Code")), "uhslc": "", "ioc": d.get("Code"), "error": str(e)[:300]}
+                print(f.get("id"), json.dumps(f, ensure_ascii=False), flush=True)
+                filas.append(f)
 
     rep = Path(args.reporte); rep.parent.mkdir(parents=True, exist_ok=True)
     (work / "resumen.json").write_text(json.dumps(filas, ensure_ascii=False, indent=1))
