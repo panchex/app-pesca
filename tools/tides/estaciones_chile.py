@@ -94,7 +94,7 @@ def ioc_observado(code: str, dias: int = 30, fin: dt.datetime | None = None) -> 
     ini = fin - dt.timedelta(days=dias)
     f = lambda t: t.strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
     q = urllib.parse.urlencode({"query": "data", "code": code, "timestart": f(ini), "timestop": f(fin), "format": "json"})
-    filas = json.loads(bajar(f"{IOC}?{q}"))
+    filas = json.loads(bajar(f"{IOC}?{q}", timeout=90, intentos=2))
     if not filas:
         return pd.Series(dtype=float)
     df = pd.DataFrame(filas)
@@ -184,7 +184,7 @@ def coef_de_json(plantilla, est: dict):
     return c
 
 
-def ioc_anual(code: str, meses: int = 13) -> pd.Series:
+def ioc_anual(code: str, meses: int = 7) -> pd.Series:
     """Hasta un año de lo medido por un mareógrafo IOC (pedidos de 30 días), en promedios horarios."""
     fin = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
     partes = []
@@ -218,7 +218,7 @@ def estacion_ioc(d: dict, out: Path, work: Path, s: pd.Series) -> dict:
         "--status", "real", "--source-name", f"IOC Sea Level Monitoring, mareógrafo {code} {nombre} (último año, promedios horarios)",
         "--source-url", f"https://www.ioc-sealevelmonitoring.org/station.php?code={code}",
         "--citation", "Flanders Marine Institute (VLIZ); Intergovernmental Oceanographic Commission (IOC) (2026): Sea level station monitoring facility. doi:10.14284/482",
-        "--years", "1.1", "--holdout-days", "30", "--out", str(destino),
+        "--years", "1.2", "--holdout-days", "30", "--out", str(destino),
     ])
     est = json.loads(destino.read_text())
     nombres = [c["name"] for c in est["constituents"]]
@@ -245,16 +245,56 @@ def slug(s: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in s).strip("-").replace("--", "-")
 
 
+def modo_ioc(args, out: Path, work: Path):
+    hechas = [(e["lat"], e["lon"]) for e in (json.loads(f.read_text()) for f in out.glob("uhslc-*.json"))]
+    ioc = ioc_estaciones()
+    extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -17.6 and -76.5 <= float(d["Lon"]) <= -68.5
+             and all(km(float(d["Lat"]), float(d["Lon"]), a, b) > 20 for a, b in hechas)]
+    print(f"IOC Chile sin UHSLC cerca: {len(extra)}", flush=True)
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bajar_uno(d):
+        try:
+            return d, ioc_anual(d.get("Code") or d.get("code"), args.meses), None
+        except Exception as e:
+            return d, None, e
+    filas = []
+    # Las descargas van en paralelo; los ajustes, de a uno.
+    with ThreadPoolExecutor(6) as ex:
+        for d, serie, err in ex.map(bajar_uno, extra):
+            try:
+                if err:
+                    raise err
+                f = estacion_ioc(d, out, work, serie)
+            except Exception as e:
+                f = {"id": str(d.get("Code")), "nombre": str(d.get("Location") or d.get("Code")), "ioc": d.get("Code"), "error": str(e)[:300]}
+            print(f.get("id"), json.dumps(f, ensure_ascii=False), flush=True)
+            filas.append(f)
+    lineas = ["# Mareas: mareógrafos IOC de Chile (constantes con sus últimos meses)", "",
+              f"Generado {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC. Validación: los últimos 30 días quedan fuera del ajuste.", "",
+              "| Mareógrafo | IOC | RMS altura (m) | Hora pleamar/bajamar media (min) | Máx (min) | Cero (m) | Nota |", "|---|---|---|---|---|---|---|"]
+    for f in sorted(filas, key=lambda f: -(f.get("lat") or 0)):
+        lineas.append(f"| {f['nombre']} | {f.get('ioc', '')} | {f.get('rmsAlturaM', '')} | {f.get('horaMediaAbsMin', '')} | "
+                      f"{f.get('horaMaxAbsMin', '')} | {f.get('ceroM', '')} | {f.get('omitida') or f.get('error') or ''} |")
+    rep = Path(args.reporte); rep.parent.mkdir(parents=True, exist_ok=True); rep.write_text("\n".join(lineas) + "\n")
+    print("\n".join(lineas))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", default="data/tides/stations")
     p.add_argument("--reporte", default="docs/mareas-validacion.md")
     p.add_argument("--work", default="/tmp/mareas")
     p.add_argument("--solo", default="", help="ids UHSLC separados por coma (vacío = todas las de Chile)")
+    p.add_argument("--modo", default="uhslc", choices=["uhslc", "ioc"],
+                   help="uhslc: estaciones de UHSLC; ioc: mareógrafos IOC sin estación UHSLC a menos de 20 km")
+    p.add_argument("--meses", type=int, default=7, help="modo ioc: meses de datos por mareógrafo")
     args = p.parse_args(argv)
     out, work = Path(args.out), Path(args.work)
     out.mkdir(parents=True, exist_ok=True); work.mkdir(parents=True, exist_ok=True)
 
+    if args.modo == "ioc":
+        return modo_ioc(args, out, work)
     lista = estaciones_uhslc()
     if args.solo:
         lista = lista[lista.uhslc_id.isin([int(x) for x in args.solo.split(",")])]
@@ -327,30 +367,6 @@ def main(argv=None):
         except Exception as e:
             fila["error"] = str(e)[:300]; print(sid, "ERROR", e, flush=True)
         filas.append(fila)
-
-    # Mareógrafos IOC de Chile sin estación UHSLC a menos de 20 km: constantes con su último año de datos.
-    if not args.solo:
-        hechas = [(f["lat"], f["lon"]) for f in filas if not f.get("omitida") and not f.get("error")]
-        extra = [d for d in ioc if -56.5 <= float(d["Lat"]) <= -17.6 and -76.5 <= float(d["Lon"]) <= -68.5
-                 and all(km(float(d["Lat"]), float(d["Lon"]), a, b) > 20 for a, b in hechas)]
-        print(f"IOC Chile sin UHSLC cerca: {len(extra)}", flush=True)
-        from concurrent.futures import ThreadPoolExecutor
-        def bajar_uno(d):
-            try:
-                return d, ioc_anual(d.get("Code") or d.get("code")), None
-            except Exception as e:
-                return d, None, e
-        # Las descargas van en paralelo; los ajustes, de a uno.
-        with ThreadPoolExecutor(4) as ex:
-            for d, serie, err in ex.map(bajar_uno, extra):
-                try:
-                    if err:
-                        raise err
-                    f = estacion_ioc(d, out, work, serie)
-                except Exception as e:
-                    f = {"id": str(d.get("Code")), "nombre": str(d.get("Location") or d.get("Code")), "uhslc": "", "ioc": d.get("Code"), "error": str(e)[:300]}
-                print(f.get("id"), json.dumps(f, ensure_ascii=False), flush=True)
-                filas.append(f)
 
     rep = Path(args.reporte); rep.parent.mkdir(parents=True, exist_ok=True)
     (work / "resumen.json").write_text(json.dumps(filas, ensure_ascii=False, indent=1))
